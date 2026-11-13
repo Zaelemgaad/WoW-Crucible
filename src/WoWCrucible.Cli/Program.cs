@@ -195,7 +195,7 @@ static int GameData(string[] args)
     var positional = args[1..].Where(option => !option.StartsWith("--", StringComparison.Ordinal)).ToArray();
     var options = args[1..].Where(option => option.StartsWith("--", StringComparison.Ordinal)).ToDictionary(
         option => option[2..].Split('=', 2)[0].ToLowerInvariant(), option => option.Contains('=') ? option.Split('=', 2)[1] : "", StringComparer.Ordinal);
-    string[] known = ["server-dbc", "client-dbc", "client-archives", "definitions", "skip", "world", "password-env", "tables", "out", "only"];
+    string[] known = ["server-dbc", "client-dbc", "client-archives", "definitions", "skip", "world", "password-env", "tables", "out", "only", "split-mb"];
     if (options.Keys.FirstOrDefault(key => !known.Contains(key)) is { } unknown) return Fail($"Unknown data {operation} option: --{unknown}");
     if (positional.Length != 1) return GameDataHelp(2);
     var gamedata = Path.GetFullPath(positional[0]);
@@ -203,6 +203,12 @@ static int GameData(string[] args)
     var roots = new List<string> { Path.Combine(gamedata, "defs") };
     if (Option("definitions") is { } definitions) roots.Add(definitions);
     var tables = Option("tables")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    var splitBytes = GameDataTsv.DefaultSplitBytes;
+    if (Option("split-mb") is { } splitText)
+    {
+        if (!int.TryParse(splitText, out var splitMegabytes) || splitMegabytes < 1 || splitMegabytes > 95) return Fail("--split-mb is a size in MB from 1 to 95.");
+        splitBytes = splitMegabytes * 1024L * 1024;
+    }
 
     if (operation == "build")
     {
@@ -247,7 +253,7 @@ static int GameData(string[] args)
             if (operation == "export")
             {
                 if (tables is { Length: > 0 }) return Fail("data export rewrites the whole dbc folder; --tables applies to --world only.");
-                GameDataDbcService.Export(gamedata, server, client, roots, Print);
+                GameDataDbcService.Export(gamedata, server, client, roots, Print, splitBytes);
             }
             else GameDataDbcService.Verify(gamedata, server, client, roots, Print);
         }
@@ -257,7 +263,7 @@ static int GameData(string[] args)
             if (parts.Length != 4 || !int.TryParse(parts[1], out var port)) return Fail("--world is host:port:user:database.");
             var password = Environment.GetEnvironmentVariable(Option("password-env") ?? "WOW_CRUCIBLE_DB_PASSWORD") ?? "";
             GameDataWorldService.Export(GameDataWorldService.ConnectionString(parts[0], port, parts[2], password, parts[3]),
-                Path.Combine(gamedata, "world"), tables, line => Console.WriteLine($"WORLD\t{line}"));
+                Path.Combine(gamedata, "world"), tables, line => Console.WriteLine($"WORLD\t{line}"), splitBytes);
         }
         Console.WriteLine(failures == 0 ? "Done." : $"{failures:N0} table(s) need review.");
         return failures == 0 ? 0 : 3;
@@ -270,7 +276,7 @@ static int GameData(string[] args)
 
 static int GameDataHelp(int code = 0)
 {
-    Console.WriteLine("Usage:\n  wowcrucible data export <gamedata> [--server-dbc=<dir>] [--client-archives=<list.txt>|--client-dbc=<dir>] [--skip=<folder;folder>]\n      [--definitions=<WoWDBDefs definitions>] [--world=host:port:user:database [--password-env=NAME] [--tables=a,b]]\n  wowcrucible data build <gamedata> --out=<folder> [--definitions=<dir>] [--only=dbc|world] [--tables=a,b]\n  wowcrucible data verify <gamedata> [--server-dbc=<dir>] [--client-archives=<list.txt>|--client-dbc=<dir>] [--skip=<folder;folder>] [--definitions=<dir>]\n\nexport writes one TSV per table with WoWDBDefs column names into <gamedata>/dbc/{shared,server,client} and\n<gamedata>/dbc/tables.tsv; a table byte-identical on both sides is written once to shared. <gamedata>/defs holds\n.dbd files for tables WoWDBDefs lacks and is searched first. Localized columns other than enUS are left out when\nempty in every row. --client-archives lists MPQs lowest priority first; the winning DBFilesClient\\*.dbc of each\nname is read. --world reads every base table, ordered by primary key, into <gamedata>/world/<table>.tsv plus\nschema.sql (NULL is \\N). build writes server-dbc/, client-dbc/DBFilesClient/ and world.sql. verify builds every\ntable in memory and compares it with the originals: IDENTICAL, SAME VALUES (string block order only) or the\nfirst difference. Exit 3: a table needs review.");
+    Console.WriteLine("Usage:\n  wowcrucible data export <gamedata> [--server-dbc=<dir>] [--client-archives=<list.txt>|--client-dbc=<dir>] [--skip=<folder;folder>]\n      [--definitions=<WoWDBDefs definitions>] [--world=host:port:user:database [--password-env=NAME] [--tables=a,b]] [--split-mb=50]\n  wowcrucible data build <gamedata> --out=<folder> [--definitions=<dir>] [--only=dbc|world] [--tables=a,b]\n  wowcrucible data verify <gamedata> [--server-dbc=<dir>] [--client-archives=<list.txt>|--client-dbc=<dir>] [--skip=<folder;folder>] [--definitions=<dir>]\n\nexport writes one TSV per table with WoWDBDefs column names into <gamedata>/dbc/{shared,server,client} and\n<gamedata>/dbc/tables.tsv; a table byte-identical on both sides is written once to shared. <gamedata>/defs holds\n.dbd files for tables WoWDBDefs lacks and is searched first. Game data is en-US only: localized columns other than\nenUS are not stored and build empty (the binary layout is unchanged), and *_locale world tables are skipped. A table\nthat differs on both sides goes to server/ and, when the client's differing rows are few, to client/ as Table.overlay.tsv\n(plus Table.order.tsv for its row order). A file over --split-mb (50) is split into ID-range parts Table.<first>-<last>.tsv,\nlisted in tables.tsv. --client-archives lists MPQs lowest priority first; the winning DBFilesClient\\*.dbc of each\nname is read. --world reads every base table, ordered by primary key, into <gamedata>/world/<table>.tsv plus\nschema.sql (NULL is \\N). build writes server-dbc/, client-dbc/DBFilesClient/ and world.sql. verify builds every\ntable in memory and compares it with the originals: IDENTICAL, SAME VALUES (string block order only), SAME EN-US VALUES\n(other locales dropped as well) or the first difference. Exit 3: a table needs review.");
     return code;
 }
 

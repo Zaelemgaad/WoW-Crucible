@@ -74,6 +74,90 @@ public static class GameDataTsv
         foreach (var row in rows) writer.WriteLine(string.Join('\t', row));
     }
 
+    /// <summary>Files above this are split so every file stays far below GitHub's 100 MB limit.</summary>
+    public const long DefaultSplitBytes = 50L * 1024 * 1024;
+
+    /// <summary>
+    /// Writes Table.tsv, or, when it would pass splitBytes, ID-range parts Table.&lt;first&gt;-&lt;last&gt;.tsv (Table.partNN.tsv when
+    /// the first column is no ascending number), each with the header. A part ends once it passes 80% of the limit at the next
+    /// change of the first column's thousand (any first-column change for text keys), and always before passing the limit.
+    /// Rows sharing a first-column value stay in one part. Returns the parts' file names, or none for a single file.
+    /// </summary>
+    public static string[] WriteSplit(string path, IReadOnlyList<string> header, IEnumerable<string[]> rows, long splitBytes = DefaultSplitBytes)
+    {
+        var folder = Path.GetDirectoryName(Path.GetFullPath(path))!;
+        var stem = Path.GetFileNameWithoutExtension(path);
+        Directory.CreateDirectory(folder);
+        foreach (var stale in Directory.EnumerateFiles(folder, stem + ".*.tsv").Where(file => PartName(stem, Path.GetFileName(file)))) File.Delete(stale);
+        var headerLine = string.Join('\t', header) + "\n";
+        var parts = new List<(string Temporary, string? First, string? Last, bool Ascending)>();
+        StreamWriter? writer = null; long size = 0; string? first = null, last = null; var ascending = true;
+        void Close()
+        {
+            if (writer is null) return;
+            writer.Dispose(); writer = null;
+            parts[^1] = (parts[^1].Temporary, first, last, ascending);
+        }
+        void Open()
+        {
+            var temporary = Path.Combine(folder, $"{stem}.writing{parts.Count}.tmp");
+            writer = new StreamWriter(temporary, false, new UTF8Encoding(false), 1 << 20) { NewLine = "\n" };
+            writer.Write(headerLine); size = Encoding.UTF8.GetByteCount(headerLine);
+            parts.Add((temporary, null, null, true)); first = last = null; ascending = true;
+        }
+        Open();
+        foreach (var row in rows)
+        {
+            var line = string.Join('\t', row) + "\n";
+            var bytes = Encoding.UTF8.GetByteCount(line);
+            var key = row.Length > 0 ? row[0] : "";
+            if (last is not null && key != last && (size + bytes > splitBytes || size >= splitBytes * 4 / 5 && Boundary(last, key))) { Close(); Open(); }
+            writer!.Write(line); size += bytes;
+            if (first is null) first = key;
+            else if (!(ulong.TryParse(last, NumberStyles.None, CultureInfo.InvariantCulture, out var previous) && ulong.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out var current) && current >= previous)) ascending = false;
+            last = key;
+        }
+        Close();
+        var target = Path.Combine(folder, stem + ".tsv");
+        if (parts.Count == 1) { File.Move(parts[0].Temporary, target, true); return []; }
+        if (File.Exists(target)) File.Delete(target);
+        var numbered = parts.Any(part => !part.Ascending || part.First is null || !ulong.TryParse(part.First, NumberStyles.None, CultureInfo.InvariantCulture, out _));
+        var names = new string[parts.Count];
+        for (var i = 0; i < parts.Count; i++)
+        {
+            names[i] = numbered ? $"{stem}.part{i + 1:D2}.tsv" : $"{stem}.{parts[i].First}-{parts[i].Last}.tsv";
+            File.Move(parts[i].Temporary, Path.Combine(folder, names[i]), true);
+        }
+        return names;
+    }
+
+    // A new thousand of a numeric key, or any change of a text key.
+    private static bool Boundary(string previous, string key) =>
+        ulong.TryParse(previous, NumberStyles.None, CultureInfo.InvariantCulture, out var a) && ulong.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out var b)
+            ? a / 1000 != b / 1000 : previous != key;
+
+    private static bool PartName(string stem, string file) =>
+        Regex.IsMatch(file[(stem.Length + 1)..], @"^(?:\d+-\d+|part\d+)\.tsv$|^writing\d+\.tmp$");
+
+    /// <summary>Reads Table.tsv, or its parts in order (every part must carry the same header).</summary>
+    public static (string[] Header, List<string[]> Rows) ReadParts(string path, IReadOnlyList<string> parts)
+    {
+        if (parts.Count == 0) return Read(path);
+        var folder = Path.GetDirectoryName(Path.GetFullPath(path))!;
+        string[]? header = null; var rows = new List<string[]>();
+        foreach (var part in parts)
+        {
+            var (partHeader, partRows) = Read(Path.Combine(folder, part));
+            if (header is not null && !header.SequenceEqual(partHeader)) throw new InvalidDataException($"{part} has another header than the first part.");
+            header ??= partHeader; rows.AddRange(partRows);
+        }
+        return (header!, rows);
+    }
+
+    /// <summary>The file names a table is stored in: its parts, or Table.tsv.</summary>
+    public static IEnumerable<string> Files(string path, IReadOnlyList<string> parts) =>
+        parts.Count == 0 ? [path] : parts.Select(part => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, part));
+
     public static (string[] Header, List<string[]> Rows) Read(string path)
     {
         using var reader = new StreamReader(path, new UTF8Encoding(false), false, 1 << 20);
@@ -101,14 +185,23 @@ public static class GameDataDbcService
 {
     public const int Build = 12340;
     public const string ManifestName = "tables.tsv";
-    private static readonly string[] ManifestHeader = ["set", "path", "strings", "fields", "rows", "source_sha256"];
+    private static readonly string[] OldManifestHeader = ["set", "path", "strings", "fields", "rows", "source_sha256"];
+    private static readonly string[] ManifestHeader = [.. OldManifestHeader, "parts", "base"];
 
     // blizzard: one leading NUL, empty strings at 0, others in first-use order.
     // inline: every string, empty ones included, in first-use order (Ascension's custom tables).
     // raw: string columns stay offsets and the block is kept as its own .strings.tsv.
     public static readonly string[] Layouts = ["blizzard", "inline"];
 
-    public sealed record Entry(string Set, string Path, string Strings, int Fields, int Rows, string SourceSha256);
+    /// <summary>
+    /// A table of the manifest. Parts name the ID-range files of a split table. Base "server" marks a client table stored as an
+    /// overlay on the server table of the same path: Table.overlay.tsv holds its rows that differ or exist on the client only,
+    /// and Table.order.tsv, when present, its row order as runs of IDs.
+    /// </summary>
+    public sealed record Entry(string Set, string Path, string Strings, int Fields, int Rows, string SourceSha256, string[] Parts, string Base)
+    {
+        public Entry(string set, string path, string strings, int fields, int rows, string sourceSha256) : this(set, path, strings, fields, rows, sourceSha256, [], "") { }
+    }
 
     private sealed record Wdbc(int Rows, int Fields, int RecordSize, byte[] Records, byte[] Strings);
 
@@ -273,8 +366,13 @@ public static class GameDataDbcService
     private static bool IsOtherLocale(DbcColumn column) =>
         column.Type == DbcValueType.StringOffset && column.Name.EndsWith(']') && !column.Name.EndsWith("[enUS]", StringComparison.Ordinal) && Regex.IsMatch(column.Name, @"\[(?:[a-z]{2}[A-Z]{2}|Locale\d+)\]$");
 
-    /// <summary>Writes Table.tsv (and Table.strings.tsv for the raw layout) and returns the manifest entry.</summary>
-    public static Entry ExportTable(byte[] source, string set, string relativePath, string tsvPath, IReadOnlyList<string> definitionRoots, out string message)
+    private sealed record Decoded(Wdbc Dbc, IReadOnlyList<DbcColumn> Columns, DbcColumn[] Kept, string Layout, string Message, string Sha256, Func<int, string[]> Row);
+
+    /// <summary>
+    /// Reads a DBC into its en-US rows: localized string columns other than enUS are left out (the build writes them empty, so
+    /// the binary layout is unchanged), and the string layout that reproduces the source is found.
+    /// </summary>
+    private static Decoded Decode(byte[] source, string relativePath, IReadOnlyList<string> definitionRoots)
     {
         var table = Path.GetFileNameWithoutExtension(relativePath);
         var dbc = Parse(source, relativePath);
@@ -286,27 +384,49 @@ public static class GameDataDbcService
 
         string layout = "raw";
         byte[]?[]? cells = null;
-        message = defined ? "" : "no 3.3.5.12340 definition; columns are Field_<offset> and the string block is kept as it is";
+        var message = defined ? "" : "no 3.3.5.12340 definition; columns are Field_<offset> and the string block is kept as it is";
         if (defined)
         {
-            // A cell whose offset lies outside the block (garbage in an unused locale) stays that number: \o<offset>.
+            // A cell whose offset lies outside the block (garbage) stays that number: \o<offset>.
             cells = new byte[dbc.Rows * stringColumns.Length][];
-            var invalid = 0;
             for (var row = 0; row < dbc.Rows; row++)
                 for (var index = 0; index < stringColumns.Length; index++)
-                    if ((cells[row * stringColumns.Length + index] = StringAt(dbc.Strings, ReadRaw(dbc.Records, row * dbc.RecordSize, stringColumns[index]))) is null) invalid++;
+                    cells[row * stringColumns.Length + index] = StringAt(dbc.Strings, ReadRaw(dbc.Records, row * dbc.RecordSize, stringColumns[index]));
+            // en-US only: other locales are built empty. A table whose other locales are empty already rebuilds byte for byte.
+            var enUs = (byte[]?[])cells.Clone();
+            var dropped = 0;
+            for (var index = 0; index < stringColumns.Length; index++)
+                if (IsOtherLocale(stringColumns[index]))
+                    for (var row = 0; row < dbc.Rows; row++)
+                    {
+                        ref var cell = ref enUs[row * stringColumns.Length + index];
+                        if (cell is not { Length: 0 }) dropped++;
+                        cell = [];
+                    }
             foreach (var candidate in Layouts)
             {
                 var records = dbc.Records.ToArray();
-                var strings = AssembleStrings(records, dbc.Rows, dbc.RecordSize, stringColumns, cells, candidate);
+                var strings = AssembleStrings(records, dbc.Rows, dbc.RecordSize, stringColumns, enUs, candidate);
                 if (strings.AsSpan().SequenceEqual(dbc.Strings) && records.AsSpan().SequenceEqual(dbc.Records)) { layout = candidate; break; }
             }
+            if (layout == "raw" && dropped > 0)
+                foreach (var candidate in Layouts)
+                {
+                    var records = dbc.Records.ToArray();
+                    var strings = AssembleStrings(records, dbc.Rows, dbc.RecordSize, stringColumns, cells, candidate);
+                    if (strings.AsSpan().SequenceEqual(dbc.Strings) && records.AsSpan().SequenceEqual(dbc.Records)) { layout = candidate; break; }
+                }
             if (layout == "raw")
             {
                 // The values are kept as text; the rebuilt block is in canonical order and verify proves the values equal.
                 layout = "blizzard";
                 message = "string block not reproducible byte for byte (" + DescribeBlock(dbc, stringColumns) + "); rebuilt in canonical order";
             }
+            if (dropped > 0) message = (message.Length > 0 ? message + "; " : "") + $"{dropped:N0} other-locale string(s) dropped (en-US only; built empty)";
+            var invalid = 0;
+            for (var index = 0; index < stringColumns.Length; index++)
+                if (!IsOtherLocale(stringColumns[index]))
+                    for (var row = 0; row < dbc.Rows; row++) if (cells[row * stringColumns.Length + index] is null) invalid++;
             if (invalid > 0) message = (message.Length > 0 ? message + "; " : "") + $"{invalid:N0} string offset(s) outside the block kept as \\o<offset>";
         }
 
@@ -315,62 +435,177 @@ public static class GameDataDbcService
         var stringIndex = stringColumns.Select((column, index) => (column, index)).ToDictionary(pair => pair.column.Index, pair => pair.index);
         string StringCell(int row, DbcColumn column) => cells![row * stringColumns.Length + stringIndex[column.Index]] is { } text
             ? GameDataTsv.EncodeBytes(text) : "\\o" + ReadRaw(dbc.Records, row * dbc.RecordSize, column).ToString(CultureInfo.InvariantCulture);
-        var localesPath = Path.ChangeExtension(tsvPath, ".locales.tsv");
-        var locales = raw ? [] : columns.Where(IsOtherLocale).ToArray();
-        if (locales.Length > 0)
+        string[] Row(int row)
         {
-            // Locales other than enUS go to Table.locales.tsv: a "*" line per column's most common value, then each cell that differs.
-            var keyName = LocaleKeyName(kept.Select(column => column.Name).ToArray(), Enumerable.Range(0, dbc.Rows).Select(row => FormatValue(kept[0], ReadRaw(dbc.Records, row * dbc.RecordSize, kept[0]))).ToArray());
-            var defaults = locales.ToDictionary(column => column.Index, column => Enumerable.Range(0, dbc.Rows).Select(row => StringCell(row, column))
-                .GroupBy(value => value, StringComparer.Ordinal).OrderByDescending(group => group.Count()).ThenBy(group => group.Key, StringComparer.Ordinal).Select(group => group.Key).FirstOrDefault() ?? "");
-            var lines = new List<string[]>();
-            foreach (var column in locales) if (defaults[column.Index].Length > 0) lines.Add(["*", column.Name, defaults[column.Index]]);
-            for (var row = 0; row < dbc.Rows; row++)
-                foreach (var column in locales)
-                {
-                    var value = StringCell(row, column);
-                    if (value != defaults[column.Index])
-                        lines.Add([keyName == "row" ? (row + 1).ToString(CultureInfo.InvariantCulture) : FormatValue(kept[0], ReadRaw(dbc.Records, row * dbc.RecordSize, kept[0])), column.Name, value]);
-                }
-            if (lines.Count > 0) GameDataTsv.Write(localesPath, [keyName, "column", "value"], lines);
-            else if (File.Exists(localesPath)) File.Delete(localesPath);
-        }
-        else if (File.Exists(localesPath)) File.Delete(localesPath);
-        IEnumerable<string[]> Rows()
-        {
-            for (var row = 0; row < dbc.Rows; row++)
+            var start = row * dbc.RecordSize;
+            var line = new string[kept.Length];
+            for (var i = 0; i < kept.Length; i++)
             {
-                var start = row * dbc.RecordSize;
-                var line = new string[kept.Length];
-                for (var i = 0; i < kept.Length; i++)
-                {
-                    var column = kept[i];
-                    line[i] = !raw && column.Type == DbcValueType.StringOffset ? StringCell(row, column)
-                        : raw && column.Type == DbcValueType.StringOffset ? ReadRaw(dbc.Records, start, column).ToString(CultureInfo.InvariantCulture)
-                        : FormatValue(column, ReadRaw(dbc.Records, start, column));
-                }
-                yield return line;
+                var column = kept[i];
+                line[i] = !raw && column.Type == DbcValueType.StringOffset ? StringCell(row, column)
+                    : raw && column.Type == DbcValueType.StringOffset ? ReadRaw(dbc.Records, start, column).ToString(CultureInfo.InvariantCulture)
+                    : FormatValue(column, ReadRaw(dbc.Records, start, column));
             }
+            return line;
         }
-        GameDataTsv.Write(tsvPath, kept.Select(column => column.Name).ToArray(), Rows());
+        return new(dbc, columns, kept, layout, message, sha, Row);
+    }
+
+    private static void RemoveCompanions(string tsvPath, params string[] extensions)
+    {
+        foreach (var extension in extensions)
+            if (File.Exists(Path.ChangeExtension(tsvPath, extension))) File.Delete(Path.ChangeExtension(tsvPath, extension));
+    }
+
+    /// <summary>Writes Table.tsv or its ID-range parts (and Table.strings.tsv for the raw layout) and returns the manifest entry.</summary>
+    public static Entry ExportTable(byte[] source, string set, string relativePath, string tsvPath, IReadOnlyList<string> definitionRoots, out string message, long splitBytes = GameDataTsv.DefaultSplitBytes)
+    {
+        var decoded = Decode(source, relativePath, definitionRoots);
+        message = decoded.Message;
+        RemoveCompanions(tsvPath, ".locales.tsv", ".overlay.tsv", ".order.tsv");
+        var parts = GameDataTsv.WriteSplit(tsvPath, decoded.Kept.Select(column => column.Name).ToArray(), Enumerable.Range(0, decoded.Dbc.Rows).Select(decoded.Row), splitBytes);
         var stringsPath = Path.ChangeExtension(tsvPath, ".strings.tsv");
-        if (raw)
+        if (decoded.Layout == "raw")
         {
+            var block = decoded.Dbc.Strings;
             var segments = new List<string[]>();
             var start = 0;
-            for (var i = 0; i <= dbc.Strings.Length; i++)
-                if (i == dbc.Strings.Length || dbc.Strings[i] == 0) { segments.Add([GameDataTsv.EncodeBytes(dbc.Strings.AsSpan(start, i - start))]); start = i + 1; }
+            for (var i = 0; i <= block.Length; i++)
+                if (i == block.Length || block[i] == 0) { segments.Add([GameDataTsv.EncodeBytes(block.AsSpan(start, i - start))]); start = i + 1; }
             GameDataTsv.Write(stringsPath, ["string"], segments);
         }
         else if (File.Exists(stringsPath)) File.Delete(stringsPath);
-        return new(set, relativePath.Replace('\\', '/'), layout, dbc.Fields, dbc.Rows, sha);
+        return new(set, relativePath.Replace('\\', '/'), decoded.Layout, decoded.Dbc.Fields, decoded.Dbc.Rows, decoded.Sha256, parts, "");
     }
 
-    /// <summary>Builds one DBC from its TSV, the manifest entry and the same definitions.</summary>
+    /// <summary>
+    /// Stores a client table as an overlay on the already exported server table when that is small: Table.overlay.tsv holds the
+    /// client rows that differ from the server row of the same ID or exist on the client only, and Table.order.tsv the client's
+    /// row order as runs of IDs when it is not the server's order followed by the new rows. Returns null (nothing written) when
+    /// the two layouts differ, IDs are not unique or the overlay would exceed maxFraction of the full table.
+    /// </summary>
+    public static Entry? ExportOverlay(byte[] source, string relativePath, Entry baseEntry, string baseTsvPath, string tsvPath, IReadOnlyList<string> definitionRoots, out string message, double maxFraction = 0.1)
+    {
+        message = "";
+        if (baseEntry.Strings == "raw") return null;
+        var decoded = Decode(source, relativePath, definitionRoots);
+        if (decoded.Layout == "raw") return null;
+        var header = decoded.Kept.Select(column => column.Name).ToArray();
+        if (header.Length == 0 || header[0] != "ID") return null;
+        var baseFiles = GameDataTsv.Files(baseTsvPath, baseEntry.Parts).ToArray();
+        if (!File.ReadLines(baseFiles[0]).First().Split('\t').SequenceEqual(header)) return null;
+
+        var baseLines = new Dictionary<string, string>(StringComparer.Ordinal);
+        var baseOrder = new List<string>();
+        foreach (var file in baseFiles)
+            foreach (var line in File.ReadLines(file).Skip(1))
+            {
+                var id = line[..line.IndexOf('\t')];
+                if (!baseLines.TryAdd(id, line)) return null;
+                baseOrder.Add(id);
+            }
+        var basePosition = new Dictionary<string, int>(baseOrder.Count, StringComparer.Ordinal);
+        for (var i = 0; i < baseOrder.Count; i++) basePosition[baseOrder[i]] = i;
+
+        var overlay = new List<string[]>();
+        var clientOrder = new List<string>(decoded.Dbc.Rows);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        long full = 0, size = 0;
+        for (var row = 0; row < decoded.Dbc.Rows; row++)
+        {
+            var cells = decoded.Row(row);
+            if (!seen.Add(cells[0])) return null;
+            var line = string.Join('\t', cells);
+            full += line.Length + 1;
+            clientOrder.Add(cells[0]);
+            if (baseLines.TryGetValue(cells[0], out var baseLine) && baseLine == line) continue;
+            overlay.Add(cells); size += line.Length + 1;
+        }
+        var added = overlay.Where(cells => !baseLines.ContainsKey(cells[0])).Select(cells => cells[0]).ToList();
+        var natural = baseOrder.Count == clientOrder.Count - added.Count && baseOrder.Concat(added).SequenceEqual(clientOrder, StringComparer.Ordinal);
+        var runs = new List<string[]>();
+        if (!natural)
+        {
+            // Runs of consecutive server rows by their first and last ID; a client-only row is a run of its own.
+            for (var i = 0; i < clientOrder.Count; i++)
+            {
+                var id = clientOrder[i];
+                if (i > 0 && runs[^1][1] == clientOrder[i - 1] && basePosition.TryGetValue(id, out var position) && basePosition.TryGetValue(clientOrder[i - 1], out var previous) && position == previous + 1)
+                    runs[^1][1] = id;
+                else runs.Add([id, id]);
+            }
+            size += runs.Sum(run => run[0].Length + run[1].Length + 2);
+        }
+        if (size > full * maxFraction) return null;
+        RemoveCompanions(tsvPath, ".locales.tsv", ".strings.tsv");
+        GameDataTsv.WriteSplit(tsvPath, header, [], long.MaxValue); File.Delete(tsvPath); // clears a full table or its parts
+        GameDataTsv.Write(Path.ChangeExtension(tsvPath, ".overlay.tsv"), header, overlay);
+        if (natural) RemoveCompanions(tsvPath, ".order.tsv");
+        else GameDataTsv.Write(Path.ChangeExtension(tsvPath, ".order.tsv"), ["first", "last"], runs);
+        message = decoded.Message;
+        message = (message.Length > 0 ? message + "; " : "") + $"overlay on the server table: {overlay.Count:N0} row(s), {added.Count:N0} client-only" + (natural ? "" : $"; order in {runs.Count:N0} run(s)");
+        return new("client", relativePath.Replace('\\', '/'), decoded.Layout, decoded.Dbc.Fields, decoded.Dbc.Rows, decoded.Sha256, [], "server");
+    }
+
+    /// <summary>A table's rows: its TSV or parts, or for an overlay its base table's rows with the overlay applied in order.</summary>
+    public static (string[] Header, List<string[]> Rows) ReadRows(string gamedata, Entry entry, IReadOnlyList<Entry> manifest)
+    {
+        var tsvPath = TsvPath(gamedata, entry);
+        if (entry.Base.Length == 0) return GameDataTsv.ReadParts(tsvPath, entry.Parts);
+        var baseEntry = manifest.FirstOrDefault(candidate => candidate.Set == entry.Base && candidate.Path.Equals(entry.Path, StringComparison.OrdinalIgnoreCase) && candidate.Base.Length == 0)
+            ?? throw new InvalidDataException($"{entry.Set}/{entry.Path} is an overlay on {entry.Base}/{entry.Path}, which tables.tsv lacks.");
+        var (header, baseRows) = GameDataTsv.ReadParts(TsvPath(gamedata, baseEntry), baseEntry.Parts);
+        var overlayPath = Path.ChangeExtension(tsvPath, ".overlay.tsv");
+        var (overlayHeader, overlayRows) = GameDataTsv.Read(overlayPath);
+        if (!overlayHeader.SequenceEqual(header)) throw new InvalidDataException($"{overlayPath} must have the header of {entry.Base}/{entry.Path}.");
+        var overlay = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        foreach (var row in overlayRows) if (!overlay.TryAdd(row[0], row)) throw new InvalidDataException($"{overlayPath}: ID {row[0]} appears twice.");
+        var position = new Dictionary<string, int>(baseRows.Count, StringComparer.Ordinal);
+        for (var i = 0; i < baseRows.Count; i++) if (!position.TryAdd(baseRows[i][0], i)) throw new InvalidDataException($"{entry.Base}/{entry.Path}: ID {baseRows[i][0]} appears twice; it cannot carry an overlay.");
+        var rows = new List<string[]>(baseRows.Count + overlay.Count);
+        string[] Pick(string id) => overlay.TryGetValue(id, out var row) ? row : baseRows[position[id]];
+        var orderPath = Path.ChangeExtension(tsvPath, ".order.tsv");
+        if (File.Exists(orderPath))
+        {
+            var (orderHeader, runs) = GameDataTsv.Read(orderPath);
+            if (!orderHeader.SequenceEqual(["first", "last"])) throw new InvalidDataException($"{orderPath} must have the header first, last.");
+            foreach (var run in runs)
+            {
+                if (run[0] == run[1] && !position.ContainsKey(run[0]))
+                {
+                    rows.Add(overlay.TryGetValue(run[0], out var only) ? only : throw new InvalidDataException($"{orderPath}: ID {run[0]} is in neither table."));
+                    continue;
+                }
+                if (!position.TryGetValue(run[0], out var from) || !position.TryGetValue(run[1], out var to) || to < from)
+                    throw new InvalidDataException($"{orderPath}: {run[0]}-{run[1]} is no run of {entry.Base}/{entry.Path}.");
+                for (var i = from; i <= to; i++) rows.Add(Pick(baseRows[i][0]));
+            }
+        }
+        else
+        {
+            foreach (var row in baseRows) rows.Add(Pick(row[0]));
+            foreach (var row in overlayRows) if (!position.ContainsKey(row[0])) rows.Add(row);
+        }
+        return (header, rows);
+    }
+
+    /// <summary>Builds one DBC from the manifest entry (its TSV, parts or overlay) and the same definitions.</summary>
+    public static byte[] BuildTable(string gamedata, Entry entry, IReadOnlyList<Entry> manifest, IReadOnlyList<string> definitionRoots)
+    {
+        var (header, lines) = ReadRows(gamedata, entry, manifest);
+        return BuildTable(entry, header, lines, TsvPath(gamedata, entry), definitionRoots);
+    }
+
+    /// <summary>Builds one DBC from a single TSV (or its parts), the manifest entry and the same definitions.</summary>
     public static byte[] BuildTable(Entry entry, string tsvPath, IReadOnlyList<string> definitionRoots)
     {
+        var (header, lines) = GameDataTsv.ReadParts(tsvPath, entry.Parts);
+        return BuildTable(entry, header, lines, tsvPath, definitionRoots);
+    }
+
+    private static byte[] BuildTable(Entry entry, string[] header, List<string[]> lines, string tsvPath, IReadOnlyList<string> definitionRoots)
+    {
         var table = Path.GetFileNameWithoutExtension(entry.Path);
-        var (header, lines) = GameDataTsv.Read(tsvPath);
         if (lines.Count != entry.Rows) throw new InvalidDataException($"{tsvPath} has {lines.Count:N0} rows; tables.tsv says {entry.Rows:N0}.");
         var columns = ResolveColumns(table, null, definitionRoots);
         if (columns is null)
@@ -394,36 +629,17 @@ public static class GameDataDbcService
             if (positions[column.Index] < 0 && (raw || !IsOtherLocale(column)))
                 throw new InvalidDataException($"{tsvPath} lacks the {column.Name} column.");
 
-        // Locales other than enUS: per-column defaults ("*") and per-row values from Table.locales.tsv.
-        var localeDefaults = new Dictionary<string, string>(StringComparer.Ordinal);
-        var localeCells = new Dictionary<(string Key, string Column), string>();
-        string? keyName = null;
-        var localesPath = Path.ChangeExtension(tsvPath, ".locales.tsv");
-        if (!raw && File.Exists(localesPath))
-        {
-            var (localeHeader, localeLines) = GameDataTsv.Read(localesPath);
-            keyName = LocaleKeyName(header, lines.Select(line => line[0]).ToArray());
-            if (localeHeader.Length != 3 || localeHeader[0] != keyName) throw new InvalidDataException($"{localesPath} must have the header {keyName}, column, value.");
-            foreach (var line in localeLines)
-            {
-                if (!byName.TryGetValue(line[1], out var column) || !IsOtherLocale(column)) throw new InvalidDataException($"{localesPath}: {line[1]} is not a localized {table} column.");
-                if (line[0] == "*") localeDefaults[line[1]] = line[2];
-                else if (!localeCells.TryAdd((line[0], line[1]), line[2])) throw new InvalidDataException($"{localesPath}: {line[0]} {line[1]} appears twice.");
-            }
-        }
-
         var records = new byte[lines.Count * recordSize];
         var stringColumns = columns.Where(column => column.Type == DbcValueType.StringOffset).ToArray();
         var cells = new byte[]?[lines.Count * stringColumns.Length];
         for (var row = 0; row < lines.Count; row++)
         {
             var s = 0;
-            var key = keyName == "row" ? (row + 1).ToString(CultureInfo.InvariantCulture) : lines[row][0];
             foreach (var column in columns)
             {
                 var position = positions[column.Index];
-                var text = position >= 0 ? lines[row][position]
-                    : localeCells.TryGetValue((key, column.Name), out var cell) ? cell : localeDefaults.GetValueOrDefault(column.Name, "");
+                // en-US only: a localized column other than enUS is not stored and is written empty.
+                var text = position >= 0 ? lines[row][position] : "";
                 if (!raw && column.Type == DbcValueType.StringOffset && !text.StartsWith("\\o", StringComparison.Ordinal))
                 {
                     cells[row * stringColumns.Length + s++] = GameDataTsv.DecodeBytes(text);
@@ -447,10 +663,6 @@ public static class GameDataDbcService
         return Container(lines.Count, entry.Fields, recordSize, records, strings);
     }
 
-    /// <summary>Locale lines name their row by the first column when it is a unique ID, else by row number.</summary>
-    private static string LocaleKeyName(IReadOnlyList<string> header, IReadOnlyList<string> firstColumn) =>
-        header[0] == "ID" && firstColumn.Distinct(StringComparer.Ordinal).Count() == firstColumn.Count ? "ID" : "row";
-
     private static int RawWidth(string[] names)
     {
         var last = names[^1]; var offset = int.Parse(last["Field_".Length..], CultureInfo.InvariantCulture);
@@ -458,9 +670,13 @@ public static class GameDataDbcService
         return offset + (offset - previous == 1 ? 1 : 4);
     }
 
-    /// <summary>"identical", or "same values" when only the string block differs in order, else the first difference.</summary>
+    /// <summary>
+    /// "identical"; "same values" when only the string block differs in order; "same en-US values" when, besides that, only
+    /// localized strings other than enUS differ (en-US only: the build writes them empty); else the first difference.
+    /// </summary>
     public static string Compare(byte[] original, byte[] rebuilt, string table, IReadOnlyList<string> definitionRoots)
     {
+        var otherLocales = false;
         if (original.AsSpan().SequenceEqual(rebuilt)) return "identical";
         var a = Parse(original, table); var b = Parse(rebuilt, table);
         if (a.Rows != b.Rows || a.Fields != b.Fields || a.RecordSize != b.RecordSize) return $"header differs ({a.Rows}/{a.Fields}/{a.RecordSize} vs {b.Rows}/{b.Fields}/{b.RecordSize})";
@@ -472,7 +688,11 @@ public static class GameDataDbcService
                 if (column.Type == DbcValueType.StringOffset)
                 {
                     var left = StringAt(a.Strings, x); var right = StringAt(b.Strings, y);
-                    if (left is null ? x != y : right is null || !left.AsSpan().SequenceEqual(right)) return $"row {row + 1} {column.Name} differs";
+                    if (left is null ? x != y : right is null || !left.AsSpan().SequenceEqual(right))
+                    {
+                        if (IsOtherLocale(column)) { otherLocales = true; continue; }
+                        return $"row {row + 1} {column.Name} differs";
+                    }
                 }
                 else if (x != y) return $"row {row + 1} {column.Name} differs ({x} vs {y})";
             }
@@ -482,7 +702,7 @@ public static class GameDataDbcService
         for (var row = 0; row < a.Rows; row++)
             for (var i = 0; i < a.RecordSize; i++)
                 if (!covered[i] && a.Records[row * a.RecordSize + i] != b.Records[row * b.RecordSize + i]) return $"row {row + 1} byte {i} differs";
-        return "same values";
+        return otherLocales ? "same en-US values" : "same values";
     }
 
     public static List<Entry> ReadManifest(string gamedata)
@@ -490,25 +710,29 @@ public static class GameDataDbcService
         var path = Path.Combine(gamedata, "dbc", ManifestName);
         if (!File.Exists(path)) return [];
         var (header, rows) = GameDataTsv.Read(path);
-        if (!header.SequenceEqual(ManifestHeader)) throw new InvalidDataException($"{path} has an unknown header.");
-        return rows.Select(row => new Entry(row[0], row[1], row[2], int.Parse(row[3], CultureInfo.InvariantCulture), int.Parse(row[4], CultureInfo.InvariantCulture), row[5])).ToList();
+        var current = header.SequenceEqual(ManifestHeader);
+        if (!current && !header.SequenceEqual(OldManifestHeader)) throw new InvalidDataException($"{path} has an unknown header.");
+        return rows.Select(row => new Entry(row[0], row[1], row[2], int.Parse(row[3], CultureInfo.InvariantCulture), int.Parse(row[4], CultureInfo.InvariantCulture), row[5],
+            current ? row[6].Split(';', StringSplitOptions.RemoveEmptyEntries) : [], current ? row[7] : "")).ToList();
     }
 
     public static void WriteManifest(string gamedata, IEnumerable<Entry> entries) =>
         GameDataTsv.Write(Path.Combine(gamedata, "dbc", ManifestName), ManifestHeader,
             entries.OrderBy(entry => entry.Set, StringComparer.Ordinal).ThenBy(entry => entry.Path, StringComparer.OrdinalIgnoreCase)
-                .Select(entry => new[] { entry.Set, entry.Path, entry.Strings, entry.Fields.ToString(CultureInfo.InvariantCulture), entry.Rows.ToString(CultureInfo.InvariantCulture), entry.SourceSha256 }));
+                .Select(entry => new[] { entry.Set, entry.Path, entry.Strings, entry.Fields.ToString(CultureInfo.InvariantCulture), entry.Rows.ToString(CultureInfo.InvariantCulture), entry.SourceSha256, string.Join(';', entry.Parts), entry.Base }));
 
     public static string TsvPath(string gamedata, Entry entry) => TsvPath(gamedata, entry.Set, entry.Path);
     public static string TsvPath(string gamedata, string set, string path) =>
         Path.Combine(gamedata, "dbc", set, Path.ChangeExtension(path.Replace('/', Path.DirectorySeparatorChar), ".tsv"));
 
     /// <summary>
-    /// Rewrites gamedata/dbc from the given sets: a table byte-identical in both goes to shared/, a table that
-    /// differs or exists on one side only to client/ or server/.
+    /// Rewrites gamedata/dbc from the given sets: a table byte-identical in both goes to shared/, a table that exists on one
+    /// side only to client/ or server/. A table on both sides that differs goes to server/, and to client/ as an overlay on it
+    /// when the client's differing rows are few (ExportOverlay), else as a table of its own. Large tables are split into
+    /// ID-range parts.
     /// </summary>
     public static List<GameDataTableResult> Export(string gamedata, IReadOnlyDictionary<string, string>? server, IReadOnlyDictionary<string, string>? client,
-        IReadOnlyList<string> definitionRoots, Action<GameDataTableResult>? progress = null)
+        IReadOnlyList<string> definitionRoots, Action<GameDataTableResult>? progress = null, long splitBytes = GameDataTsv.DefaultSplitBytes)
     {
         var dbcFolder = Path.Combine(gamedata, "dbc");
         foreach (var set in new[] { "shared", "server", "client" })
@@ -529,12 +753,18 @@ public static class GameDataDbcService
                 if (serverBytes is not null) sources.Add(("server", serverBytes));
                 if (clientBytes is not null) sources.Add(("client", clientBytes));
             }
+            Entry? serverEntry = null;
             foreach (var (set, bytes) in sources)
             {
                 GameDataTableResult result;
                 try
                 {
-                    var entry = ExportTable(bytes, set, key, TsvPath(gamedata, set, key), definitionRoots, out var message);
+                    string message;
+                    var entry = set == "client" && serverEntry is not null
+                        ? ExportOverlay(bytes, key, serverEntry, TsvPath(gamedata, serverEntry), TsvPath(gamedata, set, key), definitionRoots, out message)
+                            ?? ExportTable(bytes, set, key, TsvPath(gamedata, set, key), definitionRoots, out message, splitBytes)
+                        : ExportTable(bytes, set, key, TsvPath(gamedata, set, key), definitionRoots, out message, splitBytes);
+                    if (set == "server") serverEntry = entry;
                     entries.Add(entry);
                     result = new(set, key, entry.Strings, entry.Rows, message);
                 }
@@ -551,9 +781,10 @@ public static class GameDataDbcService
     public static List<GameDataTableResult> BuildAll(string gamedata, string serverOut, string clientOut, IReadOnlyList<string> definitionRoots, Action<GameDataTableResult>? progress = null)
     {
         var results = new List<GameDataTableResult>();
-        foreach (var entry in ReadManifest(gamedata))
+        var manifest = ReadManifest(gamedata);
+        foreach (var entry in manifest)
         {
-            var bytes = BuildTable(entry, TsvPath(gamedata, entry), definitionRoots);
+            var bytes = BuildTable(gamedata, entry, manifest, definitionRoots);
             foreach (var root in entry.Set switch { "shared" => new[] { serverOut, clientOut }, "server" => [serverOut], _ => [clientOut] })
             {
                 var target = Path.Combine(root, entry.Path.Replace('/', Path.DirectorySeparatorChar));
@@ -571,19 +802,20 @@ public static class GameDataDbcService
         IReadOnlyList<string> definitionRoots, Action<GameDataTableResult>? progress = null)
     {
         var results = new List<GameDataTableResult>();
-        foreach (var entry in ReadManifest(gamedata))
+        var manifest = ReadManifest(gamedata);
+        foreach (var entry in manifest)
         {
             var originals = new List<(string Side, string Path)>();
             if (entry.Set is "shared" or "server" && server is not null && server.TryGetValue(entry.Path, out var serverPath)) originals.Add(("server", serverPath));
             if (entry.Set is "shared" or "client" && client is not null && client.TryGetValue(entry.Path, out var clientPath)) originals.Add(("client", clientPath));
             if (originals.Count == 0) continue;
             byte[] rebuilt;
-            try { rebuilt = BuildTable(entry, TsvPath(gamedata, entry), definitionRoots); }
+            try { rebuilt = BuildTable(gamedata, entry, manifest, definitionRoots); }
             catch (InvalidDataException error) { var failed = new GameDataTableResult(entry.Set, entry.Path, "failed", entry.Rows, error.Message); results.Add(failed); progress?.Invoke(failed); continue; }
             foreach (var (side, path) in originals)
             {
                 var verdict = Compare(File.ReadAllBytes(path), rebuilt, Path.GetFileNameWithoutExtension(entry.Path), definitionRoots);
-                var result = new GameDataTableResult(entry.Set, entry.Path + (entry.Set == "shared" ? $" ({side})" : ""), verdict, entry.Rows, "");
+                var result = new GameDataTableResult(entry.Set, entry.Path + (entry.Set == "shared" ? $" ({side})" : ""), verdict, entry.Rows, entry.Base.Length > 0 ? $"overlay on {entry.Base}" : "");
                 results.Add(result); progress?.Invoke(result);
             }
         }
@@ -635,6 +867,23 @@ public static class GameDataDbcService
 public static partial class GameDataWorldService
 {
     public const string SchemaName = "schema.sql";
+    public const string ManifestName = "tables.tsv";
+    private static readonly string[] ManifestHeader = ["table", "rows", "parts"];
+
+    /// <summary>en-US only: translation tables (creature_template_locale, quest_template_locale, ...) are not exported.</summary>
+    public static bool IsLocaleTable(string table) => table.EndsWith("_locale", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>world/tables.tsv: each exported table's rows and, for a split table, its ID-range parts.</summary>
+    public static Dictionary<string, (long Rows, string[] Parts)> ReadManifest(string worldFolder)
+    {
+        var result = new Dictionary<string, (long, string[])>(StringComparer.OrdinalIgnoreCase);
+        var path = Path.Combine(worldFolder, ManifestName);
+        if (!File.Exists(path)) return result;
+        var (header, rows) = GameDataTsv.Read(path);
+        if (!header.SequenceEqual(ManifestHeader)) throw new InvalidDataException($"{path} has an unknown header.");
+        foreach (var row in rows) result[row[0]] = (long.Parse(row[1], CultureInfo.InvariantCulture), row[2].Split(';', StringSplitOptions.RemoveEmptyEntries));
+        return result;
+    }
 
     public static string ConnectionString(string host, int port, string user, string password, string database) =>
         new MySqlConnectionStringBuilder
@@ -647,7 +896,7 @@ public static partial class GameDataWorldService
     private static readonly string[] Temporal = ["date", "datetime", "timestamp", "time", "year"];
 
     /// <summary>Reads every base table, ordered by its primary key (or every column), into world/Table.tsv and world/schema.sql.</summary>
-    public static List<GameDataTableResult> Export(string connectionString, string worldFolder, IReadOnlyCollection<string>? only, Action<string>? progress = null)
+    public static List<GameDataTableResult> Export(string connectionString, string worldFolder, IReadOnlyCollection<string>? only, Action<string>? progress = null, long splitBytes = GameDataTsv.DefaultSplitBytes)
     {
         Directory.CreateDirectory(worldFolder);
         using var connection = new MySqlConnection(connectionString);
@@ -661,6 +910,8 @@ public static partial class GameDataWorldService
             while (reader.Read()) tables.Add(reader.GetString(0));
         }
         if (only is { Count: > 0 }) tables = tables.Where(table => only.Contains(table, StringComparer.OrdinalIgnoreCase)).ToList();
+        tables = tables.Where(table => !IsLocaleTable(table)).ToList();
+        var manifest = only is { Count: > 0 } ? ReadManifest(worldFolder) : new Dictionary<string, (long Rows, string[] Parts)>(StringComparer.OrdinalIgnoreCase);
         var schema = new StringBuilder();
         var results = new List<GameDataTableResult>();
         foreach (var table in tables)
@@ -689,23 +940,31 @@ public static partial class GameDataWorldService
             var select = string.Join(", ", columns.Select(column => Temporal.Contains(column.Type) ? $"CAST(`{column.Name}` AS CHAR)" : $"`{column.Name}`"));
             var path = Path.Combine(worldFolder, table + ".tsv");
             var rows = 0;
+            string[] parts;
             using (var command = new MySqlCommand($"SELECT {select} FROM `{table}` ORDER BY {string.Join(", ", order)}", connection))
             using (var reader = command.ExecuteReader())
-            using (var writer = new StreamWriter(path, false, new UTF8Encoding(false), 1 << 20) { NewLine = "\n" })
             {
-                writer.WriteLine(string.Join('\t', columns.Select(column => column.Name)));
-                var line = new string[columns.Count];
-                while (reader.Read())
+                IEnumerable<string[]> Rows()
                 {
-                    for (var i = 0; i < line.Length; i++) line[i] = Format(reader, i);
-                    writer.WriteLine(string.Join('\t', line));
-                    rows++;
+                    while (reader.Read())
+                    {
+                        var line = new string[columns.Count];
+                        for (var i = 0; i < line.Length; i++) line[i] = Format(reader, i);
+                        rows++;
+                        yield return line;
+                    }
                 }
+                parts = GameDataTsv.WriteSplit(path, columns.Select(column => column.Name).ToArray(), Rows(), splitBytes);
             }
-            results.Add(new("world", table, "exported", rows, key.Count > 0 ? "" : "no primary key; ordered by every column"));
+            manifest[table] = (rows, parts);
+            var note = key.Count > 0 ? "" : "no primary key; ordered by every column";
+            if (parts.Length > 0) note += (note.Length > 0 ? "; " : "") + $"{parts.Length} parts";
+            results.Add(new("world", table, "exported", rows, note));
             progress?.Invoke($"{table}\t{rows}");
         }
         if (only is not { Count: > 0 }) File.WriteAllText(Path.Combine(worldFolder, SchemaName), schema.ToString(), new UTF8Encoding(false));
+        GameDataTsv.Write(Path.Combine(worldFolder, ManifestName), ManifestHeader, manifest.OrderBy(pair => pair.Key, StringComparer.Ordinal)
+            .Select(pair => new[] { pair.Key, pair.Value.Rows.ToString(CultureInfo.InvariantCulture), string.Join(';', pair.Value.Parts) }));
         return results;
     }
 
@@ -747,6 +1006,7 @@ public static partial class GameDataWorldService
     public static List<GameDataTableResult> BuildSql(string worldFolder, string outputSql, IReadOnlyCollection<string>? only)
     {
         var schema = ReadSchema(worldFolder);
+        var manifest = ReadManifest(worldFolder);
         var results = new List<GameDataTableResult>();
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outputSql))!);
         using var writer = new StreamWriter(outputSql, false, new UTF8Encoding(false), 1 << 20) { NewLine = "\n" };
@@ -754,32 +1014,40 @@ public static partial class GameDataWorldService
         foreach (var (table, (create, types)) in schema.OrderBy(pair => pair.Key, StringComparer.Ordinal))
         {
             if (only is { Count: > 0 } && !only.Contains(table, StringComparer.OrdinalIgnoreCase)) continue;
-            var path = Path.Combine(worldFolder, table + ".tsv");
-            if (!File.Exists(path)) throw new FileNotFoundException($"schema.sql names {table}, but {path} is missing.");
+            var tablePath = Path.Combine(worldFolder, table + ".tsv");
+            var files = GameDataTsv.Files(tablePath, manifest.TryGetValue(table, out var stored) ? stored.Parts : []).ToArray();
+            if (!File.Exists(files[0])) throw new FileNotFoundException($"schema.sql names {table}, but {files[0]} is missing.");
             writer.WriteLine($"DROP TABLE IF EXISTS `{table}`;\n{create};");
-            using var reader = new StreamReader(path, new UTF8Encoding(false), false, 1 << 20);
-            var header = (reader.ReadLine() ?? throw new InvalidDataException($"{path} is empty.")).Split('\t');
-            var kinds = header.Select(name => types.TryGetValue(name, out var type) ? type : throw new InvalidDataException($"{path}: {name} is not a column of {table}.")).ToArray();
-            var prefix = $"INSERT INTO `{table}` ({string.Join(",", header.Select(name => $"`{name}`"))}) VALUES\n";
             var batch = new StringBuilder();
-            var rows = 0; var number = 1;
-            string? line;
-            while ((line = reader.ReadLine()) is not null)
+            var rows = 0;
+            string[]? firstHeader = null;
+            foreach (var path in files)
             {
-                number++;
-                var cells = line.Split('\t');
-                if (cells.Length != header.Length) throw new InvalidDataException($"{path}:{number} has {cells.Length} cells; the header has {header.Length}.");
-                batch.Append(batch.Length == 0 ? prefix : ",\n").Append('(');
-                for (var i = 0; i < cells.Length; i++)
+                using var reader = new StreamReader(path, new UTF8Encoding(false), false, 1 << 20);
+                var header = (reader.ReadLine() ?? throw new InvalidDataException($"{path} is empty.")).Split('\t');
+                if (firstHeader is not null && !firstHeader.SequenceEqual(header)) throw new InvalidDataException($"{path} has another header than the first part.");
+                firstHeader = header;
+                var kinds = header.Select(name => types.TryGetValue(name, out var type) ? type : throw new InvalidDataException($"{path}: {name} is not a column of {table}.")).ToArray();
+                var prefix = $"INSERT INTO `{table}` ({string.Join(",", header.Select(name => $"`{name}`"))}) VALUES\n";
+                var number = 1;
+                string? line;
+                while ((line = reader.ReadLine()) is not null)
                 {
-                    if (i > 0) batch.Append(',');
-                    batch.Append(Literal(cells[i], kinds[i], path, number));
+                    number++;
+                    var cells = line.Split('\t');
+                    if (cells.Length != header.Length) throw new InvalidDataException($"{path}:{number} has {cells.Length} cells; the header has {header.Length}.");
+                    batch.Append(batch.Length == 0 ? prefix : ",\n").Append('(');
+                    for (var i = 0; i < cells.Length; i++)
+                    {
+                        if (i > 0) batch.Append(',');
+                        batch.Append(Literal(cells[i], kinds[i], path, number));
+                    }
+                    batch.Append(')');
+                    rows++;
+                    if (batch.Length > 1 << 20) { writer.Write(batch); writer.WriteLine(";"); batch.Clear(); }
                 }
-                batch.Append(')');
-                rows++;
-                if (batch.Length > 1 << 20) { writer.Write(batch); writer.WriteLine(";"); batch.Clear(); }
+                if (batch.Length > 0) { writer.Write(batch); writer.WriteLine(";"); batch.Clear(); }
             }
-            if (batch.Length > 0) { writer.Write(batch); writer.WriteLine(";"); }
             writer.WriteLine();
             results.Add(new("world", table, "built", rows, ""));
         }
