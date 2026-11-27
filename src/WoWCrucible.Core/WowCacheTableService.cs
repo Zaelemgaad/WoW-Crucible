@@ -81,7 +81,7 @@ public sealed class WowCacheDefinitionCatalog
         var names = new[] { "WDB.xml", "WotLK 3.3.5 (12340).xml", "wdb-definitions.xml", "adb-definitions.xml", "definitions.xml" };
         var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var toolRoots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var origin in new[] { start, Environment.CurrentDirectory, AppContext.BaseDirectory }.Where(value => !string.IsNullOrWhiteSpace(value)).Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var origin in new[] { start, Environment.CurrentDirectory, CruciblePaths.ApplicationDirectory }.Where(value => !string.IsNullOrWhiteSpace(value)).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             var initial = File.Exists(origin) ? new FileInfo(origin!).Directory : new DirectoryInfo(Path.GetFullPath(origin!));
             for (var directory = initial; directory is not null; directory = directory.Parent)

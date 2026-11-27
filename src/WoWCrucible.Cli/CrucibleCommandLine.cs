@@ -2,6 +2,12 @@ using System.Diagnostics;
 using System.Globalization;
 using WoWCrucible.Core;
 
+// The command line, run by "WoW Crucible.exe" when it is given a command. The body stays at the column of the former
+// top-level program so its history and blame stay readable.
+public static partial class CrucibleCommandLine
+{
+public static int Run(string[] args)
+{
 var devbugRequested = args.Any(argument => argument.Equals("--devbug", StringComparison.OrdinalIgnoreCase));
 var commandArguments = args.Where(argument => !argument.Equals("--devbug", StringComparison.OrdinalIgnoreCase)).ToArray();
 var commandResolution = CliCommandAbbreviationService.Resolve(commandArguments);
@@ -41,9 +47,6 @@ try
         "mpq" => Mpq(commandArguments[1..]),
         "casc" => Casc(commandArguments[1..], cancellation.Token),
         "manifest" => Manifest(commandArguments[1..]),
-        "protocol" => Protocol(commandArguments[1..]),
-        "customization" => Customization(commandArguments[1..]),
-        "models" => Models(commandArguments[1..], cancellation.Token),
         "data" => GameData(commandArguments[1..]),
         _ => Fail($"Unknown command: {commandArguments[0]}")
     };
@@ -83,109 +86,9 @@ static int RoutedHelp(string group) => group switch
     "mpq" => MpqHelp(),
     "casc" => CascHelp(),
     "manifest" => ManifestHelp(),
-    "protocol" => ProtocolHelp(),
-    "customization" => CustomizationHelp(),
-    "models" => ModelsHelp(),
     "data" => GameDataHelp(),
     _ => Fail($"Unknown command group for help: {group}")
 };
-
-static int Customization(string[] args)
-{
-    if (args.Length == 0 || args[0] is "help" or "--help" or "-h") return CustomizationHelp();
-    var operation = args[0].ToLowerInvariant();
-    if (args.Length < 2) return Fail($"customization {operation} requires the folder holding merged_*.tsv and user/.");
-    var folder = args[1];
-    if (!Directory.Exists(folder)) return Fail($"No folder at {folder}.");
-    var options = args[2..].Where(option => option.StartsWith("--", StringComparison.Ordinal)).ToDictionary(
-        option => option[2..].Split('=', 2)[0].ToLowerInvariant(), option => option.Contains('=') ? option.Split('=', 2)[1] : "", StringComparer.Ordinal);
-    var positional = args[2..].Where(option => !option.StartsWith("--", StringComparison.Ordinal)).ToArray();
-    static int Report(IReadOnlyList<CustomizationProblem> problems)
-    {
-        foreach (var problem in problems) Console.WriteLine(problem);
-        var errors = problems.Count(problem => problem.Severity == "ERROR");
-        Console.WriteLine(errors == 0 ? $"Valid, with {problems.Count:N0} note(s)." : $"{errors:N0} error(s).");
-        return errors == 0 ? 0 : 1;
-    }
-    switch (operation)
-    {
-        case "list":
-            foreach (var line in CustomizationExtensionService.DescribeCatalog(folder)) Console.WriteLine($"CATALOG\t{line}");
-            foreach (var file in CustomizationExtensionService.Columns.Keys)
-                foreach (var row in CustomizationExtensionService.ReadRows(folder, file))
-                    Console.WriteLine($"{file}:{row.Line}\t{string.Join('\t', CustomizationExtensionService.Columns[file].Select(column => row[column]))}");
-            return 0;
-        case "validate":
-        {
-            var assets = options.TryGetValue("assets", out var given) ? given.Split(';', StringSplitOptions.RemoveEmptyEntries) : [];
-            return Report(CustomizationExtensionService.Validate(folder, assets));
-        }
-        case "add":
-        {
-            if (positional.Length != 1 || !CustomizationExtensionService.Columns.ContainsKey(positional[0] + ".tsv")) return Fail("customization add needs a kind: subjects, options, choices or items.");
-            var id = CustomizationExtensionService.AddRow(folder, positional[0] + ".tsv", options, out var problems);
-            var code = Report(problems);
-            if (id.Length > 0) Console.WriteLine($"ADDED\t{positional[0]}\t{id}");
-            else Console.Error.WriteLine("Refused; nothing was written.");
-            return id.Length > 0 ? 0 : Math.Max(code, 1);
-        }
-        case "export":
-        {
-            if (!options.TryGetValue("out", out var target) || target.Length == 0) return Fail("customization export requires --out=<server customization folder>.");
-            var written = CustomizationExtensionService.Export(folder, target, out var problems);
-            foreach (var path in written) Console.WriteLine($"WROTE\t{path}");
-            return Report(problems);
-        }
-    }
-    return Fail($"Unknown customization operation: {args[0]}");
-}
-
-static int Models(string[] args, CancellationToken cancel)
-{
-    if (args.Length == 0 || args[0] is "help" or "--help" or "-h") return ModelsHelp();
-    var batch = args[0].Equals("import-mods", StringComparison.OrdinalIgnoreCase);
-    var prepare = args[0].Equals("prepare-game", StringComparison.OrdinalIgnoreCase);
-    if (!batch && !prepare && !args[0].Equals("import-mod", StringComparison.OrdinalIgnoreCase)) return Fail($"Unknown models operation: {args[0]}");
-    var inputs = new List<string>();
-    string? output = null, settings = null, jobs = null, cache = null;
-    var keysOnly = false;
-    for (var i = 1; i < args.Length; i++)
-    {
-        var argument = args[i];
-        string? Value(string name) => argument.StartsWith(name + "=", StringComparison.OrdinalIgnoreCase) ? argument[(name.Length + 1)..]
-            : argument.Equals(name, StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length ? args[++i] : null;
-        if (Value("--out") is { } o) output = o;
-        else if (Value("--settings") is { } s) settings = s;
-        else if (Value("--jobs") is { } j) jobs = j;
-        else if (Value("--cache") is { } c) cache = c;
-        else if (argument.Equals("--keys-only", StringComparison.OrdinalIgnoreCase)) keysOnly = true;
-        else if (argument.StartsWith("--", StringComparison.Ordinal)) return Fail($"Unknown models {args[0]} option: {argument}");
-        else inputs.Add(argument);
-    }
-    if (prepare) return inputs.Count == 1 ? UnrealModImporter.PrepareGame(inputs[0], settings, keysOnly, cancel) : ModelsHelp(2);
-    if (batch)
-    {
-        if (string.IsNullOrWhiteSpace(jobs) || string.IsNullOrWhiteSpace(cache) || !File.Exists(jobs)) return ModelsHelp(2);
-        // One mod a line, in load order: id, 1 to write its looks or 0 to mount it only, its name, then its files or folders.
-        var list = File.ReadAllLines(jobs).Select(line => line.Split('\t')).Where(cells => cells.Length >= 4)
-            .Select(cells => new UnrealModImporter.Job(cells[0], cells[1] == "1", cells[2], cells[3..])).ToList();
-        return UnrealModImporter.RunJobs(list, cache, settings, cancel);
-    }
-    if (inputs.Count == 0 || string.IsNullOrWhiteSpace(output)) return ModelsHelp(2);
-    return UnrealModImporter.Run(inputs, output, settings, cancel);
-}
-
-static int ModelsHelp(int code = 0)
-{
-    Console.WriteLine("Usage:\n  wowcrucible models import-mod <mod archive, .pak/.utoc, or folder>... --out <folder> [--settings <file>]\n  wowcrucible models import-mods --jobs <file> --cache <folder> [--settings <file>]\n  wowcrucible models prepare-game <game> [--settings <file>] [--keys-only]\n\nReads Unreal Engine game mods (.rar, .zip, .7z, loose .pak/.utoc/.ucas, or a mod manager's folder of them) over the\ninstalled game they are for, found by the project their asset paths name in Steam's and Epic's libraries and FModel's\nsettings. import-mods groups the mods of the jobs file by game and mounts each game's together in their order, the later winning as in the game (a line\neach: id, 1 to write its looks or 0 to mount it only, name, then its files or folders, tab separated). Each mod written\nbecomes a look a folder (<cache>\\<id>\\NN\\look.txt): an outfit of a Custom Nano Suit mod (.dekcns.json) a look per\nvariant, worn with the character's own face and hair, any other mod the character it changes. look.txt names the files\nit uses: .psk meshes, material .json, a .png of the colour each material shows, and a few .psa animations; what the game\nitself holds is written once under <cache>\\shared. <cache>\\<id>\\import.txt says what happened in plain words.\nLocked games are opened with the --settings file's keys, FModel's, then the key list \"aes keys.txt\" beside the settings\nfile or above it (its AES part only). Exit 0: every mod written became a look; 3: the user must give something once (a\ngame's AES key, mappings or folder) in the --settings file, as the message says; 1: a mod gave no look.\nA locked game no key opens has its key looked for in its program with AESDumpster (fetched once) and written to the key\nlist; a game whose files need mappings and has none is started once with UE4SS (fetched once) to make them, its folder\nput back exactly. prepare-game does that for one game with no mod.");
-    return code;
-}
-
-static int CustomizationHelp(int code = 0)
-{
-    Console.WriteLine("Usage:\n  wowcrucible customization list <folder>\n  wowcrucible customization validate <folder> [--assets=<dir;dir>]\n  wowcrucible customization add <folder> <subjects|options|choices|items> --<column>=<value> ...\n  wowcrucible customization export <folder> --out=<server customization folder>\n\n<folder> holds merged_*.tsv and user/. A row is proved before it is written, and a folder with an error does not export.");
-    return code;
-}
 
 static int GameData(string[] args)
 {
@@ -277,43 +180,6 @@ static int GameData(string[] args)
 static int GameDataHelp(int code = 0)
 {
     Console.WriteLine("Usage:\n  wowcrucible data export <gamedata> [--server-dbc=<dir>] [--client-archives=<list.txt>|--client-dbc=<dir>] [--skip=<folder;folder>]\n      [--definitions=<WoWDBDefs definitions>] [--world=host:port:user:database [--password-env=NAME] [--tables=a,b]] [--split-mb=50]\n  wowcrucible data build <gamedata> --out=<folder> [--definitions=<dir>] [--only=dbc|world] [--tables=a,b]\n  wowcrucible data verify <gamedata> [--server-dbc=<dir>] [--client-archives=<list.txt>|--client-dbc=<dir>] [--skip=<folder;folder>] [--definitions=<dir>]\n\nexport writes one TSV per table with WoWDBDefs column names into <gamedata>/dbc/{shared,server,client} and\n<gamedata>/dbc/tables.tsv; a table byte-identical on both sides is written once to shared. <gamedata>/defs holds\n.dbd files for tables WoWDBDefs lacks and is searched first. Game data is en-US only: localized columns other than\nenUS are not stored and build empty (the binary layout is unchanged), and *_locale world tables are skipped. A table\nthat differs on both sides goes to server/ and, when the client's differing rows are few, to client/ as Table.overlay.tsv\n(plus Table.order.tsv for its row order). A file over --split-mb (50) is split into ID-range parts Table.<first>-<last>.tsv,\nlisted in tables.tsv. --client-archives lists MPQs lowest priority first; the winning DBFilesClient\\*.dbc of each\nname is read. --world reads every base table, ordered by primary key, into <gamedata>/world/<table>.tsv plus\nschema.sql (NULL is \\N). build writes server-dbc/, client-dbc/DBFilesClient/ and world.sql. verify builds every\ntable in memory and compares it with the originals: IDENTICAL, SAME VALUES (string block order only), SAME EN-US VALUES\n(other locales dropped as well) or the first difference. Exit 3: a table needs review.");
-    return code;
-}
-
-static int Protocol(string[] args)
-{
-    if (args.Length == 0 || args[0] is "help" or "--help" or "-h") return ProtocolHelp();
-    var operation = args[0].ToLowerInvariant();
-    if (operation is not ("gen" or "check")) return Fail($"Unknown protocol operation: {args[0]}");
-    var positional = args[1..].Where(option => !option.StartsWith("--", StringComparison.Ordinal)).ToArray();
-    var options = args[1..].Where(option => option.StartsWith("--", StringComparison.Ordinal)).ToArray();
-    var unknown = options.Where(option => !option.StartsWith("--cpp-out=", StringComparison.OrdinalIgnoreCase) && !option.StartsWith("--client=", StringComparison.OrdinalIgnoreCase) && !option.Equals("--no-cpp", StringComparison.OrdinalIgnoreCase)).ToArray();
-    if (unknown.Length > 0) return Fail($"Unknown protocol {operation} option: {unknown[0]}");
-    if (positional.Length != 1) return Fail($"protocol {operation} requires <definition.json>.");
-    if (!File.Exists(positional[0])) return Fail($"No definition at {positional[0]}.");
-    var client = options.FirstOrDefault(option => option.StartsWith("--client=", StringComparison.OrdinalIgnoreCase))?["--client=".Length..];
-    var cppOption = options.FirstOrDefault(option => option.StartsWith("--cpp-out=", StringComparison.OrdinalIgnoreCase))?["--cpp-out=".Length..];
-    var noCpp = options.Any(option => option.Equals("--no-cpp", StringComparison.OrdinalIgnoreCase));
-    var cpp = noCpp ? null : cppOption ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(positional[0]))!, "generated");
-    var paths = new WireProtocolPaths(positional[0], cpp, client);
-    if (operation == "gen")
-    {
-        var written = WireProtocolOutputs.Write(paths);
-        foreach (var path in written) Console.WriteLine($"WROTE\t{path}");
-        Console.WriteLine($"Generated: {written.Count} changed.");
-        return 0;
-    }
-    var states = WireProtocolOutputs.Check(paths);
-    foreach (var state in states) Console.WriteLine($"{state.State.ToUpperInvariant()}\t{state.Path}");
-    var outOfDate = states.Count(state => state.State != "current");
-    if (outOfDate == 0) { Console.WriteLine("All generated files match the definition."); return 0; }
-    Console.Error.WriteLine($"{outOfDate} file(s) do not match the definition. Run: wowcrucible protocol gen");
-    return 1;
-}
-
-static int ProtocolHelp(int code = 0)
-{
-    Console.WriteLine("Usage:\n  wowcrucible protocol gen <definition.json> [--cpp-out=<dir>] [--no-cpp] [--client=<crate-root>]\n  wowcrucible protocol check <definition.json> [--cpp-out=<dir>] [--no-cpp] [--client=<crate-root>]\n\nGenerates C++ and Rust wire codecs from one definition. C++ defaults to a generated folder beside the definition. --client also writes the Rust codec and a pinned copy of the definition and fixtures under that crate. check writes nothing and exits 1 when a file is missing or differs. The output is deterministic plain source: nothing needs Crucible to compile it.");
     return code;
 }
 
@@ -4405,7 +4271,7 @@ static int GroupHelp(string message, int code)
 
 static int Help()
 {
-    Console.WriteLine("WoW Crucible CLI\n\nGlobal options:\n  --devbug   mirror terminal output and diagnostics to Logs\\Debug (newest 3 CLI sessions retained)\n\nCommand groups (run wowcrucible <group> --help for full syntax):\n  workspace discover and remember one complete WoW development install\n  asset     inspect/preview models and build resumable extracted/PNG asset libraries\n  project   create portable content projects and reserve collision-checked IDs\n  protocol  generate matching C++ and Rust wire codecs from one definition\n  tools     search native commands and inventory the local legacy-tool corpus\n  knowledge search the local wiki for fields, flags, commands, and systems\n  cache     inspect and export WDB/WCH2 ADB client cache tables read-only\n  client    install patches, clear cache, index/extract clients, and plan fusion\n  server    detect installed cores, audit DBC/SQL bindings, and stage client changes\n  db        inspect schemas, recover legacy SQL changes offline, audit items, and clone complete items\n  dbc       inspect/edit/validate/compare/promote DBCs and author item sets\n  mpq       list, extract, create, merge, and safely update small patch archives\n  casc      browse and extract later-client CASC storage read-only\n  manifest  define, verify, and build tiny reviewable patch MPQs\n\nExamples:\n  wowcrucible workspace init G:\\WotLK\n  wowcrucible --devbug mpq list patch-H.MPQ\n  wowcrucible cache info creaturecache.wdb --definitions=WDB.xml\n  wowcrucible cache info Item-sparse.adb --definitions=adb-definitions.xml\n  wowcrucible casc list \"D:\\World of Warcraft\" \"**\\*.m2\" --local-only\n  wowcrucible tools commands \"cut items\"\n  wowcrucible knowledge search item_template flags\n  wowcrucible tools inventory --unassigned-only\n  wowcrucible project --help\n  wowcrucible db --help\n  wowcrucible dbc --help\n  wowcrucible asset --help\n\nThe full copy-paste guide ships as docs\\CLI-REFERENCE.md beside the application.");
+    Console.WriteLine("WoW Crucible CLI\n\nGlobal options:\n  --devbug   mirror terminal output and diagnostics to Logs\\Debug (newest 3 CLI sessions retained)\n\nCommand groups (run wowcrucible <group> --help for full syntax):\n  workspace discover and remember one complete WoW development install\n  asset     inspect/preview models and build resumable extracted/PNG asset libraries\n  project   create portable content projects and reserve collision-checked IDs\n  tools     search native commands and inventory the local legacy-tool corpus\n  knowledge search the local wiki for fields, flags, commands, and systems\n  cache     inspect and export WDB/WCH2 ADB client cache tables read-only\n  client    install patches, clear cache, index/extract clients, and plan fusion\n  server    detect installed cores, audit DBC/SQL bindings, and stage client changes\n  db        inspect schemas, recover legacy SQL changes offline, audit items, and clone complete items\n  dbc       inspect/edit/validate/compare/promote DBCs and author item sets\n  mpq       list, extract, create, merge, and safely update small patch archives\n  casc      browse and extract later-client CASC storage read-only\n  manifest  define, verify, and build tiny reviewable patch MPQs\n\nExamples:\n  wowcrucible workspace init G:\\WotLK\n  wowcrucible --devbug mpq list patch-H.MPQ\n  wowcrucible cache info creaturecache.wdb --definitions=WDB.xml\n  wowcrucible cache info Item-sparse.adb --definitions=adb-definitions.xml\n  wowcrucible casc list \"D:\\World of Warcraft\" \"**\\*.m2\" --local-only\n  wowcrucible tools commands \"cut items\"\n  wowcrucible knowledge search item_template flags\n  wowcrucible tools inventory --unassigned-only\n  wowcrucible project --help\n  wowcrucible db --help\n  wowcrucible dbc --help\n  wowcrucible asset --help\n\nThe full copy-paste guide ships as docs\\CLI-REFERENCE.md beside the application.");
     return 0;
 }
 
@@ -4601,6 +4467,9 @@ static IReadOnlyDictionary<string, string> ParseSetOptions(IEnumerable<string> o
         values[assignment[..separator]] = assignment[(separator + 1)..];
     }
     return values;
+}
+
+}
 }
 
 sealed record TextureLayerArgument(string Path, TextureBlendMode BlendMode, double Opacity, int OffsetX, int OffsetY, bool Visible);

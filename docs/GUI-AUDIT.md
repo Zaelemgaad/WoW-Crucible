@@ -120,8 +120,8 @@ not inserted into every slot, but remain manually selectable with Browse.
 
 ```powershell
 dotnet run --project tests/WoWCrucible.Core.Tests -- --model-browser
-pwsh -NoProfile -File scripts/Test-ModelBrowserPreview.ps1 -DesktopDirectory src/WoWCrucible.Desktop/bin/Debug/net10.0 -ModelPath <model.m2> -ScreenshotPath <preview.png>
-pwsh -NoProfile -File scripts/Test-PreviewFrameLifetime.ps1 -DesktopDirectory src/WoWCrucible.Desktop/bin/Debug/net10.0
+pwsh -NoProfile -File scripts/Test-ModelBrowserPreview.ps1 -DesktopDirectory .build/bin/WoWCrucible.Desktop/Debug/net10.0 -ModelPath <model.m2> -ScreenshotPath <preview.png>
+pwsh -NoProfile -File scripts/Test-PreviewFrameLifetime.ps1 -DesktopDirectory .build/bin/WoWCrucible.Desktop/Debug/net10.0
 ```
 
 Viewer follow-up verification: grouped Human face sections, neck covers, absent
@@ -221,7 +221,7 @@ The focused non-GUI checks exercise the actual desktop edit history and shared
 stat semantics, including 64-bit values and unknown IDs:
 
 ```powershell
-dotnet tests/WoWCrucible.Core.Tests/bin/Release/net10.0/WoWCrucible.Core.Tests.dll --dbc-editor <stock-dbc-folder>
+dotnet .build/bin/WoWCrucible.Core.Tests/Release/net10.0/WoWCrucible.Core.Tests.dll --dbc-editor <stock-dbc-folder>
 ```
 
 ## Resize DBC / DB2 Columns
@@ -274,7 +274,7 @@ missing-model entries. It does not operate the mouse or modify saved settings.
 Run in a fresh PowerShell 7.6+ process on Windows after a Desktop build:
 
 ```powershell
-pwsh -NoProfile -File scripts/Test-CreatureAppearanceTemplate.ps1 -DesktopDirectory src/WoWCrucible.Desktop/bin/Debug/net10.0
+pwsh -NoProfile -File scripts/Test-CreatureAppearanceTemplate.ps1 -DesktopDirectory .build/bin/WoWCrucible.Desktop/Debug/net10.0
 ```
 
 This is a template lifecycle regression, not a full interactive scrolling test.
@@ -309,7 +309,7 @@ Build the test runner once, then create a small fixture from the repository root
 
 ```powershell
 dotnet build tests/WoWCrucible.Core.Tests -c Release
-dotnet tests/WoWCrucible.Core.Tests/bin/Release/net10.0/WoWCrucible.Core.Tests.dll --gui-cleanup-fixture .local/gui-audit/cleanup
+dotnet .build/bin/WoWCrucible.Core.Tests/Release/net10.0/WoWCrucible.Core.Tests.dll --gui-cleanup-fixture .local/gui-audit/cleanup
 ```
 
 The fixture command refuses to overwrite an existing directory. It writes six
@@ -332,7 +332,7 @@ The automated equivalent, including replaced folder links, changed content,
 extended expiry, foreign manifests, and duplicate entries, is:
 
 ```powershell
-dotnet tests/WoWCrucible.Core.Tests/bin/Release/net10.0/WoWCrucible.Core.Tests.dll --artifact-ownership
+dotnet .build/bin/WoWCrucible.Core.Tests/Release/net10.0/WoWCrucible.Core.Tests.dll --artifact-ownership
 ```
 
 Tests clean up their own fixtures in `finally`/`Dispose`. The manual fixture is

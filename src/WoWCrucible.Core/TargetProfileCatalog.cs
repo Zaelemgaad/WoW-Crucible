@@ -101,7 +101,7 @@ public static class TargetProfileCatalog
     private static IEnumerable<string> CandidateDirectories(string? userDirectory, string? applicationDirectory)
     {
         yield return userDirectory ?? CruciblePaths.ProfilesDirectory;
-        yield return applicationDirectory ?? Path.Combine(AppContext.BaseDirectory, "profiles");
+        yield return applicationDirectory ?? Path.Combine(CruciblePaths.ApplicationDirectory, "profiles");
     }
 
     private static void Validate(TargetProfile profile, string source)

@@ -42,11 +42,11 @@ installation, disable and re-enable the checkbox from the new location.
 
 ## Command Line Registration
 
-Run the desktop executable, not `wowcrucible.exe` or `dotnet`:
+Run the published `WoW Crucible.exe`, not `dotnet`:
 
 ```powershell
-& .\WoWCrucible.Desktop.exe --install-explorer-menu
-& .\WoWCrucible.Desktop.exe --remove-explorer-menu
+& ".\WoW Crucible.exe" --install-explorer-menu
+& ".\WoW Crucible.exe" --remove-explorer-menu
 ```
 
 `--quiet` suppresses error dialogs for scripted registration; failures still

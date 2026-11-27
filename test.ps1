@@ -22,6 +22,9 @@ if ([IO.Path]::GetPathRoot($ScratchRoot).Equals('Z:\', [StringComparison]::Ordin
 }
 $runId = ([Guid]::NewGuid().ToString('N')).Substring(0, 8)
 $runScratch = Join-Path $ScratchRoot ("r-{0}-{1}" -f $PID, $runId)
+# Directory.Build.props sends every build here; this script deletes it when it ends.
+$buildRoot = Join-Path $repository '.build'
+$installedExe = Join-Path $repository 'WoW Crucible.exe'
 
 if ([string]::IsNullOrWhiteSpace($SchemaPath) -or [string]::IsNullOrWhiteSpace($DbcDirectory)) {
     Write-Host 'WoW Crucible corpus test runner'
@@ -70,6 +73,20 @@ try {
         @('--embedded-studio'), @('--ported-workflows'), @('--ui-stress', '180026', '2000')) {
         Invoke-TestSuite WoWCrucible.Desktop.Tests $suite
     }
+    $env:TEMP = $previousTemp
+    $env:TMP = $previousTmp
+
+    # The one exe: a self-contained single file, copied to "WoW Crucible.exe" in this folder by the project's
+    # InstallCrucibleExe target. It fails while that exe is running; close the app and run again.
+    Write-Host ''
+    Write-Host "=== publish $installedExe"
+    & dotnet publish src\WoWCrucible.Desktop\WoWCrucible.Desktop.csproj -c Release -r win-x64 --self-contained `
+        -p:PublishSingleFile=true -p:DebugType=none -o (Join-Path $buildRoot 'publish')
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "FAILED: publish (exit $LASTEXITCODE). Is $installedExe running?"
+        exit $LASTEXITCODE
+    }
+    Write-Host "Published: $installedExe"
     exit 0
 }
 finally {
@@ -77,6 +94,11 @@ finally {
     $env:TMP = $previousTmp
     if (Test-Path -LiteralPath $runScratch) {
         Remove-Item -LiteralPath $runScratch -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    # Build output is scratch: no build or test exe outlives the run, pass or fail.
+    if (Test-Path -LiteralPath $buildRoot) {
+        Remove-Item -LiteralPath $buildRoot -Recurse -Force -ErrorAction SilentlyContinue
+        if (Test-Path -LiteralPath $buildRoot) { Write-Host "WARNING: could not remove all of $buildRoot" }
     }
     Pop-Location
 }

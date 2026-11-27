@@ -14,14 +14,14 @@ Devbug Mode is Crucible's opt-in, high-detail development telemetry. It diagnose
 Enable **DEVBUG ON** in the desktop header. The choice persists in `Config\desktop.json`. For one diagnostic launch without changing the saved choice, use:
 
 ```powershell
-WoWCrucible.Desktop-latest.exe --devbug
+& ".\WoW Crucible.exe" --devbug
 ```
 
 For any CLI command, put `--devbug` anywhere on the command line. The clearest form is before the command group:
 
 ```powershell
-.\wowcrucible.exe --devbug mpq list "G:\patch-H.MPQ"
-.\wowcrucible.exe --devbug dbc validate schema.xml dbc-folder --recursive
+& ".\WoW Crucible.exe" --devbug mpq list "G:\patch-H.MPQ"
+& ".\WoW Crucible.exe" --devbug dbc validate schema.xml dbc-folder --recursive
 ```
 
 The CLI continues printing normally and mirrors its output, errors, sanitized arguments, parsed command group/subcommand, duration, exit code, and full unexpected exception details into `Logs\Debug\WoWCrucible-CLI-Devbug-*.log`. The dedicated parsed fields make mixed workflow logs filterable without parsing the raw argument string. It does not open another terminal because the CLI already runs inside one. The newest three CLI Devbug sessions are retained independently from desktop sessions. Database password environment-variable values are never read into the log.
@@ -43,7 +43,7 @@ The terminal close command is disabled so closing the diagnostic console cannot 
 Crucible-owned persistent files use organized folders beside the executable:
 
 ```text
-WoWCrucible.Desktop-latest.exe
+"WoW Crucible.exe"
 Config\
   desktop.json
   settings.json

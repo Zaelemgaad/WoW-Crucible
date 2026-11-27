@@ -1,6 +1,7 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
+    <!-- A console program: run with a command it is the command line (see Program.Main and app.manifest). -->
+    <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -9,6 +10,8 @@
     <!-- A copied single-file build must carry Avalonia's native renderer libraries
          with it. Without this, Windows reports a misleading "Unknown Hard Error". -->
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- Content (Class Studio, docs) travels inside the one published file too. -->
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
     <IncludeNativeDependencySymbols Condition="'$(IncludeNativeDependencySymbols)' == ''">false</IncludeNativeDependencySymbols>
   </PropertyGroup>
 
@@ -26,6 +29,7 @@
     <Content Include="..\WoWCrucible.ClassStudio\**\*" Link="ClassStudio\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <AvaloniaResource Include="Assets\Branding\WoWCrucible-128.png" />
     <ProjectReference Include="..\WoWCrucible.Core\WoWCrucible.Core.csproj" />
+    <ProjectReference Include="..\WoWCrucible.Cli\WoWCrucible.Cli.csproj" />
     <None Include="..\..\third_party\StormLib\win-x64\StormLib.dll"
           Link="StormLib.dll"
           CopyToOutputDirectory="PreserveNewest"
@@ -57,11 +61,17 @@
   <PropertyGroup>
     <CrucibleDesktopShortcutSettings Condition="'$(CrucibleDesktopShortcutSettings)' == ''">$(MSBuildProjectDirectory)/../../.local/desktop-shortcut.json</CrucibleDesktopShortcutSettings>
     <CrucibleDesktopShortcutUpdater>$(MSBuildProjectDirectory)/../../scripts/Update-DesktopShortcut.ps1</CrucibleDesktopShortcutUpdater>
+    <CrucibleInstalledExe>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../WoW Crucible.exe'))</CrucibleInstalledExe>
   </PropertyGroup>
+  <!-- The one exe: a Release single-file publish is copied to the repository root as "WoW Crucible.exe". -->
+  <Target Name="InstallCrucibleExe" AfterTargets="Publish"
+          Condition="'$(Configuration)' == 'Release' and '$(PublishSingleFile)' == 'true' and '$(DesignTimeBuild)' != 'true'">
+    <Copy SourceFiles="$(PublishDir)$(AssemblyName).exe" DestinationFiles="$(CrucibleInstalledExe)" />
+  </Target>
   <!-- Opt-in, local registration. Only a Release publish advances the shortcut; builds and test runs never do. -->
-  <Target Name="UpdatePublishedDesktopShortcut" AfterTargets="Publish"
-          Condition="'$(OS)' == 'Windows_NT' and '$(Configuration)' == 'Release' and '$(DesignTimeBuild)' != 'true' and Exists('$(CrucibleDesktopShortcutSettings)') and Exists('$(PublishDir)$(AssemblyName).exe')">
-    <Exec Command="&quot;$(SystemRoot)\System32\WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;$(CrucibleDesktopShortcutUpdater)&quot; -ExecutablePath &quot;$(PublishDir)$(AssemblyName).exe&quot; -SettingsPath &quot;$(CrucibleDesktopShortcutSettings)&quot;" />
+  <Target Name="UpdatePublishedDesktopShortcut" AfterTargets="InstallCrucibleExe"
+          Condition="'$(OS)' == 'Windows_NT' and '$(Configuration)' == 'Release' and '$(DesignTimeBuild)' != 'true' and Exists('$(CrucibleDesktopShortcutSettings)') and Exists('$(CrucibleInstalledExe)')">
+    <Exec Command="&quot;$(SystemRoot)\System32\WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;$(CrucibleDesktopShortcutUpdater)&quot; -ExecutablePath &quot;$(CrucibleInstalledExe)&quot; -SettingsPath &quot;$(CrucibleDesktopShortcutSettings)&quot;" />
   </Target>
   <Import Project="../../build/WebView2.props" />
 </Project>

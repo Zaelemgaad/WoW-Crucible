@@ -1,5 +1,6 @@
 ﻿using Avalonia;
 
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using WoWCrucible.Desktop.WindowsIntegration;
 
@@ -10,6 +11,15 @@ class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // One exe: a command runs the command line in the console it was started from, exactly as wowcrucible.exe did.
+        if (CrucibleCommandLine.IsCommand(args))
+        {
+            Environment.ExitCode = CrucibleCommandLine.Run(args);
+            return;
+        }
+        // The manifest asks Windows not to give the app a console when it is not started from one. Where Windows
+        // predates that, the console it made for this process alone is closed again.
+        if (OperatingSystem.IsWindows() && GetConsoleProcessList(new uint[2], 2) == 1) FreeConsole();
         if (OperatingSystem.IsWindows())
         {
             // Explorer conversions never initialize Avalonia, open the editor, or allocate a debug console.
@@ -48,4 +58,7 @@ class Program
             .UsePlatformDetect()
             .WithInterFont()
             .LogToTrace(DesktopCrashLogger.IsDevbugEnabled ? Avalonia.Logging.LogEventLevel.Verbose : Avalonia.Logging.LogEventLevel.Warning);
+
+    [DllImport("kernel32.dll")] private static extern uint GetConsoleProcessList(uint[] processes, uint count);
+    [DllImport("kernel32.dll")] private static extern bool FreeConsole();
 }

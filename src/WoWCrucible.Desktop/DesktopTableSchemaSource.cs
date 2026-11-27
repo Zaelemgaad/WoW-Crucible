@@ -46,7 +46,7 @@ internal sealed class DesktopTableSchemaSource(DesktopSettings settings)
         if (!string.IsNullOrWhiteSpace(settings.DbdDefinitionsPath) && Directory.Exists(settings.DbdDefinitionsPath))
             return Path.GetFullPath(settings.DbdDefinitionsPath);
         var candidates = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var start in new[] { Environment.CurrentDirectory, AppContext.BaseDirectory }.Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var start in new[] { Environment.CurrentDirectory, CruciblePaths.ApplicationDirectory }.Distinct(StringComparer.OrdinalIgnoreCase))
             for (var directory = new DirectoryInfo(start); directory is not null; directory = directory.Parent)
                 foreach (var relative in new[] { Path.Combine("Tools", "WoWDBDefs", "definitions"), Path.Combine("WoWDBDefs", "definitions"), "definitions" })
                 {
@@ -72,7 +72,7 @@ internal sealed class DesktopTableSchemaSource(DesktopSettings settings)
             }
         }
         const string fileName = "WotLK 3.3.5 (12340).xml";
-        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        for (var directory = new DirectoryInfo(CruciblePaths.ApplicationDirectory); directory is not null; directory = directory.Parent)
             foreach (var relative in new[]
             {
                 Path.Combine("Definitions", fileName), Path.Combine("WDBX.Editor", "Definitions", fileName),

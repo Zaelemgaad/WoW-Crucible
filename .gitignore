@@ -4,7 +4,19 @@
 dist/
 publish/
 artifacts/
+.build/
 .local/
+
+# The one published exe and what it keeps beside itself (portable app state)
+/WoW Crucible.exe
+/Config/
+/Cache/
+/Logs/
+/Backups/
+/Profiles/
+/Plans/
+/Receipts/
+/Settings/
 
 # IDE and user settings
 .vs/

@@ -121,7 +121,7 @@ internal sealed class DbdSchemaAuditView : UserControl
 
     private static string DiscoverDefinitions()
     {
-        foreach (var start in new[] { Environment.CurrentDirectory, AppContext.BaseDirectory }.Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var start in new[] { Environment.CurrentDirectory, CruciblePaths.ApplicationDirectory }.Distinct(StringComparer.OrdinalIgnoreCase))
             for (var directory = new DirectoryInfo(start); directory is not null; directory = directory.Parent)
             {
                 var candidate = Path.Combine(directory.FullName, "Tools", "WoWDBDefs", "definitions"); if (Directory.Exists(candidate)) return candidate;

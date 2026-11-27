@@ -41,10 +41,11 @@ public static class CruciblePaths
 
     private static string ResolveApplicationDirectory()
     {
+        // The folder of the exe itself, named anything ("WoW Crucible.exe"), even when a single-file build runs from
+        // its extraction folder; only the dotnet host (dotnet run, test runs) means the build output instead.
         var processPath = Environment.ProcessPath;
-        var entryName = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name;
-        if (!string.IsNullOrWhiteSpace(processPath) && !string.IsNullOrWhiteSpace(entryName)
-            && Path.GetFileNameWithoutExtension(processPath).Equals(entryName, StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(processPath)
+            && !Path.GetFileNameWithoutExtension(processPath).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
             return Path.GetFullPath(Path.GetDirectoryName(processPath)!);
         return Path.GetFullPath(AppContext.BaseDirectory);
     }

@@ -1,0 +1,11 @@
+<Project>
+  <!-- Build output is scratch: test.ps1 deletes it after every run, and ordinary builds make no .exe at all.
+       The one exe is the single-file publish that test.ps1 copies to the repository root as "WoW Crucible.exe".
+       A repository that builds Crucible's core as a dependency passes ToolBuildRoot to keep its output in its own scratch. -->
+  <PropertyGroup Condition="!$(MSBuildProjectDirectory.Contains('\.local\'))">
+    <ToolBuildRoot Condition="'$(ToolBuildRoot)' == ''">$(MSBuildThisFileDirectory).build\</ToolBuildRoot>
+    <BaseOutputPath>$(ToolBuildRoot)bin\$(MSBuildProjectName)\</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(ToolBuildRoot)obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <UseAppHost Condition="'$(PublishSingleFile)' != 'true'">false</UseAppHost>
+  </PropertyGroup>
+</Project>

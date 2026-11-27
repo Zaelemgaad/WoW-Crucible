@@ -15,7 +15,7 @@ if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
 $executable = Get-Item -LiteralPath $ExecutablePath
 if ($executable.PSIsContainer -or $executable.Extension -ne '.exe' -or
     $executable.VersionInfo.ProductName -ne 'WoWCrucible.Desktop') {
-    throw 'Select a successfully built WoWCrucible.Desktop.exe.'
+    throw 'Select a successfully published WoW Crucible.exe.'
 }
 $settingsFile = [IO.Path]::GetFullPath($SettingsPath)
 $register = $PSBoundParameters.ContainsKey('ShortcutPath')

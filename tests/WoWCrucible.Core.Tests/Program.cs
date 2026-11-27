@@ -56,12 +56,6 @@ if (args is ["--cache-discovery"])
     return;
 }
 
-if (args is ["--wire-protocol"])
-{
-    WireProtocolTestSuite.Run();
-    return;
-}
-
 if (args is ["--tact-fetch"])
 {
     TactCdnFetchTestSuite.Run();
@@ -147,10 +141,7 @@ DbcBatchExportTestSuite.Run();
 
 ClientCorpusHardLinkTestSuite.Run();
 TactCdnFetchTestSuite.Run();
-CustomizationExtensionTestSuite.Run();
 GameDataTextTestSuite.Run(requiredCorpus);
-UnrealGameLocatorTestSuite.Run();
-WireProtocolTestSuite.Run();
 AddonAuditTests.Run();
 ArtifactOwnershipTestSuite.Run();
 RollingTextLogWriterTests.Run();

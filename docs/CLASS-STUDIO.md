@@ -1,7 +1,7 @@
 # Class Studio
 
 Open **Game content → Class Studio**, search for it in **Commands**, or run
-`WoWCrucible.Desktop.exe --class-studio`. The editor opens in a retained Crucible
+`"WoW Crucible.exe" --class-studio`. The editor opens in a retained Crucible
 workspace tab. It reads the packaged frontend directly from disk and calls
 Crucible's data readers through native WebView2 messages. There is no HTTP
 listener, localhost port, external browser launch, or separate service to start.

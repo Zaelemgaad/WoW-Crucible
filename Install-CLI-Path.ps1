@@ -1,7 +1,8 @@
 $ErrorActionPreference = 'Stop'
-$cliDirectory = Join-Path $PSScriptRoot 'dist'
-if (-not (Test-Path (Join-Path $cliDirectory 'wowcrucible.exe')) -or -not (Test-Path (Join-Path $cliDirectory 'wowcruc.exe'))) {
-    throw "wowcrucible.exe was not found in $cliDirectory"
+# The command line is "WoW Crucible.exe" itself; wowcrucible.cmd and wowcruc.cmd beside it pass a command to it.
+$cliDirectory = $PSScriptRoot
+if (-not (Test-Path (Join-Path $cliDirectory 'WoW Crucible.exe'))) {
+    throw "WoW Crucible.exe was not found in $cliDirectory. Run test.ps1 to build and publish it."
 }
 
 $current = [Environment]::GetEnvironmentVariable('Path', 'User')

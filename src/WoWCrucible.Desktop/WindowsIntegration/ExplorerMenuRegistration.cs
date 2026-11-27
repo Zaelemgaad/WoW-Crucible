@@ -32,8 +32,8 @@ internal static class ExplorerMenuRegistration
     internal static void Install()
     {
         var executable = Environment.ProcessPath ?? throw new InvalidOperationException("Cannot locate the Crucible executable.");
-        if (!Path.GetFileName(executable).Equals("WoWCrucible.Desktop.exe", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Install the Explorer menu from WoWCrucible.Desktop.exe, not the dotnet host.");
+        if (Path.GetFileNameWithoutExtension(executable).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Install the Explorer menu from WoW Crucible.exe, not the dotnet host.");
         var roots = Extensions.Select(extension => $@"SystemFileAssociations\{extension}\shell\WoWCrucible")
             .Append(Menu).Concat(Verbs.Select(verb => $@"CLSID\{verb.ClassId:B}")).ToArray();
         foreach (var root in roots) VerifyOwnership(root);
