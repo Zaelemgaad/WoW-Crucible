@@ -10,7 +10,7 @@ internal sealed class WorldLightingEnvironmentView : UserControl
 {
     private readonly WorldLightingEnvironmentControl _scene = new();
     private readonly ComboBox _water = new() { ItemsSource = new[] { "Ocean water", "Fresh water" }, SelectedIndex = 0 };
-    private readonly TextBlock _details = new() { Text = "Select a resolved light profile.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") };
+    private readonly TextBlock _details = new() { Text = "Select a resolved light profile.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
 
     public WorldLightingEnvironmentView()
     {
@@ -23,7 +23,7 @@ internal sealed class WorldLightingEnvironmentView : UserControl
             {
                 heading,
                 WithRow(_scene, 1),
-                WithRow(new Border { BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(10, 7), Child = _details }, 2)
+                WithRow(new Border { BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(10, 7), Child = _details }, 2)
             }
         };
     }
@@ -47,7 +47,7 @@ internal sealed class WorldLightingEnvironmentControl : Control
 
     public override void Render(DrawingContext context)
     {
-        base.Render(context); context.FillRectangle(Brush.Parse("#090D14"), Bounds); if (_scene is null) { Draw(context, "Select a light profile to compose its environment", 14, 14, Brush.Parse("#8E99AD"), 12); return; }
+        base.Render(context); context.FillRectangle(UiTheme.Window, Bounds); if (_scene is null) { Draw(context, "Select a light profile to compose its environment", 14, 14, UiTheme.TextMuted, 12); return; }
         var width = Math.Max(1, Bounds.Width); var height = Math.Max(1, Bounds.Height); var horizon = height * 0.70;
         var sky = new LinearGradientBrush { StartPoint = new RelativePoint(0.5, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0.5, 1, RelativeUnit.Relative) };
         foreach (var stop in _scene.Sky) sky.GradientStops.Add(new GradientStop(ToColor(stop.Color), stop.Position)); context.FillRectangle(sky, new Rect(0, 0, width, horizon));
@@ -64,7 +64,7 @@ internal sealed class WorldLightingEnvironmentControl : Control
         context.FillRectangle(new SolidColorBrush(ToColor(_scene.GlobalAmbient), 0.22), new Rect(0, 0, width, height));
         Draw(context, $"{_scene.Clock} · {(_freshWater ? "fresh water" : "ocean")}", 10, 8, Brushes.White, 11);
         DrawSwatch(context, width, 10, "AMBIENT", _scene.GlobalAmbient); DrawSwatch(context, width, 34, "DIFFUSE", _scene.GlobalDiffuse); DrawSwatch(context, width, 58, "FOG", _scene.Fog);
-        if (_scene.Findings.Count > 0) Draw(context, $"{_scene.Findings.Count:N0} fallback(s)", 10, height - 18, Brush.Parse("#FFD08A"), 10);
+        if (_scene.Findings.Count > 0) Draw(context, $"{_scene.Findings.Count:N0} fallback(s)", 10, height - 18, UiTheme.Accent, 10);
     }
 
     private static void DrawClouds(DrawingContext context, double width, double horizon, WorldLightingEnvironmentSample scene)

@@ -21,6 +21,7 @@ if ([IO.Path]::GetPathRoot($ScratchRoot).Equals('Z:\', [StringComparison]::Ordin
     throw 'Z: is the shared field-notes/network drive and is forbidden as a Crucible test scratch root. Use G: on this workstation.'
 }
 $runId = ([Guid]::NewGuid().ToString('N')).Substring(0, 8)
+$runStart = Get-Date
 $runScratch = Join-Path $ScratchRoot ("r-{0}-{1}" -f $PID, $runId)
 # Directory.Build.props sends every build here; this script deletes it when it ends.
 $buildRoot = Join-Path $repository '.build'
@@ -70,7 +71,7 @@ try {
     # Headless, never-shown windows with isolated settings. Keep the flags that reach a live server or
     # activate every control out of this list: --item-browser-live, --item-tooltip-live, --coa, --activate.
     foreach ($suite in @(), @('--mpq-extraction'), @('--guided-editors'), @('--workspace-shell'), @('--ui-coverage'),
-        @('--embedded-studio'), @('--ported-workflows'), @('--ui-stress', '180026', '2000')) {
+        @('--embedded-studio'), @('--ui-layout'), @('--ported-workflows'), @('--ui-stress', '180026', '2000')) {
         Invoke-TestSuite WoWCrucible.Desktop.Tests $suite
     }
     $env:TEMP = $previousTemp
@@ -87,6 +88,13 @@ try {
         exit $LASTEXITCODE
     }
     Write-Host "Published: $installedExe"
+    # The one exe: the build, the tests and the publish leave no other program behind (.build is deleted below).
+    $others = Get-ChildItem -LiteralPath $repository -Recurse -File -Include *.exe -ErrorAction SilentlyContinue |
+        Where-Object { $_.LastWriteTime -ge $runStart -and $_.FullName -ne $installedExe -and $_.FullName -notlike "$buildRoot*" -and $_.FullName -notmatch '\\(\.git|\.local)\\' }
+    if ($others) {
+        Write-Host "FAILED: programs other than $installedExe exist:"; $others | ForEach-Object { Write-Host "  $($_.FullName)" }
+        exit 1
+    }
     exit 0
 }
 finally {

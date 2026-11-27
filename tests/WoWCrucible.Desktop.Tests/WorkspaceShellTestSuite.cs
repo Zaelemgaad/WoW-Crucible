@@ -23,7 +23,9 @@ internal static class WorkspaceShellTestSuite
         TestNavigation();
         var grouped = WorkspaceNavigation.Groups.SelectMany(group => group.Commands).ToArray();
         var commands = CrucibleCommandCatalog.All.Where(command => command.Id.StartsWith("workspace.")).Select(command => command.Id).ToArray();
-        Require(grouped.Distinct().Count() == grouped.Length && commands.Order().SequenceEqual(grouped.Order()), "Every workspace must appear once in the tool browser.");
+        var listed = grouped.Concat(WorkspaceNavigation.Shortcuts.Keys).ToArray();
+        Require(grouped.Distinct().Count() == grouped.Length && commands.Order().SequenceEqual(listed.Order()) && WorkspaceNavigation.Shortcuts.Values.All(grouped.Contains),
+            "Every tool must appear once in the tool list, or be a shortcut to a page of a listed tool.");
         AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().SetupWithoutStarting();
         TestSplitPanes();
         TestWindow();
@@ -182,7 +184,7 @@ internal static class WorkspaceShellTestSuite
             window.OpenClassStudio();
             var studio = host.Child;
             var studioTab = tabState.SelectedId;
-            Require(studio is ClassStudioView && tabState.Tabs.Single(tab => tab.Id == studioTab).Title == "Class Studio", "Class Studio did not open inside the editor shell.");
+            Require(studio is ClassStudioView && tabState.Tabs.Single(tab => tab.Id == studioTab).Title == "Classes & talents", "Class Studio did not open inside the editor shell.");
             Invoke(window, "CloseWorkspaceTabAsync", studioTab);
             window.OpenClassStudio();
             Require(ReferenceEquals(studio, host.Child) && tabState.SelectedId == studioTab, "Reopening Class Studio duplicated its session or tab.");

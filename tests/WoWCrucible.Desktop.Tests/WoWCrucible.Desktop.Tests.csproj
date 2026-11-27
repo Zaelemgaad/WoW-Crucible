@@ -9,5 +9,4 @@
   <ItemGroup>
     <ProjectReference Include="../../src/WoWCrucible.Desktop/WoWCrucible.Desktop.csproj" />
   </ItemGroup>
-  <Import Project="../../build/WebView2.props" />
 </Project>

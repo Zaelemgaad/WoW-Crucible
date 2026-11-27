@@ -57,7 +57,7 @@ internal sealed class PetAbilityGraphView : UserControl, IDisposable
         var heading = new WrapPanel { Margin = new Thickness(12, 8), Children =
         {
             back,
-            new TextBlock { Text = "PET TALENTS & ABILITIES", FontSize = 18, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center },
+            new TextBlock { Text = "PET TALENTS & ABILITIES", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center },
             _status
         } };
         var configuration = new StackPanel { Margin = new Thickness(12), Spacing = 8, Children =
@@ -69,7 +69,7 @@ internal sealed class PetAbilityGraphView : UserControl, IDisposable
             new WrapPanel { Children = { _load } },
             _summary
         } };
-        var overview = new Grid { RowDefinitions = new("*,Auto"), Children = { _overview, WithRow(new Border { Padding = new Thickness(10), BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1), Child = _detail }, 1) } };
+        var overview = new Grid { RowDefinitions = new("*,Auto"), Children = { _overview, WithRow(new Border { Padding = new Thickness(10), BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = _detail }, 1) } };
         var nodeTools = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 8, Children = { _search, WithColumn(_kind, 1) } };
         var nodeTab = new Grid { RowDefinitions = new("Auto,*"), Margin = new Thickness(8), Children = { nodeTools, WithRow(_nodes, 1) } };
         var tabs = new TabControl { Items =
@@ -81,7 +81,7 @@ internal sealed class PetAbilityGraphView : UserControl, IDisposable
         } };
         Content = new Grid { RowDefinitions = new("Auto,Auto,*"), Children =
         {
-            new Border { BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 0, 0, 1), Child = heading },
+            new Border { BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 0, 0, 1), Child = heading },
             WithRow(new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Content = configuration }, 1),
             WithRow(tabs, 2)
         } };
@@ -184,8 +184,8 @@ internal sealed class PetAbilityGraphView : UserControl, IDisposable
         var grid = new Grid { ColumnDefinitions = new("Auto,*,Auto"), ColumnSpacing = 8, Children = { new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center }, WithColumn(field, 1), WithColumn(action, 2) } };
         return grid;
     }
-    private static TextBlock Help(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#B8C3D5") };
-    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#99A5B8"), VerticalAlignment = VerticalAlignment.Center };
+    private static TextBlock Help(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.Info };
+    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, VerticalAlignment = VerticalAlignment.Center };
     private static Button AccentButton(string text) { var button = new Button { Content = text }; button.Classes.Add("accent"); return button; }
     private static T WithColumn<T>(T control, int column) where T : Control { Grid.SetColumn(control, column); return control; }
     private static T WithRow<T>(T control, int row) where T : Control { Grid.SetRow(control, row); return control; }

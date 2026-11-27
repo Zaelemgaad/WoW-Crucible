@@ -89,6 +89,8 @@ public partial class MainWindow : Window
         _workspaceSession = new(settings);
         _tableSchemas = new(_workspaceSession.Settings);
         InitializeComponent();
+        ApplyAppearance();
+        RestorePlacement();
         var buildIdentity = ReadBuildIdentity();
         BuildIdentityText.Text = buildIdentity.Label;
         ToolTip.SetTip(BuildIdentityText, $"{buildIdentity.FullVersion}\nRunning from {AppContext.BaseDirectory}");
@@ -178,8 +180,8 @@ public partial class MainWindow : Window
         _secondaryPaneActive = ReferenceEquals(view, SecondaryDbcView) && SecondaryDbcPane.IsVisible;
         var active = ActiveDocumentIndex;
         if (active < 0 || active >= _documents.Count) return false;
-        PrimaryDbcPane.BorderBrush = Brush.Parse(_secondaryPaneActive ? "#39455A" : "#C58A2B");
-        SecondaryDbcPane.BorderBrush = Brush.Parse(_secondaryPaneActive ? "#C58A2B" : "#39455A");
+        PrimaryDbcPane.BorderBrush = UiTheme.Pick(_secondaryPaneActive ? "#39455A" : "#C58A2B");
+        SecondaryDbcPane.BorderBrush = UiTheme.Pick(_secondaryPaneActive ? "#C58A2B" : "#39455A");
         ShowDocumentSummary(_documents[active]);
         if (changed) RestoreDbcFilter(_documents[active]);
         if (!FeatureWorkspaceHost.IsVisible) _workspaceTabs.Open(_documents[active].TabId, _documents[active].DisplayName);
@@ -306,7 +308,7 @@ public partial class MainWindow : Window
             if (!toolbars && toolbar.IsVisible) { _hiddenWorkspaceToolbars.Add(toolbar); toolbar.IsVisible = false; }
             else if (toolbars && _hiddenWorkspaceToolbars.Remove(toolbar)) toolbar.IsVisible = true;
         }
-        if (_toolbarMenu is not null) _toolbarMenu.IsVisible = tables || FeatureToolbarHost.Child is not null || FeatureWorkspaceHost.Child is ClassStudioView || localToolbars.Length > 0;
+        if (_toolbarMenu is not null) _toolbarMenu.IsVisible = tables || FeatureToolbarHost.Child is not null || localToolbars.Length > 0;
         if (_statusMenu is not null) _statusMenu.IsVisible = !FeatureWorkspaceHost.IsVisible;
         foreach (var (item, label, visible) in _chromeMenus) item.Header = (visible() ? "Hide " : "Show ") + label;
         RuntimeStrip.SetChromeVisibility(!_focusEditor && layout.MenuVisible, !_focusEditor && layout.RuntimeVisible);
@@ -317,8 +319,7 @@ public partial class MainWindow : Window
         MainHeader.IsVisible = toolbars && !FeatureWorkspaceHost.IsVisible && (_workspaceTabs.SelectedId == "tables" || _workspaceTabs.SelectedId.StartsWith("dbc-", StringComparison.Ordinal));
         DbcDocumentToolbar.IsVisible = toolbars && tables;
         FeatureToolbarHost.IsVisible = toolbars && FeatureWorkspaceHost.IsVisible && FeatureToolbarHost.Child is not null;
-        MainStatusBar.IsVisible = !_focusEditor && layout.StatusVisible && !FeatureWorkspaceHost.IsVisible;
-        if (FeatureWorkspaceHost.Child is ClassStudioView studio) studio.SetToolbarsVisible(toolbars);
+        MainStatusBar.IsVisible = !_focusEditor && layout.StatusVisible;
     }
 
     private void RefreshShellContext()
@@ -1714,6 +1715,8 @@ public partial class MainWindow : Window
     private void OpenFeatureWorkspace(Control workspace, string title)
     {
         if (!CommitPendingDbcEdits()) return;
+        // A tool opened from the list, a menu or Find a command keeps the name it has there.
+        if (_openingCommand is { } command && command.StartsWith("workspace.", StringComparison.Ordinal)) title = WorkspaceNavigation.Label(command);
         var id = _workspacePages.FirstOrDefault(pair => ReferenceEquals(pair.Value.View, workspace)).Key;
         id ??= $"editor-{_nextWorkspacePageId++}";
         _workspacePages[id] = new(workspace, title, _openingCommand ?? _workspacePages.GetValueOrDefault(id)?.Command);
@@ -1740,7 +1743,8 @@ public partial class MainWindow : Window
         FeatureToolbarHost.IsVisible = false;
         _editorPaneLayoutMenu.IsEnabled = false;
         _editorPaneLayoutMenu.IsVisible = false;
-        MainHeader.IsVisible = EditorWorkspace.IsVisible = MainStatusBar.IsVisible = true;
+        MainHeader.IsVisible = EditorWorkspace.IsVisible = true;
+        DetachPageStatus();
         ToolBrowser.SelectCommand("workspace.dbc");
         RefreshShellContext();
         Title = "WoW Crucible — Data tables";
@@ -1787,10 +1791,11 @@ public partial class MainWindow : Window
     }
     private async void OpenCliGuideClick(object? sender, RoutedEventArgs e)
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "docs", "CLI-REFERENCE.md");
-        var text = File.Exists(path)
-            ? await File.ReadAllTextAsync(path)
-            : "The complete CLI reference was not found beside this build. Run wowcrucible --help or wowcrucible <group> --help for the built-in command map.";
+        // The reference is embedded in the exe, so it is always the one that matches this build.
+        await using var stream = typeof(MainWindow).Assembly.GetManifestResourceStream("WoWCrucible.Desktop.docs.CLI-REFERENCE.md");
+        var text = stream is null
+            ? "The CLI reference is missing from this build. Run \"WoW Crucible.exe\" --help or \"WoW Crucible.exe\" <group> --help for the built-in command map."
+            : await new StreamReader(stream).ReadToEndAsync();
         var back = new Button { Content = "← Editor", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
         back.Click += (_, _) => CloseFeatureWorkspace();
         var view = new UserControl
@@ -1801,12 +1806,12 @@ public partial class MainWindow : Window
                 Children =
                 {
                     back,
-                    WithGridRow(new TextBlock { Text = "CLI REFERENCE · searchable with Ctrl+F after opening the Markdown file in an editor", Foreground = new SolidColorBrush(Color.Parse("#C58A2B")), FontSize = 11, FontWeight = FontWeight.Bold, Margin = new Thickness(2,10) }, 1),
-                    WithGridRow(new TextBox { Text = text, IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, FontFamily = new FontFamily("Cascadia Mono,Consolas"), FontSize = 12 }, 2)
+                    WithGridRow(new TextBlock { Text = "Every command of \"WoW Crucible.exe\" when it is run with a command. The same text is docs\\CLI-REFERENCE.md in the repository.", Classes = { "muted" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 10) }, 1),
+                    WithGridRow(new TextBox { Text = text, IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, Classes = { "code" } }, 2)
                 }
             }
         };
-        OpenFeatureWorkspace(view, "CLI Guide");
+        OpenFeatureWorkspace(view, "Command-line guide");
     }
 
     private static T WithGridRow<T>(T control, int row) where T : Control { Grid.SetRow(control, row); return control; }
@@ -1901,9 +1906,9 @@ public partial class MainWindow : Window
     private static Control BuildCommandPaletteRow(CrucibleCommandDescriptor command)
     {
         var title = new TextBlock { Text = command.Title, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
-        var category = new TextBlock { Text = command.Category.ToUpperInvariant(), Foreground = new SolidColorBrush(Color.Parse("#C58A2B")), FontSize = 10, FontWeight = FontWeight.Bold, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right };
-        var description = new TextBlock { Text = command.Description, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#8793A7")), FontSize = 11, Margin = new Thickness(0, 3, 8, 0) };
-        var shortcut = new TextBlock { Text = command.Shortcut ?? string.Empty, Foreground = new SolidColorBrush(Color.Parse("#8793A7")), FontSize = 10, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+        var category = new TextBlock { Text = command.Category.ToUpperInvariant(), Foreground = UiTheme.Accent, FontSize = UiTheme.FontCaption, FontWeight = FontWeight.Bold, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right };
+        var description = new TextBlock { Text = command.Description, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption, Margin = new Thickness(0, 3, 8, 0) };
+        var shortcut = new TextBlock { Text = command.Shortcut ?? string.Empty, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
         Grid.SetColumn(category, 1); Grid.SetRow(description, 1); Grid.SetColumn(shortcut, 1); Grid.SetRow(shortcut, 1);
         return new Grid { ColumnDefinitions = new("*,Auto"), RowDefinitions = new("Auto,Auto"), ColumnSpacing = 10, Margin = new Thickness(4, 5), Children = { title, category, description, shortcut } };
     }
@@ -1911,7 +1916,16 @@ public partial class MainWindow : Window
     private IReadOnlyDictionary<string, Func<Task>> BuildCommandRoutes()
     {
         Func<Task> Done(Action action) => () => { action(); return Task.CompletedTask; };
-        return new Dictionary<string, Func<Task>>(StringComparer.Ordinal)
+        // Every tool opens under the name it has in the tool list, however it is opened.
+        return Routes().ToDictionary(route => route.Key, route => !route.Key.StartsWith("workspace.", StringComparison.Ordinal) ? route.Value : async () =>
+        {
+            var outer = _openingCommand;
+            _openingCommand ??= route.Key;
+            try { await route.Value(); }
+            finally { _openingCommand = outer; }
+        }, StringComparer.Ordinal);
+
+        Dictionary<string, Func<Task>> Routes() => new(StringComparer.Ordinal)
         {
             ["workspace.setup"] = Done(OpenWorkspaceSetup),
             ["workspace.dbc"] = Done(() => OpenEditorWorkspaceClick(null, new RoutedEventArgs())),
@@ -2037,17 +2051,17 @@ public partial class MainWindow : Window
 
     private async void WindowClosing(object? sender, WindowClosingEventArgs e)
     {
+        SavePlacement();
         if (_closingApproved) return;
         if (_closingPromptActive) { e.Cancel = true; return; }
         if (_savingDbc || !CommitPendingDbcEdits()) { e.Cancel = true; return; }
         var dirty = _documents.Where(document => document.File.IsDirty).ToArray();
-        if (dirty.Length == 0 && _classStudio is null) return;
+        // Class Studio drafts save after every change, so only DBC documents can have unsaved work.
+        if (dirty.Length == 0) return;
         e.Cancel = true;
         _closingPromptActive = true;
         try
         {
-            try { if (_classStudio is not null) await _classStudio.FlushAsync(); }
-            catch (Exception exception) { await ShowErrorAsync("Could not save Class Studio", exception.Message); return; }
             var choice = dirty.Length == 0 ? SaveChoice.Discard : await PromptSaveAsync($"{dirty.Length:N0} modified DBC file(s)");
             if (choice == SaveChoice.Cancel) return;
             if (choice == SaveChoice.Save)
@@ -2071,7 +2085,7 @@ public partial class MainWindow : Window
         var completion = new TaskCompletionSource<int?>();
         var cancel = new Button { Content = "Cancel" }; var create = new Button { Content = "Create clones", Classes = { "accent" } };
         cancel.Click += (_, _) => CompleteInlineDialog(completion, null); create.Click += (_, _) => CompleteInlineDialog(completion, (int?)input.Value);
-        ShowInlineDialog(new StackPanel { Spacing = 14, Children = { new TextBlock { Text = "Number of copies", FontSize = 18, FontWeight = FontWeight.SemiBold }, input, new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, Spacing = 8, Children = { cancel, create } } } });
+        ShowInlineDialog(new StackPanel { Spacing = 14, Children = { new TextBlock { Text = "Number of copies", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold }, input, new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, Spacing = 8, Children = { cancel, create } } } });
         return await completion.Task;
     }
 
@@ -2080,7 +2094,7 @@ public partial class MainWindow : Window
         var completion = new TaskCompletionSource<bool>();
         var no = new Button { Content = "Cancel" }; var yes = new Button { Content = "Continue", Classes = { "accent" } };
         no.Click += (_, _) => CompleteInlineDialog(completion, false); yes.Click += (_, _) => CompleteInlineDialog(completion, true);
-        ShowInlineDialog(new StackPanel { Spacing = 15, Children = { new TextBlock { Text = title, FontSize = 19, FontWeight = FontWeight.SemiBold }, new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, Spacing = 8, Children = { no, yes } } } });
+        ShowInlineDialog(new StackPanel { Spacing = 15, Children = { new TextBlock { Text = title, FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold }, new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, Spacing = 8, Children = { no, yes } } } });
         return await completion.Task;
     }
 
@@ -2109,7 +2123,7 @@ public partial class MainWindow : Window
             Spacing = 14,
             Children =
             {
-                new TextBlock { Text = "Safety backups", FontSize = 19, FontWeight = FontWeight.SemiBold },
+                new TextBlock { Text = "Safety backups", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold },
                 new TextBlock { Text = "Would you like Crucible to make a safety backup before it replaces an existing file? Backups are stored in the visible Backups folder beside WoWCrucible.exe, have per-file retention and a total storage ceiling, and can be disabled or moved later in Workspace settings.", TextWrapping = TextWrapping.Wrap },
                 remember,
                 new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, Spacing = 8, Children = { no, yes } }
@@ -2123,7 +2137,7 @@ public partial class MainWindow : Window
         var completion = new TaskCompletionSource<SaveChoice>();
         var cancel = new Button { Content = "Cancel" }; var discard = new Button { Content = "Discard" }; var save = new Button { Content = "Save", Classes = { "accent" } };
         cancel.Click += (_, _) => CompleteInlineDialog(completion, SaveChoice.Cancel); discard.Click += (_, _) => CompleteInlineDialog(completion, SaveChoice.Discard); save.Click += (_, _) => CompleteInlineDialog(completion, SaveChoice.Save);
-        ShowInlineDialog(new StackPanel { Spacing = 15, Children = { new TextBlock { Text = "Unsaved changes", FontSize = 19, FontWeight = FontWeight.SemiBold }, new TextBlock { Text = $"Save changes to {name} before continuing?", TextWrapping = TextWrapping.Wrap }, new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, Spacing = 8, Children = { cancel, discard, save } } } });
+        ShowInlineDialog(new StackPanel { Spacing = 15, Children = { new TextBlock { Text = "Unsaved changes", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold }, new TextBlock { Text = $"Save changes to {name} before continuing?", TextWrapping = TextWrapping.Wrap }, new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, Spacing = 8, Children = { cancel, discard, save } } } });
         return await completion.Task;
     }
 
@@ -2134,7 +2148,7 @@ public partial class MainWindow : Window
         var completion = new TaskCompletionSource<bool>();
         var close = new Button { Content = "Close", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right };
         close.Click += (_, _) => CompleteInlineDialog(completion, true);
-        ShowInlineDialog(new StackPanel { Spacing = 14, Children = { new TextBlock { Text = title, FontSize = 19, FontWeight = FontWeight.SemiBold }, new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, close } });
+        ShowInlineDialog(new StackPanel { Spacing = 14, Children = { new TextBlock { Text = title, FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold }, new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, close } });
         await completion.Task;
     }
 

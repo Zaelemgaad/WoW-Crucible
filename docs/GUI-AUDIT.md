@@ -541,3 +541,46 @@ passed **2,000/2,000** actions and **2,040** embedded clicks. These checks do no
 claim that every possible file format, live database schema or physical gesture
 has been tested. See [the field guide](EDITOR-FIELDS.md) for supported routes and
 source definitions.
+
+## Whole-UI overhaul — 2026-11-27
+
+Problems found by walking every tool page (headless, 1440×900 and 1100×720) and by the
+before screenshots in `.local\ui-overhaul\before`:
+
+- **Scroll regions inside scroll regions** on Items (item-set output, multi-line fields),
+  Creatures, Gameobjects, Quests, Client files, Assets, Server, Maps (chunk and asset
+  lists inside the details scroller; object resolver in an unbounded row), Textures
+  (validation list inside the inspector; settings rows that pushed canvases out of the
+  window) and the tool list itself (collapsible groups inside a scroller).
+- **Small text**: 10–11 px labels (server lights, tool list heading, status bar, section
+  captions in Textures, Maps, Assets, SQL); 160 hard-coded font sizes; compact density.
+- **Content outside the window** at 1100×720: Maps object preview, Textures compose and
+  mask pages, Item acquisition audit, Model viewer geoset buttons, Asset comparison header.
+- **Inconsistent look**: 640 hard-coded colours (no working light theme), Expanders of
+  random widths, three different toolbar styles, status lines in every page.
+- **Unclear names**: "DBD Schemas & Audit", "DBC Layers & Promotion", "Modern asset
+  conversion", tab titles different from tool names, duplicate list entries (lighting,
+  cut-item audit, SQL favorites and MPQ merge each listed beside the tool that holds them).
+- **Navigation**: two rows of top chrome, a collapsible tool tree with a Diagnostics
+  expander, the status bar hidden on most pages.
+- **Class Studio**: a separate web page with movable boards whose contents scrolled inside
+  the scrolling canvas.
+
+What changed, at the root:
+
+- One theme (`UiTheme`): semantic colours shared by every view, dark and light (View →
+  Theme), Fluent palettes to match; a type scale with nothing below 12 px; normal density.
+- **View → Text and control size** (90–160 %, 110 % by default) scales the whole window;
+  pop-ups get the same size. The window remembers its size, position and maximized state.
+- One top bar (menu, workspace, server controls), one tab row, a flat tool list with plain
+  names under five headings, and one status line that shows the current tool's messages
+  and errors.
+- One scroll region per page: a global style makes multi-line fields on scrolling pages
+  grow instead of scrolling; lists inside scrolling panels became plain lists;
+  `ControlsAboveContent` gives settings a share of the pane above a canvas.
+- Class Studio was rebuilt natively (see [Class Studio](CLASS-STUDIO.md)).
+
+`--ui-layout` (in `test.ps1`) opens every tool and every tab inside it, at both window
+sizes, and fails on nested scrolling on the same axis, any control outside the page, or
+text under 12 px. After screenshots are in `.local\ui-overhaul\after`
+(`dotnet run --project tests/WoWCrucible.Desktop.Tests -- --ui-layout --screenshots <folder>`).

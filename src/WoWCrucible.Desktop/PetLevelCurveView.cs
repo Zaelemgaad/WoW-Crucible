@@ -41,7 +41,7 @@ internal sealed class PetLevelCurveView : UserControl, IDisposable
     private readonly M2PreviewView _targetModel = new();
     private readonly TextBlock _sourceModelStatus = Status("Resolve the source creature's SQL display mapping.");
     private readonly TextBlock _targetModelStatus = Status("Resolve the target creature's SQL display mapping.");
-    private readonly Border _confirmation = new() { IsVisible = false, BorderBrush = Brush.Parse("#6E5426"), BorderThickness = new Thickness(1), Padding = new Thickness(10) };
+    private readonly Border _confirmation = new() { IsVisible = false, BorderBrush = UiTheme.AccentSoft, BorderThickness = new Thickness(1), Padding = new Thickness(10) };
     private PetLevelCurvePreparedPlan? _prepared;
     private PetLevelCurveComparison? _comparison;
     private CancellationTokenSource? _operation;
@@ -71,7 +71,7 @@ internal sealed class PetLevelCurveView : UserControl, IDisposable
         _targetModelChoice.SelectionChanged += async (_, _) => await LoadCompanionAsync(false);
 
         var back = new Button { Content = "← Pets" }; back.Click += (_, _) => BackRequested?.Invoke(this, EventArgs.Empty);
-        var heading = new Grid { ColumnDefinitions = new("Auto,*"), ColumnSpacing = 10, Margin = new Thickness(12, 8), Children = { back, WithColumn(new TextBlock { Text = "PET LEVEL CURVE", FontSize = 18, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }, 1) } };
+        var heading = new Grid { ColumnDefinitions = new("Auto,*"), ColumnSpacing = 10, Margin = new Thickness(12, 8), Children = { back, WithColumn(new TextBlock { Text = "PET LEVEL CURVE", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }, 1) } };
         var sourceFind = new Button { Content = "Find source name…" }; sourceFind.Click += (_, _) => FindCreature(_source, "Pet curve source creature");
         var targetFind = new Button { Content = "Find target name…" }; targetFind.Click += (_, _) => FindCreature(_target, "Pet curve target creature");
         var settings = new StackPanel { Spacing = 10, Margin = new Thickness(12), Children =
@@ -95,7 +95,7 @@ internal sealed class PetLevelCurveView : UserControl, IDisposable
         var workspace = new ResponsiveSplitGrid(new ScrollViewer { Content = settings }, right, 2, 3);
         var export = new Button { Content = "Export reviewed SQL…" }; export.Click += async (_, _) => await ExportAsync(); _deploy.Click += (_, _) => PrepareCommit();
         var footer = new WrapPanel { Children = { export, _deploy, _status } };
-        Content = new Grid { RowDefinitions = new("Auto,*,Auto,Auto"), Children = { new Border { BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 0, 0, 1), Child = heading }, WithRow(workspace, 1), WithRow(footer, 2), WithRow(_confirmation, 3) } };
+        Content = new Grid { RowDefinitions = new("Auto,*,Auto,Auto"), Children = { new Border { BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 0, 0, 1), Child = heading }, WithRow(workspace, 1), WithRow(footer, 2), WithRow(_confirmation, 3) } };
         RefreshConnectionStatus();
     }
 
@@ -301,10 +301,10 @@ internal sealed class PetLevelCurveView : UserControl, IDisposable
     private static decimal ToDecimal(NumericUpDown input) => input.Value ?? 0;
     private static string Number(decimal? value) => value?.ToString("0.###", CultureInfo.InvariantCulture) ?? "missing";
     private static string LevelList(IReadOnlyList<int> levels) => levels.Count == 0 ? "none" : string.Join(", ", levels.Take(20)) + (levels.Count > 20 ? "…" : string.Empty);
-    private static TextBlock Help(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#B7C2D5") };
-    private static Control Field(string label, string help, Control input, Control? action = null) { var controls = new Grid { ColumnDefinitions = action is null ? new("*") : new("*,Auto"), ColumnSpacing = 8, Children = { input } }; if (action is not null) controls.Children.Add(WithColumn(action, 1)); return new StackPanel { Spacing = 4, Children = { new TextBlock { Text = label, FontWeight = FontWeight.SemiBold }, new TextBlock { Text = help, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8995A8") }, controls } }; }
+    private static TextBlock Help(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.Info };
+    private static Control Field(string label, string help, Control input, Control? action = null) { var controls = new Grid { ColumnDefinitions = action is null ? new("*") : new("*,Auto"), ColumnSpacing = 8, Children = { input } }; if (action is not null) controls.Children.Add(WithColumn(action, 1)); return new StackPanel { Spacing = 4, Children = { new TextBlock { Text = label, FontWeight = FontWeight.SemiBold }, new TextBlock { Text = help, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted }, controls } }; }
     private static Control Pair(string leftLabel, Control left, string rightLabel, Control right) => new Grid { ColumnDefinitions = new("*,*"), ColumnSpacing = 10, Children = { new StackPanel { Children = { new TextBlock { Text = leftLabel }, left } }, WithColumn(new StackPanel { Children = { new TextBlock { Text = rightLabel }, right } }, 1) } };
-    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#99A5B8"), VerticalAlignment = VerticalAlignment.Center };
+    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, VerticalAlignment = VerticalAlignment.Center };
     private static Button AccentButton(string text) { var button = new Button { Content = text }; button.Classes.Add("accent"); return button; }
     private static T WithColumn<T>(T control, int column) where T : Control { Grid.SetColumn(control, column); return control; }
     private static T WithRow<T>(T control, int row) where T : Control { Grid.SetRow(control, row); return control; }

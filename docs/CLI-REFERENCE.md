@@ -51,6 +51,36 @@ Game data lives as text in `<gamedata>` and is built back into DBCs and world SQ
 
 `build` writes `server-dbc/`, `client-dbc/DBFilesClient/` and `world.sql` (DROP/CREATE, batched INSERTs, non-strict `sql_mode`). A non-number in a numeric column is refused. `verify` builds every table in memory and compares it with the originals: `IDENTICAL`, `SAME VALUES` (only the string block's order differs; every cell, padding byte and offset kept as a number is equal), `SAME EN-US VALUES` (also strings of other locales in the original, which en-US-only data drops) or the first difference. Exit 3: a table needs review (a raw table or a difference).
 
+## Class designs (Class Studio)
+
+```text
+wowcrucible class list <dbc>
+wowcrucible class import <dbc> <class-id> --out=<design.json>
+wowcrucible class import-file <talents.json|class-studio.json> --out=<folder-or-design.json>
+wowcrucible class validate <design.json> [--dbc=<dbc>]
+wowcrucible class export <design.json> --dbc=<dbc> --out=<folder> [--trainer=<id>] [--first-spell=<id>] [--template-spell=<id>] [--no-sql] [--no-spell-text] [--keep-ids]
+wowcrucible class compare <dbc-a> <dbc-b> --class=<id> [--by-position]
+```
+
+The class designs of **Classes & talents** (see [Class Studio](CLASS-STUDIO.md)). `<dbc>` is a DBC folder, or a server or
+client folder holding one (`dbc`, `data\dbc`, `DBFilesClient`), read with the standard 3.3.5 (12340) layouts.
+
+- `list` shows each class with its trees and talent counts; `import` writes one class as a design: identity, trees,
+  talents with their rank spells, text, icons and requirements, spells (SkillLineAbility of class skill lines),
+  proficiencies (SkillRaceClassInfo) and races (CharBaseInfo).
+- `import-file` reads a talent file of the earlier web Class Studio, or its `class-studio.json` (every class draft).
+- `validate` prints errors, which stop an export, and warnings; with `--dbc` spells and icons must exist there.
+- `export` writes the changed `ChrClasses`, `TalentTab`, `Talent`, `Spell`, `SpellIcon`, `SkillLineAbility`,
+  `SkillRaceClassInfo` and `CharBaseInfo` tables and `class-<id>-<token>.sql` (AzerothCore world) into `--out`; the source
+  is only read. Ranks without a spell get passive placeholder spells numbered from `--first-spell` (copying
+  `--template-spell` or a passive talent spell of the class). `--trainer` writes `trainer_spell` rows; `--keep-ids` stores
+  the allocated IDs in the design file. An unchanged class writes no table.
+- `compare` lists differences in one class's ChrClasses, TalentTab, Talent and talent-spell rows, matched by ID;
+  `--by-position` matches talents by tree and position, compares what the talent frame shows, and lists ID-only
+  differences (prefixed `id:`) last.
+
+Exit 3: validation errors, or differences found by `compare`.
+
 ## Tool consolidation inventory
 
 ```text

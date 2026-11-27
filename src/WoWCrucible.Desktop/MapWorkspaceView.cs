@@ -48,8 +48,9 @@ internal sealed class MapWorkspaceView : UserControl, IDisposable
     private readonly TextBox _path = new() { PlaceholderText = "Open or drop a WotLK ADT, WDT, or WDL file…" };
     private readonly TextBlock _summary = Info("No map file loaded.");
     private readonly TextBlock _selected = Info("Select a present grid cell for exact terrain metadata.");
-    private readonly ListBox _chunks = new();
-    private readonly ListBox _dependencies = new();
+    // Inside the scrolling details pane, so plain lists that grow with it.
+    private readonly ItemsControl _chunks = new();
+    private readonly ItemsControl _dependencies = new();
     private readonly TextBlock _status = Info("Read-only native inspection · no legacy map executable required");
     private readonly MapGridControl _grid = new();
     private readonly StackPanel _wdtEditor = new() { Spacing = 8, IsVisible = false };
@@ -206,12 +207,12 @@ internal sealed class MapWorkspaceView : UserControl, IDisposable
 
         var heading = new Grid { ColumnDefinitions = new("Auto,*"), ColumnSpacing = 10, Margin = new Thickness(12, 8) };
         heading.Children.Add(back);
-        var title = new StackPanel { Spacing = 2, Children = { new TextBlock { Text = "MAP & WORLD · WOTLK TERRAIN", FontSize = 18, FontWeight = FontWeight.SemiBold }, new TextBlock { Text = "ADT terrain chunks · WDT world tiles · WDL horizon heights", Foreground = Brush.Parse("#8E99AD") } } };
+        var title = new StackPanel { Spacing = 2, Children = { new TextBlock { Text = "MAP & WORLD · WOTLK TERRAIN", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold }, new TextBlock { Text = "ADT terrain chunks · WDT world tiles · WDL horizon heights", Foreground = UiTheme.TextMuted } } };
         heading.Children.Add(title); Grid.SetColumn(title, 1);
 
         open.Margin = new Thickness(0, 0, 6, 0);
         var controls = new StackPanel { Margin = new Thickness(12, 8), Spacing = 8, Children = { _path, new WrapPanel { Children = { open, inspect, createWdt } } } };
-        var drop = new Border { BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(1), Background = Brush.Parse("#090D14"), Child = _grid };
+        var drop = new Border { BorderBrush = UiTheme.Border, BorderThickness = new Thickness(1), Background = UiTheme.Window, Child = _grid };
         DragDrop.SetAllowDrop(drop, true);
         DragDrop.AddDragOverHandler(drop, (_, args) => { args.DragEffects = args.DataTransfer.TryGetFiles()?.Any(file => IsMap(file.TryGetLocalPath())) == true ? DragDropEffects.Copy : DragDropEffects.None; args.Handled = true; });
         DragDrop.AddDropHandler(drop, async (_, args) => { var path = args.DataTransfer.TryGetFiles()?.Select(file => file.TryGetLocalPath()).FirstOrDefault(IsMap); if (path is not null) await OpenAsync(path); args.Handled = true; });
@@ -230,12 +231,12 @@ internal sealed class MapWorkspaceView : UserControl, IDisposable
             }
         };
         var wmoResolver = new ScrollViewer { Content = new StackPanel { Margin = new Thickness(7), Spacing = 6, Children = { _wmoLibrary, new WrapPanel { Children = { chooseWmoLibrary, previewReference, openWmo } }, _wmoReferences, _wmoCandidates, Label("PLACEMENT TRANSFORM & LIFECYCLE"), PlacementFields(), new WrapPanel { Children = { showPlacementInScene, previewPlacement, savePlacement, previewPlacementAdd, savePlacementAdd, previewPlacementDelete, savePlacementDelete } }, Info("Show live placement preview loads the exact selected provenance into the terrain scene and keeps position, rotation, and scale synchronized with these unsaved fields. Terrain movement snaps absolute world X/Y and recomputes exact height. Axis translation can follow world or verified local-model X/Y/Z; its drag distance comes from the visible projected axis and current zoom, with position snapping applied to signed movement increments. Rotation modes edit exact stored Euler X/Y/Z fields; Wrath supports one uniform placement scale, not invented per-axis scale. Zero disables each snap independently. One completed drag is one undo step; Ctrl+Z/Ctrl+Y work while the scene editor has focus. Transform/add/delete remain coordinated map transactions that retain every source and publish only changed ADTs beneath a tiny MPQ-ready Payload tree with manifest and receipt."), _placementStatus } } };
-        var wmoFooter = new Border { Padding = new Thickness(8), Background = Brush.Parse("#101722"), Child = _wmoStatus }; Grid.SetRow(wmoFooter, 2);
+        var wmoFooter = new Border { Padding = new Thickness(8), Background = UiTheme.Surface, Child = _wmoStatus }; Grid.SetRow(wmoFooter, 2);
         var objectPreviewHost = new Grid { Children = { _wmoPreview, _m2Preview } }; Grid.SetRow(objectPreviewHost, 1);
-        var wmoPage = new Grid { RowDefinitions = new("Auto,*,Auto"), Children = { wmoResolver, objectPreviewHost, wmoFooter } };
+        var wmoPage = new Grid { RowDefinitions = new("*,*,Auto"), Children = { wmoResolver, objectPreviewHost, wmoFooter } };
         var sceneControls = new WrapPanel { Margin = new Thickness(7), Children = { buildScene, openPlacementControls, _sceneProvenance, _scenePlacementLimit } };
         var sceneStatusScroller = new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Content = _sceneStatus };
-        var scenePage = new Grid { RowDefinitions = new("Auto,*,Auto"), Children = { sceneControls, WithRow(_mapScene, 1), WithRow(new Border { Padding = new Thickness(8), Background = Brush.Parse("#101722"), Child = sceneStatusScroller }, 2) } };
+        var scenePage = new Grid { RowDefinitions = new("Auto,*,Auto"), Children = { sceneControls, WithRow(_mapScene, 1), WithRow(new Border { Padding = new Thickness(8), Background = UiTheme.Surface, Child = sceneStatusScroller }, 2) } };
         _visualTabs.Items.Add(new TabItem { Header = "Terrain / world grid", Content = drop }); _visualTabs.Items.Add(new TabItem { Header = "Terrain + placement scene", Content = scenePage }); _visualTabs.Items.Add(new TabItem { Header = "Selected object preview", Content = wmoPage }); _visualTabs.SelectedIndex = 0;
         var body = new ResponsiveSplitGrid(_visualTabs, details, 3, 2, compactFirstWeight: 4, compactSecondWeight: 1);
         var terrainPage = new Grid { RowDefinitions = new("Auto,*"), Children = { controls, body } }; Grid.SetRow(body, 1);
@@ -249,9 +250,9 @@ internal sealed class MapWorkspaceView : UserControl, IDisposable
             if (_pendingLightingId is { } id) _lightingView.SelectLightId(id);
         };
         var root = new Grid { RowDefinitions = new("Auto,*,Auto") };
-        root.Children.Add(new Border { Classes = { "workspace-toolbar" }, BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 0, 0, 1), Child = heading });
+        root.Children.Add(new Border { Classes = { "workspace-toolbar" }, BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 0, 0, 1), Child = heading });
         root.Children.Add(_workspaceTabs); Grid.SetRow(_workspaceTabs, 1);
-        var footer = new Border { BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(12, 7), Child = _status }; root.Children.Add(footer); Grid.SetRow(footer, 2);
+        var footer = new Border { BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(12, 7), Child = _status }; root.Children.Add(footer); Grid.SetRow(footer, 2);
         Content = root; UpdateScenePlacementSnapSettings();
     }
 
@@ -1066,11 +1067,11 @@ internal sealed class MapWorkspaceView : UserControl, IDisposable
     private static string Summary(MapAssetInspection value) => $"{Path.GetFileName(value.Path)}\n{value.Kind} · MVER {value.Version:N0}\nGrid {value.GridWidth:N0}×{value.GridHeight:N0} · {value.PresentCells:N0}/{value.Cells.Count:N0} present\nWorld tile {(value.TileX is null ? "not encoded by filename" : $"{value.TileX:N0},{value.TileY:N0}")}\nHeight {value.MinimumHeight?.ToString("0.###") ?? "-"} .. {value.MaximumHeight?.ToString("0.###") ?? "-"}\nHeader flags 0x{value.HeaderFlags:X}\n{value.TexturePaths.Count:N0} textures · {value.ModelPaths.Count:N0} M2 paths · {value.WmoPaths.Count:N0} WMO paths · {value.M2Placements.Count:N0} placed M2 instances · {value.WmoPlacements.Count:N0} placed WMO instances" + (value.Findings.Count == 0 ? "\nValidation: clean" : "\n" + string.Join("\n", value.Findings.Select(finding => "Review: " + finding)));
     private static string Describe(MapTileCell cell) => $"Grid {cell.X:N0},{cell.Y:N0}\nPresent: {cell.Present}\nFlags: 0x{cell.Flags:X}\nAsync ID: {cell.AsyncId:N0}\nArea ID: {cell.AreaId?.ToString("N0") ?? "-"}\nHoles: 0x{cell.Holes?.ToString("X") ?? "-"}\nHeight: {cell.MinimumHeight?.ToString("0.###") ?? "-"} .. {cell.MaximumHeight?.ToString("0.###") ?? "-"}";
     private static bool IsMap(string? path) => path is not null && File.Exists(path) && Path.GetExtension(path).ToLowerInvariant() is ".adt" or ".wdt" or ".wdl";
-    private static TextBlock Info(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#AAB5C7") };
-    private static TextBlock Label(string text) => new() { Text = text, FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = Brush.Parse("#7F8A9F") };
+    private static TextBlock Info(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
+    private static TextBlock Label(string text) => new() { Text = text, FontSize = UiTheme.FontCaption, FontWeight = FontWeight.SemiBold, Foreground = UiTheme.TextFaint };
     private static StackPanel Field(string label, Control control) => new() { Spacing = 3, Children = { Label(label), control } };
     private static T WithRow<T>(T control, int row) where T : Control { Grid.SetRow(control, row); return control; }
-    private static Border Card(Control child) => new() { BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(1), Padding = new Thickness(9), Child = child };
+    private static Border Card(Control child) => new() { BorderBrush = UiTheme.Border, BorderThickness = new Thickness(1), Padding = new Thickness(9), Child = child };
     public void Dispose() { _operation?.Cancel(); _operation?.Dispose(); _operation = null; _wmoOperation?.Cancel(); _wmoOperation?.Dispose(); _wmoOperation = null; _lightingView.Dispose(); _wmoPreview.Dispose(); _m2Preview.Dispose(); }
 }
 
@@ -1090,23 +1091,23 @@ internal sealed class MapGridControl : Control
 
     public override void Render(DrawingContext context)
     {
-        base.Render(context); context.FillRectangle(Brush.Parse("#080B10"), Bounds); if (_inspection is null) { DrawText(context, "Drop an ADT, WDT, or WDL file here", new Point(18, 30), Brush.Parse("#8995A9")); return; }
+        base.Render(context); context.FillRectangle(UiTheme.Sunken, Bounds); if (_inspection is null) { DrawText(context, "Drop an ADT, WDT, or WDL file here", new Point(18, 30), UiTheme.TextMuted); return; }
         var size = Math.Max(1, Math.Min(Bounds.Width, Bounds.Height) - 28); var left = (Bounds.Width - size) / 2; var top = (Bounds.Height - size) / 2; var cellSize = size / Math.Max(_inspection.GridWidth, _inspection.GridHeight);
         var min = _inspection.MinimumHeight; var max = _inspection.MaximumHeight;
         foreach (var cell in _inspection.Cells)
         {
             var rect = new Rect(left + cell.X * cellSize, top + cell.Y * cellSize, Math.Max(0.5, cellSize - 0.35), Math.Max(0.5, cellSize - 0.35));
-            IBrush brush = cell.Present ? HeightBrush(cell, min, max) : Brush.Parse("#111722"); context.FillRectangle(brush, rect);
-            if (cell.Holes is > 0 && cellSize >= 4) context.DrawRectangle(null, new Pen(Brush.Parse("#FFB84A"), Math.Max(0.6, cellSize * 0.08)), rect);
-            if (_selected.Contains((cell.X, cell.Y))) context.DrawRectangle(null, new Pen(Brush.Parse("#FFFFFF"), Math.Max(1, cellSize * 0.13)), rect);
+            IBrush brush = cell.Present ? HeightBrush(cell, min, max) : UiTheme.Surface; context.FillRectangle(brush, rect);
+            if (cell.Holes is > 0 && cellSize >= 4) context.DrawRectangle(null, new Pen(UiTheme.Accent, Math.Max(0.6, cellSize * 0.08)), rect);
+            if (_selected.Contains((cell.X, cell.Y))) context.DrawRectangle(null, new Pen(UiTheme.Text, Math.Max(1, cellSize * 0.13)), rect);
         }
         if (_inspection.Kind == MapAssetKind.Adt && _brushX is { } brushX && _brushY is { } brushY && _brushRadius is { } radius && radius > 0)
         {
             var center = new Point(left + brushX / _inspection.GridWidth * size, top + brushY / _inspection.GridHeight * size); var pixelRadius = radius / _inspection.GridWidth * size;
-            context.DrawEllipse(Brush.Parse("#1838D7FF"), new Pen(Brush.Parse("#7ADFFF"), Math.Max(1, cellSize * 0.06)), center, pixelRadius, pixelRadius);
+            context.DrawEllipse(UiTheme.Info, new Pen(UiTheme.Info, Math.Max(1, cellSize * 0.06)), center, pixelRadius, pixelRadius);
         }
-        context.DrawRectangle(null, new Pen(Brush.Parse("#34415A"), 1), new Rect(left, top, size, size));
-        DrawText(context, $"{_inspection.Kind} · {_inspection.PresentCells:N0} present · {_inspection.GridWidth}×{_inspection.GridHeight}", new Point(12, 18), Brush.Parse("#D8E2F1"));
+        context.DrawRectangle(null, new Pen(UiTheme.Selected, 1), new Rect(left, top, size, size));
+        DrawText(context, $"{_inspection.Kind} · {_inspection.PresentCells:N0} present · {_inspection.GridWidth}×{_inspection.GridHeight}", new Point(12, 18), UiTheme.Info);
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -1121,7 +1122,7 @@ internal sealed class MapGridControl : Control
 
     private static IBrush HeightBrush(MapTileCell cell, float? minimum, float? maximum)
     {
-        if (cell.MinimumHeight is null || cell.MaximumHeight is null || minimum is null || maximum is null || maximum <= minimum) return Brush.Parse("#2B7A78");
+        if (cell.MinimumHeight is null || cell.MaximumHeight is null || minimum is null || maximum is null || maximum <= minimum) return UiTheme.Info;
         var midpoint = (cell.MinimumHeight.Value + cell.MaximumHeight.Value) * 0.5f; var amount = Math.Clamp((midpoint - minimum.Value) / (maximum.Value - minimum.Value), 0, 1);
         var low = Color.Parse("#164E63"); var high = Color.Parse("#B6D369"); byte Mix(byte a, byte b) => (byte)Math.Round(a + (b - a) * amount);
         return new SolidColorBrush(Color.FromArgb(255, Mix(low.R, high.R), Mix(low.G, high.G), Mix(low.B, high.B)));

@@ -31,7 +31,7 @@ internal sealed class ClientWorkspaceView : UserControl, IDisposable
     {
         IsVisible = false,
         Padding = new Thickness(10),
-        BorderBrush = Brush.Parse("#755A2B"),
+        BorderBrush = UiTheme.AccentSoft,
         BorderThickness = new Thickness(1)
     };
     private ClientCorpusHardLinkPlan? _hardLinkPlan;
@@ -68,7 +68,7 @@ internal sealed class ClientWorkspaceView : UserControl, IDisposable
     private readonly TextBox _releaseSignedChannel = new() { PlaceholderText = "Signed channel descriptor beside release.crucible.json" };
     private readonly ListBox _releaseActions = new();
     private readonly TextBlock _releaseSummary = Status("Create or select a release bundle, choose optional groups, then review an exact install plan.");
-    private readonly Border _releaseConfirmation = new() { IsVisible = false, Padding = new Thickness(10), BorderBrush = Brush.Parse("#755A2B"), BorderThickness = new Thickness(1) };
+    private readonly Border _releaseConfirmation = new() { IsVisible = false, Padding = new Thickness(10), BorderBrush = UiTheme.AccentSoft, BorderThickness = new Thickness(1) };
     private ClientReleasePlan? _releasePlan;
     private CancellationTokenSource? _operation;
     private readonly List<Button> _operationButtons = [];
@@ -98,7 +98,7 @@ internal sealed class ClientWorkspaceView : UserControl, IDisposable
             Children =
             {
                 back,
-                WithColumn(new TextBlock { Text = "CLIENT WORKSHOP", FontSize = 18, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0) }, 1)
+                WithColumn(new TextBlock { Text = "CLIENT WORKSHOP", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0) }, 1)
             }
         };
         var tabs = new TabControl
@@ -118,9 +118,9 @@ internal sealed class ClientWorkspaceView : UserControl, IDisposable
             RowDefinitions = new("Auto,*,Auto"),
             Children =
             {
-                new Border { Classes = { "workspace-toolbar" }, BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 0, 0, 1), Child = heading },
+                new Border { Classes = { "workspace-toolbar" }, BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 0, 0, 1), Child = heading },
                 WithRow(tabs, 1),
-                WithRow(new Border { BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(12, 7), Child = _operationStatus }, 2)
+                WithRow(new Border { BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(12, 7), Child = _operationStatus }, 2)
             }
         };
         if (File.Exists(Path.Combine(_indexRoot.Text ?? string.Empty, "client-index.json"))) LoadIndex();
@@ -179,7 +179,7 @@ internal sealed class ClientWorkspaceView : UserControl, IDisposable
                 new TextBlock { Text = action.Kind.ToString(), Foreground = ReleaseBrush(action.Kind) },
                 WithColumn(new TextBlock { Text = action.RelativePath, TextWrapping = TextWrapping.Wrap }, 1),
                 WithColumn(new TextBlock { Text = action.OptionalGroup ?? "required" }, 2),
-                WithColumn(new TextBlock { Text = action.Detail, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") }, 3)
+                WithColumn(new TextBlock { Text = action.Detail, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted }, 3)
             }
         });
         _hardLinkGroups.ItemTemplate = new FuncDataTemplate<ClientCorpusConsensusGroup>((group, _) => group is null ? new Grid() : new Grid
@@ -188,7 +188,7 @@ internal sealed class ClientWorkspaceView : UserControl, IDisposable
             {
                 new TextBlock { Text = group.Files.FirstOrDefault()?.RelativePath ?? group.Sha256, TextTrimming = TextTrimming.CharacterEllipsis },
                 WithColumn(new TextBlock { Text = group.CohortId }, 1),
-                WithColumn(new TextBlock { Text = $"{group.ClientCount:N0}/{group.ClientCount:N0} clients", Foreground = Brush.Parse("#67C587") }, 2),
+                WithColumn(new TextBlock { Text = $"{group.ClientCount:N0}/{group.ClientCount:N0} clients", Foreground = UiTheme.Success }, 2),
                 WithColumn(new TextBlock { Text = FormatBytes(group.Length) }, 3),
                 WithColumn(new TextBlock { Text = FormatBytes(group.EstimatedReclaimableBytes) }, 4)
             }
@@ -337,7 +337,7 @@ internal sealed class ClientWorkspaceView : UserControl, IDisposable
         var trustPaths = new Grid { ColumnDefinitions = new("Auto,*,Auto"), RowDefinitions = new("Auto,Auto,Auto"), ColumnSpacing = 8, RowSpacing = 7 };
         AddPath(trustPaths, 0, "Private key", _releasePrivateKey, privateKey, null); AddPath(trustPaths, 1, "Trusted public key", _releasePublicKey, publicKey, null); AddPath(trustPaths, 2, "Signed channel", _releaseSignedChannel, signedChannel, null);
         var identity = new Grid { ColumnDefinitions = new("*,*"), ColumnSpacing = 8, Children = { new StackPanel { Children = { new TextBlock { Text = "Release name" }, _releaseName } }, WithColumn(new StackPanel { Children = { new TextBlock { Text = "Channel (stable ownership identity)" }, _releaseChannel } }, 1) } };
-        var configuration = new StackPanel { Spacing = 7, Children = { paths, identity, new TextBlock { Text = "Changelog" }, _releaseChangelog, new TextBlock { Text = "Optional groups · group|client-relative prefix · a group may own multiple prefixes" }, _releaseOptionalRules, new WrapPanel { Children = { create } }, new TextBlock { Text = "Publisher authentication", FontSize = 16, FontWeight = FontWeight.SemiBold }, trustPaths, new TextBlock { Text = $"Publisher password (minimum {ClientReleaseSigningService.MinimumPasswordLength} characters; held in memory only and never saved or logged)" }, _releasePublisherPassword, new WrapPanel { Children = { createKey, sign, verify } }, new TextBlock { Text = "Optional groups selected for this target" }, _releaseSelectedGroups, new WrapPanel { Children = { plan, export, install, rollback } }, _releaseConfirmation, Card(_releaseSummary), new TextBlock { Text = "Safety contract: local unsigned bundles remain available for private work and are labeled as such. A signed plan re-verifies the explicit trusted public key, exact signed descriptor, manifest, every payload, target preimage, and ownership state again at install time. Private keys are encrypted, must remain outside bundles, and never enter settings or logs. Updates back up every replaced/removed file, prune only unchanged Crucible-owned paths, close Wow.exe only for the selected client, and clear that client's Cache. Network transport remains separate.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8995A9") } } };
+        var configuration = new StackPanel { Spacing = 7, Children = { paths, identity, new TextBlock { Text = "Changelog" }, _releaseChangelog, new TextBlock { Text = "Optional groups · group|client-relative prefix · a group may own multiple prefixes" }, _releaseOptionalRules, new WrapPanel { Children = { create } }, new TextBlock { Text = "Publisher authentication", FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold }, trustPaths, new TextBlock { Text = $"Publisher password (minimum {ClientReleaseSigningService.MinimumPasswordLength} characters; held in memory only and never saved or logged)" }, _releasePublisherPassword, new WrapPanel { Children = { createKey, sign, verify } }, new TextBlock { Text = "Optional groups selected for this target" }, _releaseSelectedGroups, new WrapPanel { Children = { plan, export, install, rollback } }, _releaseConfirmation, Card(_releaseSummary), new TextBlock { Text = "Safety contract: local unsigned bundles remain available for private work and are labeled as such. A signed plan re-verifies the explicit trusted public key, exact signed descriptor, manifest, every payload, target preimage, and ownership state again at install time. Private keys are encrypted, must remain outside bundles, and never enter settings or logs. Updates back up every replaced/removed file, prune only unchanged Crucible-owned paths, close Wow.exe only for the selected client, and clear that client's Cache. Network transport remains separate.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted } } };
         return new Grid { RowDefinitions = new("*,*"), RowSpacing = 8, Margin = new Thickness(8), Children = { new ScrollViewer { Content = configuration }, WithRow(_releaseActions, 1) } };
     }
 
@@ -913,8 +913,8 @@ internal sealed class ClientWorkspaceView : UserControl, IDisposable
 
     private static Button Button(string text, Func<Task> action) { var button = new Button { Content = text }; button.Click += async (_, _) => await action(); return button; }
     private static Button AccentButton(string text) { var button = new Button { Content = text }; button.Classes.Add("accent"); return button; }
-    private static Border Card(Control child) => new() { Padding = new Thickness(10), BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1), Child = child };
-    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#99A5B8") };
+    private static Border Card(Control child) => new() { Padding = new Thickness(10), BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = child };
+    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private static string[] Lines(string? text) => (text ?? string.Empty).Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     private static string[] ParseGroups(string? text) => (text ?? string.Empty).Split([',', ';', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     private static IReadOnlyList<ClientReleaseGroupRule> ParseReleaseRules(string? text)
@@ -925,10 +925,10 @@ internal sealed class ClientWorkspaceView : UserControl, IDisposable
     }
     private static string FormatBytes(long bytes) => bytes < 1024 ? $"{bytes:N0} B" : bytes < 1024 * 1024 ? $"{bytes / 1024d:0.#} KiB" : bytes < 1024L * 1024 * 1024 ? $"{bytes / (1024d * 1024):0.#} MiB" : $"{bytes / (1024d * 1024 * 1024):0.##} GiB";
     private static string ScopeGuidance(ClientArchiveScope scope) => scope switch { ClientArchiveScope.RootData => "Root Data layer; usually effective, but filename precedence still matters.", ClientArchiveScope.ActiveLocale => "Active locale layer; reuse only for the matching locale unless content is proven language-neutral.", ClientArchiveScope.InactiveLocale => "Inactive locale layer; excluded from the effective view by default.", ClientArchiveScope.Cache => "Cache layer; treat as generated or launcher-managed until proven otherwise.", ClientArchiveScope.CustomSubdirectory => "Custom loader subdirectory; preserve separately and expect executable/launcher coupling.", ClientArchiveScope.Backup => "Backup archive; excluded from effective content and patch inputs by default.", _ => "Unknown archive scope." };
-    private static IBrush ScopeBrush(ClientArchiveScope scope) => scope is ClientArchiveScope.Backup or ClientArchiveScope.InactiveLocale ? Brush.Parse("#78859A") : scope == ClientArchiveScope.CustomSubdirectory ? Brush.Parse("#F0A34A") : Brush.Parse("#B8C4D8");
-    private static IBrush PlanBrush(ClientServerPlanStatus status) => status is ClientServerPlanStatus.Identical ? Brush.Parse("#67C587") : status is ClientServerPlanStatus.ConflictingClientLayers or ClientServerPlanStatus.IncompatibleTarget or ClientServerPlanStatus.InvalidDbc or ClientServerPlanStatus.UnknownConsumer ? Brush.Parse("#E36B6B") : Brush.Parse("#E5B75A");
-    private static IBrush FusionBrush(ClientFusionStatus status) => status is ClientFusionStatus.IdenticalToBase ? Brush.Parse("#78859A") : status is ClientFusionStatus.Conflict ? Brush.Parse("#E36B6B") : Brush.Parse("#67C587");
-    private static IBrush ReleaseBrush(ClientReleaseActionKind kind) => kind switch { ClientReleaseActionKind.Add => Brush.Parse("#67C587"), ClientReleaseActionKind.Replace => Brush.Parse("#E5B75A"), ClientReleaseActionKind.RemoveManaged => Brush.Parse("#E36B6B"), _ => Brush.Parse("#78859A") };
+    private static IBrush ScopeBrush(ClientArchiveScope scope) => scope is ClientArchiveScope.Backup or ClientArchiveScope.InactiveLocale ? UiTheme.TextFaint : scope == ClientArchiveScope.CustomSubdirectory ? UiTheme.Accent : UiTheme.Info;
+    private static IBrush PlanBrush(ClientServerPlanStatus status) => status is ClientServerPlanStatus.Identical ? UiTheme.Success : status is ClientServerPlanStatus.ConflictingClientLayers or ClientServerPlanStatus.IncompatibleTarget or ClientServerPlanStatus.InvalidDbc or ClientServerPlanStatus.UnknownConsumer ? UiTheme.Danger : UiTheme.Warning;
+    private static IBrush FusionBrush(ClientFusionStatus status) => status is ClientFusionStatus.IdenticalToBase ? UiTheme.TextFaint : status is ClientFusionStatus.Conflict ? UiTheme.Danger : UiTheme.Success;
+    private static IBrush ReleaseBrush(ClientReleaseActionKind kind) => kind switch { ClientReleaseActionKind.Add => UiTheme.Success, ClientReleaseActionKind.Replace => UiTheme.Warning, ClientReleaseActionKind.RemoveManaged => UiTheme.Danger, _ => UiTheme.TextFaint };
     private static void AddPath(Grid grid, int row, string label, Control field, Control? firstButton, Control? secondButton) { var text = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center }; Grid.SetRow(text, row); grid.Children.Add(text); Grid.SetRow(field, row); Grid.SetColumn(field, 1); grid.Children.Add(field); if (firstButton is not null) { Grid.SetRow(firstButton, row); Grid.SetColumn(firstButton, 2); grid.Children.Add(firstButton); } if (secondButton is not null) { Grid.SetRow(secondButton, row); Grid.SetColumn(secondButton, 3); grid.Children.Add(secondButton); } }
     private static T WithColumn<T>(T control, int column) where T : Control { Grid.SetColumn(control, column); return control; }
     private static T WithRow<T>(T control, int row) where T : Control { Grid.SetRow(control, row); return control; }

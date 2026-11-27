@@ -51,29 +51,29 @@ internal sealed class AssetComparisonView : UserControl, IDisposable
     private readonly ComboBox _modelFilter = new() { ItemsSource = new[] { "Ready models", "All models" }, SelectedIndex = 0 };
     private readonly ComboBox _geosetMode = new() { ItemsSource = new[] { "Automatic: character DBC / complete generic model", "Naked/default body (no hair or facial hair)", "Raw base body only (geoset ID 0)", "Manual: exactly one variant per group", "Everything stacked (diagnostic only)" }, SelectedIndex = 0 };
     private readonly ItemsControl _geosetGroups = new();
-    private readonly TextBlock _geosetInspectorStatus = new() { Text = "Load a compatible character M2 to inspect its named geoset groups.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#99A5B8"), FontSize = 11 };
+    private readonly TextBlock _geosetInspectorStatus = new() { Text = "Load a compatible character M2 to inspect its named geoset groups.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption };
     private readonly CheckBox _showAttachmentPoints = new() { Content = "Show native attachment points" };
     private readonly ComboBox _attachmentPicker = new() { PlaceholderText = "No attachment points loaded", HorizontalAlignment = HorizontalAlignment.Stretch };
-    private readonly TextBlock _attachmentStatus = new() { Text = "Load a compatible M2 to inspect equipment and effect attachment points.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#99A5B8"), FontSize = 11 };
+    private readonly TextBlock _attachmentStatus = new() { Text = "Load a compatible M2 to inspect equipment and effect attachment points.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption };
     private readonly ComboBox _skinPicker = new() { PlaceholderText = "No CharSections base skins loaded" };
     private readonly ComboBox _facePicker = new() { PlaceholderText = "No face layers" };
     private readonly ComboBox _facialHairPicker = new() { PlaceholderText = "No facial-hair layers" };
     private readonly ComboBox _hairPicker = new() { PlaceholderText = "No hair layers" };
     private readonly ComboBox _appearanceSourcePicker = new() { PlaceholderText = "Choose the texture provenance…" };
-    private readonly TextBlock _appearanceStatus = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#99A5B8"), FontSize = 11 };
+    private readonly TextBlock _appearanceStatus = new() { TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption };
     private readonly ComboBox _creatureAppearancePicker = new() { PlaceholderText = "Choose a CreatureDisplayInfo skin…", HorizontalAlignment = HorizontalAlignment.Stretch };
-    private readonly TextBlock _creatureAppearanceStatus = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#99A5B8"), FontSize = 11 };
+    private readonly TextBlock _creatureAppearanceStatus = new() { TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption };
     private readonly StackPanel _creatureAppearancePanel = new() { Spacing = 6, IsVisible = false };
     private readonly TextBox _assetCategory = new() { Text = "Unsorted", PlaceholderText = "Category" };
     private readonly TextBox _assetNotes = new() { PlaceholderText = "Optional decision notes" };
-    private readonly TextBlock _projectStatus = new() { Foreground = Brush.Parse("#99A5B8"), VerticalAlignment = VerticalAlignment.Center };
-    private readonly TextBlock _modelStatus = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#99A5B8") };
+    private readonly TextBlock _projectStatus = new() { Foreground = UiTheme.TextMuted, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock _modelStatus = new() { TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private readonly M2PreviewView _modelView = new();
     private readonly UniformGrid _cards = new() { Columns = 4 };
-    private readonly TextBlock _folderTitle = new() { FontSize = 17, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
-    private readonly TextBlock _folderHelp = new() { Text = "Every PNG directly in this content directory is shown from every provenance source. Choose a card, then record it in the persistent Definitive Set below.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8793A7"), FontSize = 11 };
-    private readonly TextBlock _pageStatus = new() { Foreground = Brush.Parse("#8F9AAE") };
-    private readonly TextBlock _status = new() { Text = "Choose a content-first asset library.", Foreground = Brush.Parse("#99A5B8") };
+    private readonly TextBlock _folderTitle = new() { FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _folderHelp = new() { Text = "Every PNG directly in this content directory is shown from every provenance source. Choose a card, then record it in the persistent Definitive Set below.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption };
+    private readonly TextBlock _pageStatus = new() { Foreground = UiTheme.TextMuted };
+    private readonly TextBlock _status = new() { Text = "Choose a content-first asset library.", Foreground = UiTheme.TextMuted };
     private readonly Image[] _comparisonImages = [new() { Stretch = Stretch.Uniform }, new() { Stretch = Stretch.Uniform }];
     private readonly ScrollViewer[] _comparisonScrolls = [new(), new()];
     private readonly TextBlock[] _comparisonTitles = [new() { TextWrapping = TextWrapping.Wrap }, new() { TextWrapping = TextWrapping.Wrap }];
@@ -103,7 +103,7 @@ internal sealed class AssetComparisonView : UserControl, IDisposable
             ColumnDefinitions = new("*,Auto"), Margin = new Thickness(3, 2), Children =
             {
                 new TextBlock { Text = string.IsNullOrEmpty(item.LogicalPath) ? "(archive root)" : item.LogicalPath, TextTrimming = TextTrimming.CharacterEllipsis },
-                WithColumn(new TextBlock { Text = DirectoryAssetSummary(item), TextTrimming = TextTrimming.CharacterEllipsis, Foreground = Brush.Parse("#7F8A9F"), FontSize = 10, Margin = new Thickness(8,0,0,0) }, 1)
+                WithColumn(new TextBlock { Text = DirectoryAssetSummary(item), TextTrimming = TextTrimming.CharacterEllipsis, Foreground = UiTheme.TextFaint, FontSize = UiTheme.FontCaption, Margin = new Thickness(8,0,0,0) }, 1)
             }
         });
         _directories.SelectionChanged += async (_, _) => await RunUiActionAsync("directory-selection", SelectDirectoryAsync); _directorySearch.TextChanged += (_, _) => FilterDirectories();
@@ -160,7 +160,7 @@ internal sealed class AssetComparisonView : UserControl, IDisposable
         var back = new Button { Content = "← Editor" }; ToolTip.SetTip(back, "Return to the main Crucible workspace"); back.Click += (_, _) => BackRequested?.Invoke(this, EventArgs.Empty);
         var browse = new Button { Content = "Browse…" }; browse.Click += async (_, _) => await RunUiActionAsync("library-picker", BrowseLibraryAsync);
         var load = AccentButton("Index library"); load.Click += async (_, _) => await RunUiActionAsync("index-request", LoadIndexAsync);
-        var libraryLabel = new TextBlock { Text = "ASSET LIBRARY", FontWeight = FontWeight.Bold, FontSize = 10, Foreground = Brush.Parse("#C58A2B"), VerticalAlignment = VerticalAlignment.Center };
+        var libraryLabel = new TextBlock { Text = "ASSET LIBRARY", FontWeight = FontWeight.Bold, FontSize = UiTheme.FontCaption, Foreground = UiTheme.Accent, VerticalAlignment = VerticalAlignment.Center };
         var top = new Grid { RowDefinitions = new("Auto,Auto"), Margin = new Thickness(14, 10), RowSpacing = 7 };
         top.Children.Add(new WrapPanel { Orientation = Orientation.Horizontal, Children = { back, libraryLabel, browse, load } });
         Grid.SetRow(_library, 1); top.Children.Add(_library);
@@ -170,7 +170,7 @@ internal sealed class AssetComparisonView : UserControl, IDisposable
 
         var previous = new Button { Content = "← Previous" }; previous.Click += async (_, _) => await RunUiActionAsync("previous-page", async () => { if (_page > 0) { _page--; await RenderPageAsync(); } });
         var next = new Button { Content = "Next →" }; next.Click += async (_, _) => await RunUiActionAsync("next-page", async () => { if ((_page + 1) * PageSize < _filteredEntries.Count) { _page++; await RenderPageAsync(); } });
-        var duplicateTools = new WrapPanel { Orientation = Orientation.Horizontal, Children = { _scanDuplicates, _collapseDuplicates, _undecidedOnly, _autoAdvance, new TextBlock { Text = "Keys: K keep · A alternative · R review · X reject", VerticalAlignment = VerticalAlignment.Center, Foreground = Brush.Parse("#8793A7"), FontSize = 10, Margin = new Thickness(4, 0) } } };
+        var duplicateTools = new WrapPanel { Orientation = Orientation.Horizontal, Children = { _scanDuplicates, _collapseDuplicates, _undecidedOnly, _autoAdvance, new TextBlock { Text = "Keys: K keep · A alternative · R review · X reject", VerticalAlignment = VerticalAlignment.Center, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption, Margin = new Thickness(4, 0) } } };
         var filters = new WrapPanel { Orientation = Orientation.Horizontal, Children = { _fileSearch, _sourceFilter, _sort, _cardDensity } };
         _imageDirectoryTools = new StackPanel { Spacing = 8, Children = { filters, duplicateTools } };
         var keeper = AccentButton("KEEP"); keeper.Click += async (_, _) => await RunUiActionAsync("record-keeper", () => RecordCurrentAsync(AssetDecision.Keeper));
@@ -187,7 +187,7 @@ internal sealed class AssetComparisonView : UserControl, IDisposable
         var headerScroll = new ScrollViewer { Content = middleHeader, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
         var pager = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 5), Children = { previous, next, _pageStatus } };
         _imagePager = pager;
-        var middle = new Grid { RowDefinitions = new("Auto,*,Auto") }; middle.Children.Add(headerScroll);
+        var middle = new Grid { RowDefinitions = new("*,Auto") };
         var cardScroll = new ScrollViewer { Content = _cards, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Margin = new Thickness(8) };
         _imageCardScroller = cardScroll;
         _modelOnlyCatalogNotice = new Border
@@ -195,34 +195,35 @@ internal sealed class AssetComparisonView : UserControl, IDisposable
             IsVisible = false,
             Margin = new Thickness(12),
             Padding = new Thickness(18),
-            BorderBrush = Brush.Parse("#2B3445"),
+            BorderBrush = UiTheme.Border,
             BorderThickness = new Thickness(1),
             Child = new TextBlock
             {
                 Text = "This is a model-asset path. Use the Live model preview, model search, and model selector on the right to inspect its M2/SKIN variants.",
                 TextWrapping = TextWrapping.Wrap,
-                Foreground = Brush.Parse("#99A5B8"),
+                Foreground = UiTheme.TextMuted,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
                 TextAlignment = TextAlignment.Center
             }
         };
-        Grid.SetRow(cardScroll, 1); middle.Children.Add(cardScroll); Grid.SetRow(_modelOnlyCatalogNotice, 1); middle.Children.Add(_modelOnlyCatalogNotice); Grid.SetRow(pager, 2); middle.Children.Add(pager);
+        middle.Children.Add(cardScroll); middle.Children.Add(_modelOnlyCatalogNotice); Grid.SetRow(pager, 1); middle.Children.Add(pager);
 
         var compare = BuildComparisonPane();
-        var directoryPane = new Border { BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0,0,1,0), Child = left };
-        var reviewAndCompare = new ResponsiveSplitGrid(middle, compare, 1.35, 2, compactFirstWeight: 1.4, compactSecondWeight: 1);
+        var directoryPane = new Border { BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0,0,1,0), Child = left };
+        // The folder header scrolls on its own above the cards and never pushes them out of the pane.
+        var reviewAndCompare = new ResponsiveSplitGrid(new Controls.ControlsAboveContent(headerScroll, middle) { MaxControlsShare = 0.35 }, compare, 1.35, 2, compactFirstWeight: 1.4, compactSecondWeight: 1);
         var body = new ResponsiveSplitGrid(directoryPane, reviewAndCompare, 0.85, 3.35, compactFirstWeight: 1, compactSecondWeight: 3);
         top.Classes.Add("workspace-toolbar");
         var root = new Grid { RowDefinitions = new("Auto,*,Auto,Auto") }; root.Children.Add(top); Grid.SetRow(body, 1); root.Children.Add(body); Grid.SetRow(projectTools, 2); root.Children.Add(projectTools);
-        var status = new Border { BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0,1,0,0), Padding = new Thickness(14,7), Child = _status }; Grid.SetRow(status, 3); root.Children.Add(status); return root;
+        var status = new Border { BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0,1,0,0), Padding = new Thickness(14,7), Child = _status }; Grid.SetRow(status, 3); root.Children.Add(status); return root;
     }
 
     private Control BuildComparisonPane()
     {
         var zoom = new Slider { Minimum = 0.1, Maximum = 4, Value = 1, HorizontalAlignment = HorizontalAlignment.Stretch }; zoom.ValueChanged += (_, e) => { _zoom = e.NewValue; ApplyZoom(); };
         var openLeft = new Button { Content = "Reveal left" }; openLeft.Click += (_, _) => RevealSlot(0); var openRight = new Button { Content = "Reveal right" }; openRight.Click += (_, _) => RevealSlot(1);
-        _imageComparisonTools = new StackPanel { Spacing = 5, Children = { new TextBlock { Text = "SYNCHRONIZED ZOOM & PAN", VerticalAlignment = VerticalAlignment.Center, FontSize = 10, FontWeight = FontWeight.Bold, Margin = new Thickness(4, 0) }, zoom, new WrapPanel { Children = { openLeft, openRight } } } };
+        _imageComparisonTools = new StackPanel { Spacing = 5, Children = { new TextBlock { Text = "SYNCHRONIZED ZOOM & PAN", VerticalAlignment = VerticalAlignment.Center, FontSize = UiTheme.FontCaption, FontWeight = FontWeight.Bold, Margin = new Thickness(4, 0) }, zoom, new WrapPanel { Children = { openLeft, openRight } } } };
         var toolbar = new StackPanel { Spacing = 6, Margin = new Thickness(12, 8), Children = { _previewMode, _imageComparisonTools } };
         var slots = new Control[2];
         for (var index = 0; index < 2; index++)
@@ -230,7 +231,7 @@ internal sealed class AssetComparisonView : UserControl, IDisposable
             var header = new Grid { ColumnDefinitions = new("Auto,*"), Margin = new Thickness(2), ColumnSpacing = 8, Children = { _slotButtons[index], WithColumn(_comparisonTitles[index], 1) } };
             _comparisonScrolls[index].Content = _comparisonImages[index]; _comparisonScrolls[index].HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto; _comparisonScrolls[index].VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto;
             var scrollIndex = index; _comparisonScrolls[index].ScrollChanged += (_, _) => SyncScroll(scrollIndex);
-            var imageBorder = new Border { Background = Brush.Parse("#090B0F"), BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(1), Margin = new Thickness(3), ClipToBounds = true, Child = _comparisonScrolls[index] };
+            var imageBorder = new Border { Background = UiTheme.Sunken, BorderBrush = UiTheme.Border, BorderThickness = new Thickness(1), Margin = new Thickness(3), ClipToBounds = true, Child = _comparisonScrolls[index] };
             var slot = new Grid { RowDefinitions = new("Auto,*"), Children = { header } };
             Grid.SetRow(imageBorder, 1); slot.Children.Add(imageBorder); slots[index] = slot;
         }
@@ -240,9 +241,9 @@ internal sealed class AssetComparisonView : UserControl, IDisposable
         _modelPicker.HorizontalAlignment = HorizontalAlignment.Stretch;
         _modelSkinPicker.HorizontalAlignment = HorizontalAlignment.Stretch;
         var modelFilters = new StackPanel { Spacing = 5, Children = { _modelSearch, new WrapPanel { Children = { _modelFilter, previousModel, nextModel } } } };
-        var appearanceHeader = new TextBlock { Text = "CHARSECTIONS BASE APPEARANCE", FontSize = 10, FontWeight = FontWeight.Bold, Foreground = Brush.Parse("#C58A2B") };
+        var appearanceHeader = new TextBlock { Text = "CHARSECTIONS BASE APPEARANCE", FontSize = UiTheme.FontCaption, FontWeight = FontWeight.Bold, Foreground = UiTheme.Accent };
         var appearancePickers = new StackPanel { Spacing = 6, Children = { _skinPicker, _appearanceSourcePicker, _facePicker, _facialHairPicker, _hairPicker } };
-        _creatureAppearancePanel.Children.Add(new TextBlock { Text = "CREATURE DISPLAY APPEARANCE", FontSize = 10, FontWeight = FontWeight.Bold, Foreground = Brush.Parse("#C58A2B") });
+        _creatureAppearancePanel.Children.Add(new TextBlock { Text = "CREATURE DISPLAY APPEARANCE", FontSize = UiTheme.FontCaption, FontWeight = FontWeight.Bold, Foreground = UiTheme.Accent });
         _creatureAppearancePanel.Children.Add(_creatureAppearancePicker); _creatureAppearancePanel.Children.Add(_creatureAppearanceStatus);
         var geosetInspector = new Expander
         {
@@ -252,7 +253,7 @@ internal sealed class AssetComparisonView : UserControl, IDisposable
                 Spacing = 6,
                 Children =
                 {
-                    new TextBlock { Text = "Each group selector permits one visible variant or Hidden. Base-body sections with geoset ID 0 always remain visible. Only the Everything stacked mode intentionally combines mutually exclusive variants.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8793A7"), FontSize = 11 },
+                    new TextBlock { Text = "Each group selector permits one visible variant or Hidden. Base-body sections with geoset ID 0 always remain visible. Only the Everything stacked mode intentionally combines mutually exclusive variants.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption },
                     _geosetInspectorStatus,
                     _geosetGroups
                 }
@@ -266,7 +267,7 @@ internal sealed class AssetComparisonView : UserControl, IDisposable
                 Spacing = 6,
                 Children =
                 {
-                    new TextBlock { Text = "These are the model's native WotLK attachment records—not guessed screen positions. Select one to highlight where helmets, shoulders, weapons, sheaths, spell effects, or vehicle seats bind. Item-model mounting will reuse this exact data.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8793A7"), FontSize = 11 },
+                    new TextBlock { Text = "These are the model's native WotLK attachment records—not guessed screen positions. Select one to highlight where helmets, shoulders, weapons, sheaths, spell effects, or vehicle seats bind. Item-model mounting will reuse this exact data.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption },
                     _showAttachmentPoints,
                     _attachmentPicker,
                     _attachmentStatus
@@ -275,12 +276,12 @@ internal sealed class AssetComparisonView : UserControl, IDisposable
         };
         var exportModel = new Button { Content = "Export visible/current-pose OBJ…" }; exportModel.Click += async (_, _) => await RunUiActionAsync("model-export", ExportModelAsync);
         var modelActions = new WrapPanel { Orientation = Orientation.Horizontal, Children = { exportModel } };
-        var modelSkinRow = new StackPanel { Spacing = 5, Children = { new TextBlock { Text = "SKIN VIEW / LOD", VerticalAlignment = VerticalAlignment.Center, FontSize = 10, FontWeight = FontWeight.Bold, Foreground = Brush.Parse("#C58A2B") }, _modelSkinPicker } };
-        var modelHeader = new StackPanel { Spacing = 7, Margin = new Thickness(9), Children = { new TextBlock { Text = "AUTOMATIC M2 MODEL BROWSER", FontSize = 10, FontWeight = FontWeight.Bold, Foreground = Brush.Parse("#C58A2B") }, modelFilters, _modelPicker, modelSkinRow, _geosetMode, modelActions, geosetInspector, attachmentInspector, _creatureAppearancePanel, appearanceHeader, appearancePickers, _appearanceStatus, _modelStatus } };
+        var modelSkinRow = new StackPanel { Spacing = 5, Children = { new TextBlock { Text = "SKIN VIEW / LOD", VerticalAlignment = VerticalAlignment.Center, FontSize = UiTheme.FontCaption, FontWeight = FontWeight.Bold, Foreground = UiTheme.Accent }, _modelSkinPicker } };
+        var modelHeader = new StackPanel { Spacing = 7, Margin = new Thickness(9), Children = { new TextBlock { Text = "AUTOMATIC M2 MODEL BROWSER", FontSize = UiTheme.FontCaption, FontWeight = FontWeight.Bold, Foreground = UiTheme.Accent }, modelFilters, _modelPicker, modelSkinRow, _geosetMode, modelActions, geosetInspector, attachmentInspector, _creatureAppearancePanel, appearanceHeader, appearancePickers, _appearanceStatus, _modelStatus } };
         var modelHeaderScroll = new ScrollViewer { Content = modelHeader, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
         var modelPane = new Grid { RowDefinitions = new("2*,Auto,3*"), IsVisible = false, Children = { modelHeaderScroll } };
-        var modelSplitter = new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = Brush.Parse("#2B3445") }; Grid.SetRow(modelSplitter, 1); modelPane.Children.Add(modelSplitter);
-        var modelBorder = new Border { Background = Brush.Parse("#090D14"), BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(1), Child = _modelView }; Grid.SetRow(modelBorder, 2); modelPane.Children.Add(modelBorder); _modelPreviewPane = modelPane;
+        var modelSplitter = new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = UiTheme.Border }; Grid.SetRow(modelSplitter, 1); modelPane.Children.Add(modelSplitter);
+        var modelBorder = new Border { Background = UiTheme.Window, BorderBrush = UiTheme.Border, BorderThickness = new Thickness(1), Child = _modelView }; Grid.SetRow(modelBorder, 2); modelPane.Children.Add(modelBorder); _modelPreviewPane = modelPane;
         var previewHost = new Grid { Children = { comparisonSlots, modelPane } };
         var root = new Grid { RowDefinitions = new("Auto,*"), Margin = new Thickness(6) }; root.Children.Add(toolbar); Grid.SetRow(previewHost, 1); root.Children.Add(previewHost); return root;
     }
@@ -456,7 +457,7 @@ internal sealed class AssetComparisonView : UserControl, IDisposable
             var image = new Image { Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch };
             var duplicateText = _duplicateByPath.TryGetValue(entry.FullPath, out var duplicate) ? $" · {duplicate.Entries.Count:N0} exact copies" : string.Empty; var decision = DecisionFor(entry.FullPath); var decisionText = decision is null ? string.Empty : $" · {decision}";
             var card = new Button { Margin = new Thickness(3), Padding = new Thickness(7), HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch,
-                Content = new StackPanel { Spacing = 4, Children = { image, new TextBlock { Text = entry.FileName, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 11 }, new TextBlock { Text = $"{entry.Provenance} · {FormatBytes(entry.Bytes)}{duplicateText}{decisionText}", TextTrimming = TextTrimming.CharacterEllipsis, Foreground = Brush.Parse("#C58A2B"), FontSize = 10 } } } };
+                Content = new StackPanel { Spacing = 4, Children = { image, new TextBlock { Text = entry.FileName, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = UiTheme.FontCaption }, new TextBlock { Text = $"{entry.Provenance} · {FormatBytes(entry.Bytes)}{duplicateText}{decisionText}", TextTrimming = TextTrimming.CharacterEllipsis, Foreground = UiTheme.Accent, FontSize = UiTheme.FontCaption } } } };
             card.Click += async (_, _) => await RunUiActionAsync("image-selection", () => SelectComparisonAsync(entry)); _cards.Children.Add(card); images.Add((image, entry));
         }
         _pageStatus.Text = _filteredEntries.Count == 0 ? "No PNGs match." : $"{_page * PageSize + 1:N0}–{_page * PageSize + page.Length:N0} of {_filteredEntries.Count:N0}";

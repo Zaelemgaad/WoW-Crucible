@@ -25,14 +25,14 @@ internal sealed class CellEditorView : UserControl
 
         var root = new Grid { RowDefinitions = new("Auto,Auto,*,Auto"), Margin = new Thickness(22) };
         var heading = new StackPanel { Spacing = 5 };
-        heading.Children.Add(new TextBlock { Text = column.Name, FontSize = 22, FontWeight = FontWeight.SemiBold });
+        heading.Children.Add(new TextBlock { Text = column.Name, FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold });
         heading.Children.Add(new TextBlock
         {
             Text = $"Row {row + 1:N0} · {column.Type} · offset {column.Offset:N0} · raw 0x{_originalRaw:X8}",
-            Foreground = new SolidColorBrush(Color.Parse("#8F9AAF")), FontSize = 11
+            Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption
         });
         if (_semantic is not null)
-            heading.Children.Add(new TextBlock { Text = _semantic.Label, Foreground = new SolidColorBrush(Color.Parse("#E1AA4E")), FontWeight = FontWeight.SemiBold });
+            heading.Children.Add(new TextBlock { Text = _semantic.Label, Foreground = UiTheme.Accent, FontWeight = FontWeight.SemiBold });
         root.Children.Add(heading);
 
         _value = new TextBox
@@ -64,7 +64,7 @@ internal sealed class CellEditorView : UserControl
                 Spacing = 8,
                 Children =
                 {
-                    new TextBlock { Text = "Choose a named value", Foreground = new SolidColorBrush(Color.Parse("#AAB4C5")) },
+                    new TextBlock { Text = "Choose a named value", Foreground = UiTheme.TextMuted },
                     _enumChoice
                 }
             };
@@ -83,7 +83,7 @@ internal sealed class CellEditorView : UserControl
                 RowDefinitions = new("Auto,*"),
                 Children =
                 {
-                    new TextBlock { Text = "Toggle readable flags. Unknown bits are preserved.", Foreground = new SolidColorBrush(Color.Parse("#AAB4C5")), Margin = new Thickness(0,0,0,7) },
+                    new TextBlock { Text = "Toggle readable flags. Unknown bits are preserved.", Foreground = UiTheme.TextMuted, Margin = new Thickness(0,0,0,7) },
                     new ScrollViewer { Content = options, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Margin = new Thickness(0,28,0,0) }
                 }
             };
@@ -101,7 +101,7 @@ internal sealed class CellEditorView : UserControl
                     _ => "Enter the new value. It will be checked against the field type before anything changes."
                 },
                 TextWrapping = TextWrapping.Wrap,
-                Foreground = new SolidColorBrush(Color.Parse("#AAB4C5"))
+                Foreground = UiTheme.TextMuted
             };
         }
         Grid.SetRow(guidance, 2);

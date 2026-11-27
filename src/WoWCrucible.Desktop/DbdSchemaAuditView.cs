@@ -55,14 +55,14 @@ internal sealed class DbdSchemaAuditView : UserControl
 
         var heading = new Border
         {
-            BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(12, 8),
-            Child = new WrapPanel { Children = { back, new TextBlock { Text = "CLIENT TABLE SCHEMA AUDIT", FontSize = 18, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0), }, run, cancel } }
+            BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(12, 8),
+            Child = new WrapPanel { Children = { back, new TextBlock { Text = "CLIENT TABLE SCHEMA AUDIT", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0), }, run, cancel } }
         };
         var paths = new Grid { ColumnDefinitions = new("Auto,*,Auto"), RowDefinitions = new("Auto,Auto,Auto,Auto,Auto"), ColumnSpacing = 8, RowSpacing = 6, Margin = new Thickness(12, 10) };
-        AddPath(paths, 0, "Optional DBDs", _definitions, definitionsBrowse); AddPath(paths, 1, "Tables folder", _dbc, dbcBrowse); AddPath(paths, 2, "Exact XML", _xml, xmlBrowse); AddPath(paths, 3, "Client build", _build, new TextBlock { Text = "12340 = WotLK · 15595 = Cata", Foreground = Brush.Parse("#8995A8"), VerticalAlignment = VerticalAlignment.Center });
-        AddPath(paths, 4, "Write proof", _roundTrip, new TextBlock { Text = "Optional · slower on a full corpus", Foreground = Brush.Parse("#8995A8"), VerticalAlignment = VerticalAlignment.Center });
+        AddPath(paths, 0, "Optional DBDs", _definitions, definitionsBrowse); AddPath(paths, 1, "Tables folder", _dbc, dbcBrowse); AddPath(paths, 2, "Exact XML", _xml, xmlBrowse); AddPath(paths, 3, "Client build", _build, new TextBlock { Text = "12340 = WotLK · 15595 = Cata", Foreground = UiTheme.TextMuted, VerticalAlignment = VerticalAlignment.Center });
+        AddPath(paths, 4, "Write proof", _roundTrip, new TextBlock { Text = "Optional · slower on a full corpus", Foreground = UiTheme.TextMuted, VerticalAlignment = VerticalAlignment.Center });
         var filters = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 8, Margin = new Thickness(12, 0, 12, 8), Children = { _search, WithColumn(_statusFilter, 1) } };
-        var resultGrid = new Grid { RowDefinitions = new("Auto,*,Auto,*"), RowSpacing = 5, Margin = new Thickness(12, 0, 12, 8), Children = { _summary, WithRow(_results, 1), WithRow(new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = Brush.Parse("#2B3445") }, 2), WithRow(new ScrollViewer { Content = _detail }, 3) } };
+        var resultGrid = new Grid { RowDefinitions = new("Auto,*,Auto,*"), RowSpacing = 5, Margin = new Thickness(12, 0, 12, 8), Children = { _summary, WithRow(_results, 1), WithRow(new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = UiTheme.Border }, 2), WithRow(new ScrollViewer { Content = _detail }, 3) } };
         heading.Classes.Add("workspace-toolbar");
         Content = new Grid { RowDefinitions = new("Auto,Auto,Auto,*"), Children = { heading, WithRow(paths, 1), WithRow(filters, 2), WithRow(resultGrid, 3) } };
     }
@@ -129,9 +129,9 @@ internal sealed class DbdSchemaAuditView : UserControl
         return string.Empty;
     }
     private static Button Accent(string text) { var button = new Button { Content = text }; button.Classes.Add("accent"); return button; }
-    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") };
+    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private static void AddPath(Grid grid, int row, string label, Control field, Control action) { var text = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center }; Grid.SetRow(text, row); grid.Children.Add(text); Grid.SetRow(field, row); Grid.SetColumn(field, 1); grid.Children.Add(field); Grid.SetRow(action, row); Grid.SetColumn(action, 2); grid.Children.Add(action); }
-    private static void Add(Grid grid, string text, int column, string color = "#9AA5B7", FontWeight? weight = null) { var block = new TextBlock { Text = text, Foreground = Brush.Parse(color), FontWeight = weight ?? FontWeight.Normal, TextTrimming = TextTrimming.CharacterEllipsis }; Grid.SetColumn(block, column); grid.Children.Add(block); }
+    private static void Add(Grid grid, string text, int column, string color = "#9AA5B7", FontWeight? weight = null) { var block = new TextBlock { Text = text, Foreground = UiTheme.Pick(color), FontWeight = weight ?? FontWeight.Normal, TextTrimming = TextTrimming.CharacterEllipsis }; Grid.SetColumn(block, column); grid.Children.Add(block); }
     private static T WithRow<T>(T control, int row) where T : Control { Grid.SetRow(control, row); return control; }
     private static T WithColumn<T>(T control, int column) where T : Control { Grid.SetColumn(control, column); return control; }
 }

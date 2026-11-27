@@ -35,6 +35,12 @@ internal static class Program
     private static void RunSuite(string[] args)
     {
         if (args.Contains("--mpq-extraction")) { MpqExtractionTestSuite.Run(); return; }
+        if (args.Contains("--ui-layout"))
+        {
+            var shots = Array.IndexOf(args, "--screenshots");
+            UiLayoutTestSuite.Run(shots >= 0 && shots + 1 < args.Length ? Path.GetFullPath(args[shots + 1]) : null, args.Contains("--report"), args.Contains("--light"));
+            return;
+        }
         if (args.Contains("--ui-coverage")) { UiCoverageTestSuite.Run(args.Contains("--activate"), args.Contains("--embedded-only")); return; }
         if (args.Length > 0 && args[0] == "--ui-stress")
         {
@@ -46,49 +52,31 @@ internal static class Program
         if (args.Length > 1 && args[0] == "--item-tooltip-live") { GuidedEditorsTestSuite.RenderLiveTooltips(args[1], args.Skip(2)); return; }
         if (args.Contains("--workspace-shell")) { WorkspaceShellTestSuite.Run(); return; }
         if (args.Contains("--ported-workflows")) { PortedWorkflowsTestSuite.Run(); return; }
-        if (args.Contains("--embedded-studio")) { EmbeddedStudioTestSuite.Run(args.Contains("--coa")); return; }
-        TestSessionAsync().GetAwaiter().GetResult();
-    }
-
-    private static async Task TestSessionAsync()
-    {
-        var root = Path.Combine(Path.GetTempPath(), "Crucible-Studio-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(root);
-        try
+        if (args.Contains("--embedded-studio"))
         {
-            WriteSpellFixture(root);
-            var schemas = DbcSchemaCatalog.CreateBuiltIn12340();
-            using var workspace = new DesktopWorkspaceSession(new DesktopSettings { CoreDbcPath = root });
-            var stateFile = Path.Combine(root, "state.json");
-            string? exported = null;
-            using var session = new ClassStudioSession(f => schemas.ResolveColumns(f.LogicalTableName, f.FieldCount),
-                _ => Task.FromResult<string?>(root), (name, text) => { exported = name + ":" + text; return Task.FromResult(true); }, workspace, stateFile);
-            var state = new Dictionary<string, string> { ["twc.workspace"] = "{\"trees\":[]}" };
-            await session.InvokeAsync("state", JsonSerializer.SerializeToElement(state));
-            Require(((Dictionary<string, string>)(await session.InvokeAsync("state"))!)["twc.workspace"] == state["twc.workspace"], "Native state restore failed.");
-            await Reject("state", new Dictionary<string, string> { ["foreign"] = "x" });
-            Require(File.ReadAllText(stateFile).Contains("twc.workspace"), "Rejected state replaced existing work.");
-            var pick = JsonSerializer.SerializeToElement(await session.InvokeAsync("pick?kind=server", JsonSerializer.SerializeToElement(new { })));
-            Require(pick.GetProperty("path").GetString() == root, "Folder callback failed.");
-            await session.InvokeAsync("load", JsonSerializer.SerializeToElement(new { serverPath = root, clientPath = "", includeSql = false, clientOrder = "CoA" }));
-            var row = JsonSerializer.SerializeToElement(await session.InvokeAsync("row?layer=server&table=Spell&id=900001"));
-            Require(row.GetProperty("ID").GetInt32() == 900001 && row.TryGetProperty("ManaCost", out _), "Full schema row transfer failed.");
-            await session.InvokeAsync("export", JsonSerializer.SerializeToElement(new { name = "spells.csv", text = "ID,ManaCost\n900001,321" }));
-            Require(exported == "spells.csv:ID,ManaCost\n900001,321", "Native export changed CSV content.");
-            await Reject("export", new { name = "../bad.csv", text = "x" });
-            await Reject("unknown", new { });
-            Console.WriteLine("PASS direct Class Studio session: state round-trip and rejection, folder callback, CoA source loading, full spell rows and native exports.");
-
-            async Task Reject(string route, object body)
-            {
-                try { await session.InvokeAsync(route, JsonSerializer.SerializeToElement(body)); }
-                catch (InvalidDataException) { return; }
-                throw new InvalidOperationException("Invalid request was accepted: " + route);
-            }
+            var shots = Array.IndexOf(args, "--screenshots");
+            EmbeddedStudioTestSuite.Run(shots >= 0 && shots + 1 < args.Length ? Path.GetFullPath(args[shots + 1]) : null);
+            return;
         }
-        finally { Directory.Delete(root, true); }
+        TestAppearance();
     }
 
+    /// <summary>Appearance settings: theme, UI scale and window size persist, and switching theme repaints shared brushes.</summary>
+    private static void TestAppearance()
+    {
+        var settings = new DesktopSettings { Theme = "Light", UiScale = 1.25, Window = new WindowPlacement(10, 20, 1200, 800, true) };
+        var restored = JsonSerializer.Deserialize<DesktopSettings>(JsonSerializer.Serialize(settings))!;
+        Require(restored.Theme == "Light" && restored.UiScale == 1.25 && restored.Window == settings.Window, "Appearance settings did not round-trip.");
+        Require(new DesktopSettings().UiScale > 1 && UiTheme.ValidScale(double.NaN) == UiTheme.DefaultScale && UiTheme.ValidScale(5) == UiTheme.DefaultScale, "The default or invalid UI scale is wrong.");
+        var dark = UiTheme.Text.Color;
+        UiTheme.Apply(false);
+        Require(UiTheme.Text.Color != dark && UiTheme.Window.Color.R > 200, "Switching to the light theme did not repaint the shared brushes.");
+        UiTheme.Apply(true);
+        Require(UiTheme.Text.Color == dark, "Switching back to dark did not restore the colours.");
+        Require(UiTheme.Pick("#9AA5B7") == UiTheme.TextMuted && UiTheme.Pick("#0B0E13") == UiTheme.Window && UiTheme.Pick("#C58A2B") == UiTheme.Accent
+            && UiTheme.Pick("#79B58A") == UiTheme.Success && UiTheme.Pick("#D96C68") == UiTheme.Danger, "Runtime colours do not map to the theme.");
+        Console.WriteLine("PASS appearance: theme, UI scale and window placement persist; theme switches repaint; state colours follow the theme.");
+    }
     internal static void WriteSpellFixture(string root)
     {
         using var writer = new BinaryWriter(File.Create(Path.Combine(root, "Spell.dbc")));

@@ -71,8 +71,8 @@ internal sealed class ModelBrowserView : UserControl, IDisposable
             Children =
             {
                 new TextBlock { Text = entry.Name, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap },
-                new TextBlock { Text = entry.FormatLabel + " | " + entry.Container + (entry.Copies.Count > 0 ? $" | {entry.Copies.Count + 1} copies" : ""), FontSize = 11, Foreground = Brush.Parse("#A8B7C5") },
-                new TextBlock { Text = entry.RelativePath, FontSize = 11, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#A8B7C5") }
+                new TextBlock { Text = entry.FormatLabel + " | " + entry.Container + (entry.Copies.Count > 0 ? $" | {entry.Copies.Count + 1} copies" : ""), FontSize = UiTheme.FontCaption, Foreground = UiTheme.TextMuted },
+                new TextBlock { Text = entry.RelativePath, FontSize = UiTheme.FontCaption, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted }
             }
         });
         _models.SelectionChanged += async (_, _) => { if (!_updating && _models.SelectedItem is ModelBrowserEntry entry) await SelectAsync(entry); };
@@ -83,9 +83,9 @@ internal sealed class ModelBrowserView : UserControl, IDisposable
         Put(modelPane, _preview, 1); Put(modelPane, _status, 2);
         var tabs = new TabControl { ItemsSource = new[]
         {
-            new TabItem { Header = "Textures", Foreground = Brush.Parse("#E8EBF2"), FontSize = 13, Padding = new Thickness(8), Content = _textures },
-            new TabItem { Header = "Geosets", Foreground = Brush.Parse("#E8EBF2"), FontSize = 13, Padding = new Thickness(8), Content = GeosetPane() },
-            new TabItem { Header = "Details", Foreground = Brush.Parse("#E8EBF2"), FontSize = 13, Padding = new Thickness(8), Content = new DockPanel { Children = { DockTop(_locations), _details } } }
+            new TabItem { Header = "Textures", Foreground = UiTheme.Info, FontSize = UiTheme.FontSmall, Padding = new Thickness(8), Content = _textures },
+            new TabItem { Header = "Geosets", Foreground = UiTheme.Info, FontSize = UiTheme.FontSmall, Padding = new Thickness(8), Content = GeosetPane() },
+            new TabItem { Header = "Details", Foreground = UiTheme.Info, FontSize = UiTheme.FontSmall, Padding = new Thickness(8), Content = new DockPanel { Children = { DockTop(_locations), _details } } }
         }};
         var saveDefaults = new Button { Content = "Save defaults" }; saveDefaults.Click += (_, _) => SaveDefaults();
         var resetDefaults = new Button { Content = "Reset defaults" }; resetDefaults.Click += async (_, _) => await ResetDefaultsAsync();
@@ -115,7 +115,7 @@ internal sealed class ModelBrowserView : UserControl, IDisposable
         var defaults = new Button { Content = "Defaults" }; defaults.Click += (_, _) => RestoreGeosets();
         return new DockPanel { LastChildFill = true, Children =
         {
-            DockTop(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { defaults, body, all } }),
+            DockTop(new WrapPanel { ItemSpacing = 4, LineSpacing = 4, Children = { defaults, body, all } }),
             new ScrollViewer { Content = _geosets, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled }
         }};
     }

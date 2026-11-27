@@ -42,7 +42,7 @@ public partial class MainWindow
                     var draft = JsonSerializer.Deserialize<QuestPortableDraft>(await File.ReadAllTextAsync(path)) ?? throw new InvalidDataException("The quest draft is empty.");
                     OpenQuestWorkspace(); _questWorkspaceView!.OpenDraft(draft); break;
                 case FileEditorKind.Talents:
-                    OpenClassStudio(); await _classStudio!.ImportFileAsync(path); break;
+                    OpenClassStudio(); _classStudio!.ImportFile(path); break;
                 case FileEditorKind.StructuredRows: OpenRowDestination(path); break;
                 default:
                     await ShowErrorAsync("Cannot identify this file", $"{Path.GetFileName(path)} has no recognized format. Crucible can open client tables, models, textures/images, maps, caches, MPQ archives, SQL, projects, quest drafts, talent layouts, and structured row data. This file was not changed."); break;
@@ -101,7 +101,7 @@ public partial class MainWindow
         var cancel = new Button { Content = "Cancel" }; cancel.Click += (_, _) => CloseFeatureWorkspace();
         var view = new UserControl { Content = new StackPanel { Margin = new Thickness(20), Spacing = 12, Children =
         {
-            new TextBlock { Text = "Where should this data open?", FontSize = 20 },
+            new TextBlock { Text = "Where should this data open?", FontSize = UiTheme.FontTitle },
             new TextBlock { Text = path, TextWrapping = TextWrapping.Wrap },
             new TextBlock { Text = "These rows do not uniquely identify a destination. Choose a table, then review the import preview. For database CSV imports, connect Server & SQL first.", TextWrapping = TextWrapping.Wrap },
             picker, new WrapPanel { Children = { open, cancel } }, status

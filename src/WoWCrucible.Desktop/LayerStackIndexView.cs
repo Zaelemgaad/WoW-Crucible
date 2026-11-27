@@ -16,7 +16,7 @@ internal sealed class LayerStackIndexView : UserControl, IDisposable
     private readonly TextBox _exclusions = new() { AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, PlaceholderText = "Optional client-path exclusions, one glob per line" };
     private readonly TextBox _search = new() { PlaceholderText = "Filter normalized client paths…" };
     private readonly ComboBox _kind = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
-    private readonly TextBlock _status = new() { Text = "Choose one source tree and explicitly ordered reference layers.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#99A5B8") };
+    private readonly TextBlock _status = new() { Text = "Choose one source tree and explicitly ordered reference layers.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private readonly ListBox _results = new();
     private CancellationTokenSource? _operation;
 
@@ -29,9 +29,9 @@ internal sealed class LayerStackIndexView : UserControl, IDisposable
         {
             Spacing = 2, Margin = new Thickness(5, 4), Children =
             {
-                new TextBlock { Text = $"{row.Kind} · {row.Stack}", FontWeight = FontWeight.SemiBold, Foreground = Brush.Parse(KindColor(row.Kind)) },
+                new TextBlock { Text = $"{row.Kind} · {row.Stack}", FontWeight = FontWeight.SemiBold, Foreground = UiTheme.Pick(KindColor(row.Kind)) },
                 new TextBlock { Text = row.LogicalPath, TextWrapping = TextWrapping.Wrap },
-                new TextBlock { Text = $"{row.Suppliers.Count:N0} supplier(s) · family {row.FamilyKey}", Foreground = Brush.Parse("#8793A7"), FontSize = 10, TextWrapping = TextWrapping.Wrap }
+                new TextBlock { Text = $"{row.Suppliers.Count:N0} supplier(s) · family {row.FamilyKey}", Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption, TextWrapping = TextWrapping.Wrap }
             }
         });
 
@@ -50,7 +50,7 @@ internal sealed class LayerStackIndexView : UserControl, IDisposable
             {
                 Spacing = 9, Margin = new Thickness(12), Children =
                 {
-                    new TextBlock { Text = "LOOSE TREE / PATCH STACK INDEX", FontSize = 17, FontWeight = FontWeight.SemiBold },
+                    new TextBlock { Text = "LOOSE TREE / PATCH STACK INDEX", FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold },
                     Note("Paths normalize from the first real client root. Layer order is never guessed; DBC/DB2 files are always marked for structured review. Unchanged hashes are reused on the next run."),
                     new TextBlock { Text = "Source content root", FontWeight = FontWeight.SemiBold }, Row(_source, browseSource),
                     new TextBlock { Text = "Persistent index", FontWeight = FontWeight.SemiBold }, Row(_index, browseIndex),
@@ -61,7 +61,7 @@ internal sealed class LayerStackIndexView : UserControl, IDisposable
             }
         };
         var evidence = new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 8, Margin = new Thickness(12) };
-        evidence.Children.Add(new StackPanel { Spacing = 7, Children = { new TextBlock { Text = "QUERYABLE RESULTS", FontSize = 17, FontWeight = FontWeight.SemiBold }, Row(_search, _kind, query) } });
+        evidence.Children.Add(new StackPanel { Spacing = 7, Children = { new TextBlock { Text = "QUERYABLE RESULTS", FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold }, Row(_search, _kind, query) } });
         Grid.SetRow(_results, 1); evidence.Children.Add(_results);
         Content = new ResponsiveSplitGrid(configuration, evidence, compactFirstWeight: 1, compactSecondWeight: 2);
     }
@@ -120,7 +120,7 @@ internal sealed class LayerStackIndexView : UserControl, IDisposable
     private static string[] Lines(string? value) => (value ?? string.Empty).Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     private static string ExistingDirectory(string? value, string error) { var path = RequiredPath(value, error); return Directory.Exists(path) ? path : throw new DirectoryNotFoundException(error); }
     private static string RequiredPath(string? value, string error) => string.IsNullOrWhiteSpace(value) ? throw new InvalidOperationException(error) : Path.GetFullPath(value);
-    private static TextBlock Note(string value) => new() { Text = value, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8793A7"), FontSize = 11 };
+    private static TextBlock Note(string value) => new() { Text = value, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption };
     private static Button Accent(string text) { var button = new Button { Content = text }; button.Classes.Add("accent"); return button; }
     private static Grid Row(params Control[] controls) { var grid = new Grid { ColumnDefinitions = new(string.Join(',', controls.Select((_, index) => index == 0 ? "*" : "Auto"))), ColumnSpacing = 7 }; for (var index = 0; index < controls.Length; index++) { Grid.SetColumn(controls[index], index); grid.Children.Add(controls[index]); } return grid; }
     private static string KindColor(LooseLayerComparisonKind kind) => kind switch { LooseLayerComparisonKind.ExactEffective or LooseLayerComparisonKind.ExactEffectiveWithAlternateVersions => "#79B58A", LooseLayerComparisonKind.AbsentFromStack => "#D9A35F", LooseLayerComparisonKind.StructuredTableReview => "#7DA8D8", _ => "#D96C68" };

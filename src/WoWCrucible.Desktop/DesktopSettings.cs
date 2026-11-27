@@ -5,9 +5,16 @@ namespace WoWCrucible.Desktop;
 
 internal sealed record ModelBrowserDefaults(int[] GeosetIds, Dictionary<int, string> Textures);
 
+internal sealed record WindowPlacement(int X, int Y, double Width, double Height, bool Maximized);
+
 internal sealed class DesktopSettings
 {
     public bool DevbugMode { get; set; }
+    /// <summary>"System", "Dark" or "Light".</summary>
+    public string Theme { get; set; } = "Dark";
+    /// <summary>Scale of everything in the window; 1.1 by default so text and controls are comfortably readable.</summary>
+    public double UiScale { get; set; } = UiTheme.DefaultScale;
+    public WindowPlacement? Window { get; set; }
     public EditorLayoutSettings EditorLayout { get; set; } = new();
     public bool DbcRowEditorOpen { get; set; } = true;
     public string LastDbcDirectory { get; set; } = string.Empty;

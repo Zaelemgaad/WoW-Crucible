@@ -30,7 +30,8 @@ internal sealed class WorkspaceTabStrip : UserControl
             ColumnDefinitions = new("*,Auto,Auto"),
             Children =
             {
-                new ScrollViewer { Content = _tabs, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+                // Tabs that do not fit scroll sideways without a bar under them; the ▾ menu lists every tab.
+                new ScrollViewer { Content = _tabs, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden,
                     VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled },
                 add, _overflow
             }
@@ -65,7 +66,7 @@ internal sealed class WorkspaceTabStrip : UserControl
                 button.ContextMenu = context;
             }
             _tabs.Children.Add(new Border { Child = content, BorderThickness = new Thickness(0, 0, 0, 2),
-                Background = Brush.Parse(selected ? "#1B2535" : "#10151E"), BorderBrush = selected ? Brush.Parse("#E0A33C") : Brushes.Transparent });
+                Background = UiTheme.Pick(selected ? "#1B2535" : "#10151E"), BorderBrush = selected ? UiTheme.Accent : Brushes.Transparent });
             var item = new MenuItem { Header = (selected ? "●  " : "") + tab.Title };
             item.Click += (_, _) => Selected?.Invoke(this, tab.Id);
             menu.Items.Add(item);

@@ -46,7 +46,7 @@ internal sealed class DbcExportWorkspaceView : UserControl, IDisposable
                     Spacing = 1, Children =
                     {
                         new TextBlock { Text = choice.Column.Name, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap },
-                        new TextBlock { Text = $"field {choice.Column.Index:N0} · {choice.Column.Type} · {choice.Column.Size} byte(s){(choice.Column.IsIndex ? " · physical key" : string.Empty)}", Foreground = Brush.Parse("#8490A4"), FontSize = 10 }
+                        new TextBlock { Text = $"field {choice.Column.Index:N0} · {choice.Column.Type} · {choice.Column.Size} byte(s){(choice.Column.IsIndex ? " · physical key" : string.Empty)}", Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption }
                     }
                 }
             };
@@ -65,13 +65,13 @@ internal sealed class DbcExportWorkspaceView : UserControl, IDisposable
 
         var header = new Border
         {
-            BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(12, 8),
+            BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(12, 8),
             Child = new WrapPanel
             {
                 Children =
                 {
                     back,
-                    new TextBlock { Text = "DBC ROW EXPORT", FontSize = 18, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0) },
+                    new TextBlock { Text = "DBC ROW EXPORT", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0) },
                     preview, export, cancel
                 }
             }
@@ -79,7 +79,7 @@ internal sealed class DbcExportWorkspaceView : UserControl, IDisposable
         var identity = new TextBlock
         {
             Text = $"{Path.GetFileName(document.File.SourcePath)} · {document.File.RowCount:N0} rows · {document.Schema.Columns.Count:N0} physical columns · key {document.Schema.KeyStrategy.DisplayName(document.Schema.Columns)} · {document.Schema.MatchKind}\n{document.SchemaSource}",
-            TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse(document.Schema.UsedFallback ? "#E5B768" : "#9AA5B7"), Margin = new Thickness(12, 8, 12, 0)
+            TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.Pick(document.Schema.UsedFallback ? "#E5B768" : "#9AA5B7"), Margin = new Thickness(12, 8, 12, 0)
         };
 
         var columnTools = new Grid { ColumnDefinitions = new("*,Auto,Auto"), ColumnSpacing = 6, Children = { _columnSearch, WithColumn(all, 1), WithColumn(none, 2) } };
@@ -90,10 +90,10 @@ internal sealed class DbcExportWorkspaceView : UserControl, IDisposable
         {
             Spacing = 7, Children =
             {
-                new TextBlock { Text = "RECORD FILTER", FontSize = 10, FontWeight = FontWeight.Bold, Foreground = Brush.Parse("#C58A2B") },
+                new TextBlock { Text = "RECORD FILTER", FontSize = UiTheme.FontCaption, FontWeight = FontWeight.Bold, Foreground = UiTheme.Accent },
                 _keys,
-                new TextBlock { Text = "Leave blank for every row. Ranges are inclusive. Key filtering is blocked when the schema has no proven stable identity.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8490A4"), FontSize = 10 },
-                new TextBlock { Text = "OUTPUT", FontSize = 10, FontWeight = FontWeight.Bold, Foreground = Brush.Parse("#C58A2B") },
+                new TextBlock { Text = "Leave blank for every row. Ranges are inclusive. Key filtering is blocked when the schema has no proven stable identity.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption },
+                new TextBlock { Text = "OUTPUT", FontSize = UiTheme.FontCaption, FontWeight = FontWeight.Bold, Foreground = UiTheme.Accent },
                 options, path
             }
         };
@@ -180,7 +180,7 @@ internal sealed class DbcExportWorkspaceView : UserControl, IDisposable
     private void End(CancellationTokenSource operation) { if (ReferenceEquals(_operation, operation)) _operation = null; operation.Dispose(); }
     private IStorageProvider Storage() => TopLevel.GetTopLevel(this)?.StorageProvider ?? throw new InvalidOperationException("The DBC export workspace is not attached to the main window.");
     private static Button Accent(string text) { var button = new Button { Content = text }; button.Classes.Add("accent"); return button; }
-    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") };
+    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private static T WithRow<T>(T control, int row) where T : Control { Grid.SetRow(control, row); return control; }
     private static T WithColumn<T>(T control, int column) where T : Control { Grid.SetColumn(control, column); return control; }
 

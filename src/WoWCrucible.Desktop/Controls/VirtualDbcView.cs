@@ -18,16 +18,16 @@ public sealed partial class VirtualDbcView : Control
     private const double RowHeight = 27;
     private const int TextCacheLimit = 4096;
 
-    private static readonly IBrush HeaderBrush = new SolidColorBrush(Color.Parse("#272A2E"));
-    private static readonly IBrush RowBrush = new SolidColorBrush(Color.Parse("#181A1D"));
-    private static readonly IBrush AlternateRowBrush = new SolidColorBrush(Color.Parse("#202226"));
-    private static readonly IBrush SelectionBrush = new SolidColorBrush(Color.Parse("#263D58"));
-    private static readonly IBrush SelectionCellBrush = new SolidColorBrush(Color.Parse("#315477"));
-    private static readonly IBrush EditorBorderBrush = new SolidColorBrush(Color.Parse("#E0A33C"));
-    private static readonly IBrush GridBrush = new SolidColorBrush(Color.Parse("#33363B"));
-    private static readonly IBrush TextBrush = new SolidColorBrush(Color.Parse("#D8DEE9"));
-    private static readonly IBrush MutedTextBrush = new SolidColorBrush(Color.Parse("#7E8A9F"));
-    private static readonly IBrush HeaderTextBrush = new SolidColorBrush(Color.Parse("#BFC8D8"));
+    private static readonly IBrush HeaderBrush = UiTheme.Raised;
+    private static readonly IBrush RowBrush = UiTheme.Surface;
+    private static readonly IBrush AlternateRowBrush = UiTheme.Raised;
+    private static readonly IBrush SelectionBrush = UiTheme.Selected;
+    private static readonly IBrush SelectionCellBrush = UiTheme.Info;
+    private static readonly IBrush EditorBorderBrush = UiTheme.Accent;
+    private static readonly IBrush GridBrush = UiTheme.Border;
+    private static readonly IBrush TextBrush = UiTheme.Info;
+    private static readonly IBrush MutedTextBrush = UiTheme.TextFaint;
+    private static readonly IBrush HeaderTextBrush = UiTheme.TextMuted;
     private static readonly Typeface RegularTypeface = new("Inter");
     private static readonly Typeface HeaderTypeface = new("Inter", FontStyle.Normal, FontWeight.SemiBold);
     private readonly Pen _gridPen = new(GridBrush, 1);

@@ -11,7 +11,7 @@ namespace WoWCrucible.Desktop;
 internal sealed class ArtifactOwnershipView : UserControl
 {
     private readonly TextBox _project = new() { PlaceholderText = "Crucible project folder…" };
-    private readonly TextBlock _summary = new() { Text = "Open a project to inspect only the artifacts Crucible explicitly owns.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#99A5B8") };
+    private readonly TextBlock _summary = new() { Text = "Open a project to inspect only the artifacts Crucible explicitly owns.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private readonly ListBox _entries = new();
     private readonly Button _browse = new() { Content = "Browse…" };
     private readonly Button _inspect = new() { Content = "Inspect ownership" };
@@ -35,7 +35,7 @@ internal sealed class ArtifactOwnershipView : UserControl
             {
                 new TextBlock { Text = $"{entry.Category} · {FormatBytes(entry.Bytes)}", FontWeight = FontWeight.SemiBold },
                 new TextBlock { Text = entry.RelativePath, TextWrapping = TextWrapping.Wrap },
-                new TextBlock { Text = $"operation {entry.OperationId} · SHA-256 {entry.Sha256}", Foreground = Brush.Parse("#8793A7"), FontSize = 10, TextWrapping = TextWrapping.Wrap }
+                new TextBlock { Text = $"operation {entry.OperationId} · SHA-256 {entry.Sha256}", Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption, TextWrapping = TextWrapping.Wrap }
             }
         });
         _browse.Click += async (_, _) => await BrowseAsync();
@@ -47,7 +47,7 @@ internal sealed class ArtifactOwnershipView : UserControl
         {
             RowDefinitions = new("Auto,Auto,*"), RowSpacing = 9, Margin = new Thickness(12), Children =
             {
-                new StackPanel { Spacing = 8, Children = { new TextBlock { Text = "ARTIFACT OWNERSHIP & SAFE CLEANUP", FontSize = 17, FontWeight = FontWeight.SemiBold }, Row(_project, _browse), new WrapPanel { Children = { _inspect, _preview, _apply } } } },
+                new StackPanel { Spacing = 8, Children = { new TextBlock { Text = "ARTIFACT OWNERSHIP & SAFE CLEANUP", FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold }, Row(_project, _browse), new WrapPanel { Children = { _inspect, _preview, _apply } } } },
                 AtRow(_summary, 1), AtRow(_entries, 2)
             }
         };

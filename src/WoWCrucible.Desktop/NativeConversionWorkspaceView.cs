@@ -45,9 +45,9 @@ internal sealed class NativeConversionWorkspaceView : UserControl, IDisposable
             panel.Children.Add(new TextBlock
             {
                 Text = $"{asset.Format} · {CompatibilityLabel(asset.Compatibility)} · {asset.Size:N0} bytes · {asset.Dependencies.Count:N0} dependencies",
-                Foreground = Brush.Parse(CompatibilityColor(asset.Compatibility)), TextWrapping = TextWrapping.Wrap, FontSize = 10
+                Foreground = UiTheme.Pick(CompatibilityColor(asset.Compatibility)), TextWrapping = TextWrapping.Wrap, FontSize = UiTheme.FontCaption
             });
-            panel.Children.Add(new TextBlock { Text = asset.Path, Foreground = Brush.Parse("#7F8A9F"), TextWrapping = TextWrapping.Wrap, FontSize = 10 });
+            panel.Children.Add(new TextBlock { Text = asset.Path, Foreground = UiTheme.TextFaint, TextWrapping = TextWrapping.Wrap, FontSize = UiTheme.FontCaption });
             return panel;
         });
         _assets.SelectionChanged += async (_, _) => await ShowSelectedAsync();
@@ -70,14 +70,14 @@ internal sealed class NativeConversionWorkspaceView : UserControl, IDisposable
 
         var header = new Border
         {
-            BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(12, 8),
-            Child = new WrapPanel { Children = { back, new TextBlock { Text = "MODERN ASSET CONVERSION", FontSize = 18, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0) }, addFiles, addFolder, remove, clear, create, open, convert, convertEligible, pathPayload, materialAudit, _publishReadyOnly, cancel } }
+            BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(12, 8),
+            Child = new WrapPanel { Children = { back, new TextBlock { Text = "MODERN ASSET CONVERSION", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0) }, addFiles, addFolder, remove, clear, create, open, convert, convertEligible, pathPayload, materialAudit, _publishReadyOnly, cancel } }
         };
 
         var dropTarget = new Border
         {
-            Background = Brushes.Transparent, BorderBrush = Brush.Parse("#35506F"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(10), Margin = new Thickness(12, 9, 12, 0),
-            Child = new TextBlock { Text = "DROP M2 / WMO FILES, FOLDERS, OR conversion-report.json", HorizontalAlignment = HorizontalAlignment.Center, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#94B9E4") }
+            Background = Brushes.Transparent, BorderBrush = UiTheme.Info, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(10), Margin = new Thickness(12, 9, 12, 0),
+            Child = new TextBlock { Text = "DROP M2 / WMO FILES, FOLDERS, OR conversion-report.json", HorizontalAlignment = HorizontalAlignment.Center, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.Info }
         };
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragOverEvent, (_, args) =>
@@ -107,7 +107,7 @@ internal sealed class NativeConversionWorkspaceView : UserControl, IDisposable
             ColumnDefinitions = new("Auto,*,Auto,Auto,Auto"), ColumnSpacing = 7, Margin = new Thickness(12, 7, 12, 0),
             Children =
             {
-                new TextBlock { Text = "External texture IDs", VerticalAlignment = VerticalAlignment.Center, Foreground = Brush.Parse("#9AA5B7") },
+                new TextBlock { Text = "External texture IDs", VerticalAlignment = VerticalAlignment.Center, Foreground = UiTheme.TextMuted },
                 WithColumn(_listfile, 1), WithColumn(browseListfile, 2), WithColumn(autoListfile, 3), WithColumn(clearListfile, 4)
             }
         };
@@ -118,8 +118,8 @@ internal sealed class NativeConversionWorkspaceView : UserControl, IDisposable
             RowDefinitions = new("*,Auto,*"), RowSpacing = 5,
             Children =
             {
-                new Border { BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Child = new Grid { RowDefinitions = new("*,Auto"), Children = { _previewHost, WithRow(new Border { Padding = new Thickness(8), Background = Brush.Parse("#101722"), Child = _previewStatus }, 1) } } },
-                WithRow(new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = Brush.Parse("#2B3445") }, 1),
+                new Border { BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Child = new Grid { RowDefinitions = new("*,Auto"), Children = { _previewHost, WithRow(new Border { Padding = new Thickness(8), Background = UiTheme.Surface, Child = _previewStatus }, 1) } } },
+                WithRow(new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = UiTheme.Border }, 1),
                 WithRow(_details, 2)
             }
         };
@@ -494,7 +494,7 @@ internal sealed class NativeConversionWorkspaceView : UserControl, IDisposable
     private static string CompatibilityLabel(AssetCompatibility value) => value switch { AssetCompatibility.AlreadyWotlk335 => "Wrath 3.3.5 ready", AssetCompatibility.RequiresNativeConversion => "native conversion required", AssetCompatibility.Unsupported => "unsupported layout", _ => "invalid asset" };
     private static string CompatibilityColor(AssetCompatibility value) => value switch { AssetCompatibility.AlreadyWotlk335 => "#79C793", AssetCompatibility.RequiresNativeConversion => "#E5B768", _ => "#E27B7B" };
     private static Button Accent(string text) { var button = new Button { Content = text }; button.Classes.Add("accent"); return button; }
-    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") };
+    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private static T WithRow<T>(T control, int row) where T : Control { Grid.SetRow(control, row); return control; }
     private static T WithColumn<T>(T control, int column) where T : Control { Grid.SetColumn(control, column); return control; }
 

@@ -27,7 +27,8 @@ internal sealed class TextureWorkspaceView : UserControl, IDisposable
     private readonly ComboBox _format = new() { ItemsSource = new[] { "Auto (inspect alpha)", "DXT1 · opaque", "DXT1A · binary alpha", "DXT3 · explicit alpha", "DXT5 · smooth alpha" }, SelectedIndex = 0 };
     private readonly ComboBox _quality = new() { ItemsSource = new[] { "Best", "Balanced", "Fast" }, SelectedIndex = 0 };
     private readonly CheckBox _mipmaps = new() { Content = "Generate complete mip chain", IsChecked = true };
-    private readonly ListBox _validationResults = new();
+    // Inside the scrolling inspector, so a plain list that grows with it.
+    private readonly ItemsControl _validationResults = new();
     private readonly TexturePixelCanvas _editorCanvas = new();
     private readonly ComboBox _paintMode = new() { ItemsSource = new[] { "Color + alpha", "RGB only", "Alpha only", "Erase alpha" }, SelectedIndex = 0 };
     private readonly ComboBox _falloff = new() { ItemsSource = new[] { "Smooth", "Linear", "Hard" }, SelectedIndex = 0 };
@@ -156,8 +157,8 @@ internal sealed class TextureWorkspaceView : UserControl, IDisposable
         _format.SelectionChanged += (_, _) => InvalidateProof(); _quality.SelectionChanged += (_, _) => InvalidateProof(); _mipmaps.IsCheckedChanged += (_, _) => InvalidateProof(); _proofAmplification.TextChanged += (_, _) => InvalidateProof();
         _compositionLayers.ItemTemplate = new FuncDataTemplate<CompositionLayerDraft>((layer, _) => layer is null ? new Border() : new Border
         {
-            BorderBrush = Brush.Parse("#293247"), BorderThickness = new Thickness(1), Padding = new Thickness(8), Margin = new Thickness(0, 0, 0, 5),
-            Child = new StackPanel { Spacing = 3, Children = { new TextBlock { Text = layer.Name, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap }, new TextBlock { Text = layer.Detail, Foreground = Brush.Parse("#8E99AD"), FontSize = 10, TextWrapping = TextWrapping.Wrap } } }
+            BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Padding = new Thickness(8), Margin = new Thickness(0, 0, 0, 5),
+            Child = new StackPanel { Spacing = 3, Children = { new TextBlock { Text = layer.Name, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap }, new TextBlock { Text = layer.Detail, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption, TextWrapping = TextWrapping.Wrap } } }
         });
         _compositionLayers.SelectionChanged += (_, _) => LoadSelectedCompositionLayer();
         foreach (var field in new[] { _compositionWidth, _compositionHeight, _compositionBackgroundR, _compositionBackgroundG, _compositionBackgroundB, _compositionBackgroundA }) field.TextChanged += (_, _) => InvalidateComposition();
@@ -170,7 +171,7 @@ internal sealed class TextureWorkspaceView : UserControl, IDisposable
             Children =
             {
                 back,
-                Column(new TextBlock { Text = "TEXTURE LAB · NATIVE BLP", FontSize = 18, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }, 1),
+                Column(new TextBlock { Text = "TEXTURE LAB · NATIVE BLP", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }, 1),
                 Column(new WrapPanel { Children = { open, reload, decode } }, 2)
             }
         };
@@ -200,8 +201,8 @@ internal sealed class TextureWorkspaceView : UserControl, IDisposable
             RowDefinitions = new("Auto,*"),
             Children =
             {
-                new Border { Padding = new Thickness(10, 7), BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 0, 0, 1), Child = new TextBlock { Text = "LIVE DECODED PIXELS · selected mip · checkerboard-free alpha", Foreground = Brush.Parse("#8E99AD"), FontSize = 11 } },
-                Row(new Border { Background = Brush.Parse("#080B10"), Child = new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Content = _preview } }, 1)
+                new Border { Padding = new Thickness(10, 7), BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 0, 0, 1), Child = new TextBlock { Text = "LIVE DECODED PIXELS · selected mip · checkerboard-free alpha", Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption } },
+                Row(new Border { Background = UiTheme.Sunken, Child = new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Content = _preview } }, 1)
             }
         };
         _visualPages.Items.Add(new TabItem { Header = "Inspect decoded mip", Content = previewCard });
@@ -216,9 +217,9 @@ internal sealed class TextureWorkspaceView : UserControl, IDisposable
             RowDefinitions = new("Auto,*,Auto"),
             Children =
             {
-                new Border { Classes = { "workspace-toolbar" }, BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 0, 0, 1), Child = heading },
+                new Border { Classes = { "workspace-toolbar" }, BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 0, 0, 1), Child = heading },
                 Row(body, 1),
-                Row(new Border { BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(12, 7), Child = _status }, 2)
+                Row(new Border { BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(12, 7), Child = _status }, 2)
             }
         };
     }
@@ -274,42 +275,42 @@ internal sealed class TextureWorkspaceView : UserControl, IDisposable
     {
         _usageConsumers.ItemTemplate = new FuncDataTemplate<TextureConsumerReference>((consumer, _) => consumer is null ? new Border() : new Border
         {
-            BorderBrush = Brush.Parse(consumer.SameProvenance ? "#35634E" : "#293247"), BorderThickness = new Thickness(1), Padding = new Thickness(9), Margin = new Thickness(0, 0, 0, 6),
+            BorderBrush = UiTheme.Pick(consumer.SameProvenance ? "#35634E" : "#293247"), BorderThickness = new Thickness(1), Padding = new Thickness(9), Margin = new Thickness(0, 0, 0, 6),
             Child = new StackPanel
             {
                 Spacing = 3,
                 Children =
                 {
                     new TextBlock { Text = consumer.ConsumerClientPath, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap },
-                    new TextBlock { Text = $"{consumer.ReferenceKind} · {consumer.ConsumerProvenance} · {(consumer.SameProvenance ? "same provenance" : "other/unselected provenance")}", Foreground = Brush.Parse(consumer.SameProvenance ? "#7BC79A" : "#9AA5B7"), FontSize = 10, TextWrapping = TextWrapping.Wrap },
-                    new TextBlock { Text = consumer.ConsumerSourcePath, Foreground = Brush.Parse("#778397"), FontSize = 10, TextWrapping = TextWrapping.Wrap }
+                    new TextBlock { Text = $"{consumer.ReferenceKind} · {consumer.ConsumerProvenance} · {(consumer.SameProvenance ? "same provenance" : "other/unselected provenance")}", Foreground = UiTheme.Pick(consumer.SameProvenance ? "#7BC79A" : "#9AA5B7"), FontSize = UiTheme.FontCaption, TextWrapping = TextWrapping.Wrap },
+                    new TextBlock { Text = consumer.ConsumerSourcePath, Foreground = UiTheme.TextFaint, FontSize = UiTheme.FontCaption, TextWrapping = TextWrapping.Wrap }
                 }
             }
         });
         _usageConsumers.DoubleTapped += (_, _) => OpenSelectedConsumer();
         _appearanceBindings.ItemTemplate = new FuncDataTemplate<TextureAppearanceBinding>((binding, _) => binding is null ? new Border() : new Border
         {
-            BorderBrush = Brush.Parse("#293247"), BorderThickness = new Thickness(1), Padding = new Thickness(9), Margin = new Thickness(0, 0, 0, 6),
+            BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Padding = new Thickness(9), Margin = new Thickness(0, 0, 0, 6),
             Child = new StackPanel
             {
                 Spacing = 3,
                 Children =
                 {
                     new TextBlock { Text = $"{binding.Table} {binding.RecordId:N0} · {binding.Field}", FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap },
-                    new TextBlock { Text = $"{binding.Kind} · replaceable slot {binding.ReplaceableType:N0} · {binding.ModelSources.Count:N0} model source(s) · {binding.SqlConsumers.Count:N0} SQL use(s)", Foreground = Brush.Parse("#9AA5B7"), FontSize = 10, TextWrapping = TextWrapping.Wrap },
-                    new TextBlock { Text = binding.Description, Foreground = Brush.Parse("#778397"), FontSize = 10, TextWrapping = TextWrapping.Wrap }
+                    new TextBlock { Text = $"{binding.Kind} · replaceable slot {binding.ReplaceableType:N0} · {binding.ModelSources.Count:N0} model source(s) · {binding.SqlConsumers.Count:N0} SQL use(s)", Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption, TextWrapping = TextWrapping.Wrap },
+                    new TextBlock { Text = binding.Description, Foreground = UiTheme.TextFaint, FontSize = UiTheme.FontCaption, TextWrapping = TextWrapping.Wrap }
                 }
             }
         });
         _appearanceModels.ItemTemplate = new FuncDataTemplate<TextureAppearanceModelSource>((source, _) => source is null ? new Border() : new Border
         {
-            BorderBrush = Brush.Parse(source.SameProvenance ? "#35634E" : "#293247"), BorderThickness = new Thickness(1), Padding = new Thickness(9), Margin = new Thickness(0, 0, 0, 6),
-            Child = new StackPanel { Spacing = 3, Children = { new TextBlock { Text = source.ClientPath, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap }, new TextBlock { Text = $"{source.Provenance} · {(source.SameProvenance ? "same texture provenance" : "other/unselected provenance")}", Foreground = Brush.Parse(source.SameProvenance ? "#7BC79A" : "#9AA5B7"), FontSize = 10 }, new TextBlock { Text = source.SourcePath, Foreground = Brush.Parse("#778397"), FontSize = 10, TextWrapping = TextWrapping.Wrap } } }
+            BorderBrush = UiTheme.Pick(source.SameProvenance ? "#35634E" : "#293247"), BorderThickness = new Thickness(1), Padding = new Thickness(9), Margin = new Thickness(0, 0, 0, 6),
+            Child = new StackPanel { Spacing = 3, Children = { new TextBlock { Text = source.ClientPath, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap }, new TextBlock { Text = $"{source.Provenance} · {(source.SameProvenance ? "same texture provenance" : "other/unselected provenance")}", Foreground = UiTheme.Pick(source.SameProvenance ? "#7BC79A" : "#9AA5B7"), FontSize = UiTheme.FontCaption }, new TextBlock { Text = source.SourcePath, Foreground = UiTheme.TextFaint, FontSize = UiTheme.FontCaption, TextWrapping = TextWrapping.Wrap } } }
         });
         _appearanceSql.ItemTemplate = new FuncDataTemplate<TextureSqlConsumer>((sql, _) => sql is null ? new Border() : new Border
         {
-            BorderBrush = Brush.Parse("#293247"), BorderThickness = new Thickness(1), Padding = new Thickness(9), Margin = new Thickness(0, 0, 0, 6),
-            Child = new StackPanel { Spacing = 3, Children = { new TextBlock { Text = sql.Identity, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap }, new TextBlock { Text = sql.Description, Foreground = Brush.Parse("#9AA5B7"), FontSize = 10, TextWrapping = TextWrapping.Wrap } } }
+            BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Padding = new Thickness(9), Margin = new Thickness(0, 0, 0, 6),
+            Child = new StackPanel { Spacing = 3, Children = { new TextBlock { Text = sql.Identity, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap }, new TextBlock { Text = sql.Description, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption, TextWrapping = TextWrapping.Wrap } } }
         });
         _appearanceBindings.SelectionChanged += (_, _) => LoadSelectedAppearanceBinding();
         _appearanceBindings.DoubleTapped += (_, _) => OpenSelectedAppearanceDbc();
@@ -350,7 +351,7 @@ internal sealed class TextureWorkspaceView : UserControl, IDisposable
                 _usageIncludeSql,
                 new WrapPanel { Children = { find, refresh, open, reveal, copy } },
                 Card(_usageSummary), Card(_usageCoverage),
-                new TextBlock { Text = "Direct results follow exact binary paths. Appearance results independently decode CharSections and CreatureDisplayInfo → CreatureModelData, then optionally read exact connected creature-template mappings. No filename similarity is treated as evidence, no SQL is changed, and missing/unsupported coverage never impersonates proof of no use.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8E99AD"), FontSize = 11 }
+                new TextBlock { Text = "Direct results follow exact binary paths. Appearance results independently decode CharSections and CreatureDisplayInfo → CreatureModelData, then optionally read exact connected creature-template mappings. No filename similarity is treated as evidence, no SQL is changed, and missing/unsupported coverage never impersonates proof of no use.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption }
             }
         };
         var appearanceTabs = new TabControl(); appearanceTabs.Items.Add(new TabItem { Header = "Bindings", Content = _appearanceBindings }); appearanceTabs.Items.Add(new TabItem { Header = "Model sources", Content = _appearanceModels }); appearanceTabs.Items.Add(new TabItem { Header = "Live SQL uses", Content = _appearanceSql });
@@ -478,10 +479,10 @@ internal sealed class TextureWorkspaceView : UserControl, IDisposable
                 new WrapPanel { Children = { Label("VISIBLE CHANNELS"), _showRed, _showGreen, _showBlue, _showAlpha, _alphaGrayscale, fit, undo, reset, savePng, saveBlp } },
                 _pixelStatus,
                 _channelStatistics,
-                new TextBlock { Text = "Left-drag paints · mouse wheel zooms · middle/right-drag pans. Edits affect only the decoded mip draft. Saving always writes a separately selected PNG or Wrath-compatible BLP2; the loaded source is never overwritten silently.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8E99AD"), FontSize = 11 }
+                new TextBlock { Text = "Left-drag paints · mouse wheel zooms · middle/right-drag pans. Edits affect only the decoded mip draft. Saving always writes a separately selected PNG or Wrath-compatible BLP2; the loaded source is never overwritten silently.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption }
             }
         };
-        return new Grid { RowDefinitions = new("Auto,*"), Children = { new ScrollViewer { VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Content = controls }, Row(_editorCanvas, 1) } };
+        return new Controls.ControlsAboveContent(new ScrollViewer { VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Content = controls }, _editorCanvas);
     }
 
     private Control BuildProofPage()
@@ -495,17 +496,17 @@ internal sealed class TextureWorkspaceView : UserControl, IDisposable
             Children =
             {
                 new WrapPanel { Children = { analyze, Label("DIFFERENCE AMPLIFICATION"), _proofAmplification, savePreview, saveDifference } },
-                new TextBlock { Text = "This encodes the current in-memory pixels with the Format, Quality, and mip settings on the left, decodes that exact temporary BLP, then compares every byte. The temporary archive is always deleted; neither the loaded source nor the edited draft is changed.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8E99AD"), FontSize = 11 },
+                new TextBlock { Text = "This encodes the current in-memory pixels with the Format, Quality, and mip settings on the left, decodes that exact temporary BLP, then compares every byte. The temporary archive is always deleted; neither the loaded source nor the edited draft is changed.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption },
                 _proofSummary
             }
         };
         var preview = ProofImageCard("ACTUAL DECODED BLP OUTPUT", _proofPreview);
         var difference = ProofImageCard("AMPLIFIED RGBA DIFFERENCE · alpha appears magenta", _proofDifference);
-        return new Grid { RowDefinitions = new("Auto,*"), Children = { new ScrollViewer { VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Content = controls }, Row(new ResponsiveSplitGrid(preview, difference, 1, 1, 1.7), 1) } };
+        return new Controls.ControlsAboveContent(new ScrollViewer { VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Content = controls }, new ResponsiveSplitGrid(preview, difference, 1, 1, 1.7));
     }
 
     private static Control ProofImageCard(string title, Image image)
-        => new Grid { RowDefinitions = new("Auto,*"), Children = { new Border { Padding = new Thickness(9, 6), BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 0, 0, 1), Child = new TextBlock { Text = title, Foreground = Brush.Parse("#8E99AD"), FontSize = 10 } }, Row(new Border { Background = Brush.Parse("#080B10"), Child = new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Content = image } }, 1) } };
+        => new Grid { RowDefinitions = new("Auto,*"), Children = { new Border { Padding = new Thickness(9, 6), BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 0, 0, 1), Child = new TextBlock { Text = title, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption } }, Row(new Border { Background = UiTheme.Sunken, Child = new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Content = image } }, 1) } };
 
     private Control BuildCompositionPage()
     {
@@ -530,22 +531,24 @@ internal sealed class TextureWorkspaceView : UserControl, IDisposable
                 Label("CANVAS"),
                 new WrapPanel { Children = { _compositionWidth, _compositionHeight, Label("BACKGROUND RGBA"), _compositionBackgroundR, _compositionBackgroundG, _compositionBackgroundB, _compositionBackgroundA, render } },
                 new WrapPanel { Children = { use, proof, savePng, saveBlp } },
-                new TextBlock { Text = "The list is top-layer first. Every render uses exact bottom-to-top source-over alpha; offsets clip rather than resize inputs. Layers and sources remain immutable, and the result can continue through painting or actual-codec compression proof.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8E99AD"), FontSize = 11 },
+                new TextBlock { Text = "The list is top-layer first. Every render uses exact bottom-to-top source-over alpha; offsets clip rather than resize inputs. Layers and sources remain immutable, and the result can continue through painting or actual-codec compression proof.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption },
                 _compositionSummary
             }
         };
-        var stack = new Grid
-        {
-            RowDefinitions = new("Auto,*,Auto"),
-            Children =
+        // The layer list and the selected layer's settings share the pane below the layer buttons; each scrolls on its own.
+        var stack = new Controls.ControlsAboveContent(
+            new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Content = new StackPanel { Margin = new Thickness(8), Spacing = 6, Children = { Label("TOP LAYER FIRST"), new WrapPanel { Children = { add, addDraft, remove, moveUp, moveDown } } } } },
+            new Grid
             {
-                new StackPanel { Margin = new Thickness(8), Spacing = 6, Children = { Label("TOP LAYER FIRST"), new WrapPanel { Children = { add, addDraft, remove, moveUp, moveDown } } } },
-                Row(_compositionLayers, 1),
-                Row(new ScrollViewer { VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Content = new Border { Padding = new Thickness(8), Child = layerSettings } }, 2)
-            }
-        };
-        var preview = new Grid { RowDefinitions = new("Auto,*"), Children = { new Border { Padding = new Thickness(9, 6), BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 0, 0, 1), Child = new TextBlock { Text = "RENDERED MATERIAL STACK", Foreground = Brush.Parse("#8E99AD"), FontSize = 10 } }, Row(new Border { Background = Brush.Parse("#080B10"), Child = new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Content = _compositionPreview } }, 1) } };
-        return new ResponsiveSplitGrid(stack, preview, 2, 3, 1.65);
+                RowDefinitions = new("*,*"),
+                Children =
+                {
+                    _compositionLayers,
+                    Row(new ScrollViewer { VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Content = new Border { Padding = new Thickness(8), Child = layerSettings } }, 1)
+                }
+            }) { MaxControlsShare = 0.35 };
+        var preview = new Grid { RowDefinitions = new("Auto,*"), Children = { new Border { Padding = new Thickness(9, 6), BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 0, 0, 1), Child = new TextBlock { Text = "RENDERED MATERIAL STACK", Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption } }, Row(new Border { Background = UiTheme.Sunken, Child = new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Content = _compositionPreview } }, 1) } };
+        return new ResponsiveSplitGrid(stack, preview, 2, 3, 1.0);
     }
 
     private async Task AddCompositionLayersAsync()
@@ -677,13 +680,13 @@ internal sealed class TextureWorkspaceView : UserControl, IDisposable
                 Label("RGBA OFFSET · signed byte delta before mask interpolation"),
                 new ResponsiveFieldGrid(("R", _maskRedOffset), ("G", _maskGreenOffset), ("B", _maskBlueOffset), ("A", _maskAlphaOffset)),
                 new WrapPanel { Children = { apply, use, proof, savePng, saveBlp } },
-                new TextBlock { Text = "Each output channel is clamp(source × scale + offset), blended back through the selected mask byte and Strength. Differently sized masks use deterministic nearest-neighbor normalized sampling. The base draft, mask file, and loaded BLP remain immutable until you explicitly hand the result to the RGBA editor.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8E99AD"), FontSize = 11 },
+                new TextBlock { Text = "Each output channel is clamp(source × scale + offset), blended back through the selected mask byte and Strength. Differently sized masks use deterministic nearest-neighbor normalized sampling. The base draft, mask file, and loaded BLP remain immutable until you explicitly hand the result to the RGBA editor.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption },
                 _maskSummary
             }
         };
         var mask = ProofImageCard("EXACT SELECTED MASK CHANNEL · grayscale", _maskPreview);
         var result = ProofImageCard("MASKED RGBA RESULT · before encoding", _maskResultPreview);
-        return new Grid { RowDefinitions = new("Auto,*"), Children = { new ScrollViewer { VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Content = controls }, Row(new ResponsiveSplitGrid(mask, result, 1, 1, 1.7), 1) } };
+        return new Controls.ControlsAboveContent(new ScrollViewer { VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Content = controls }, new ResponsiveSplitGrid(mask, result, 1, 1, 1.7));
     }
 
     private async Task LoadMaskAsync()
@@ -935,7 +938,7 @@ internal sealed class TextureWorkspaceView : UserControl, IDisposable
                 new WrapPanel { Children = { choose, encode } },
                 new Grid { ColumnDefinitions = new("*,*"), ColumnSpacing = 8, Children = { _format, Column(_quality, 1) } },
                 _mipmaps,
-                new TextBlock { Text = "Auto chooses DXT1 for opaque pixels, DXT1A for binary transparency, and DXT5 for smooth alpha. Raw dimensions and every generated mip remain inspectable.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8E99AD"), FontSize = 11 }
+                new TextBlock { Text = "Auto chooses DXT1 for opaque pixels, DXT1A for binary transparency, and DXT5 for smooth alpha. Raw dimensions and every generated mip remain inspectable.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption }
             }
         });
     }
@@ -1055,9 +1058,9 @@ internal sealed class TextureWorkspaceView : UserControl, IDisposable
         return (await storage.SaveFilePickerAsync(new FilePickerSaveOptions { Title = title, SuggestedFileName = suggestedName, DefaultExtension = extension, FileTypeChoices = [new FilePickerFileType(extension.ToUpperInvariant()) { Patterns = [$"*.{extension}"] }] }))?.TryGetLocalPath();
     }
 
-    private static Border Card(Control child) => new() { Padding = new Thickness(10), CornerRadius = new CornerRadius(6), Background = Brush.Parse("#0E131C"), BorderBrush = Brush.Parse("#293247"), BorderThickness = new Thickness(1), Child = child };
-    private static TextBlock Text(string value) => new() { Text = value, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#98A2B4") };
-    private static TextBlock Label(string value) => new() { Text = value, FontSize = 10, FontWeight = FontWeight.Bold, Foreground = Brush.Parse("#7F8A9F") };
+    private static Border Card(Control child) => new() { Padding = new Thickness(10), CornerRadius = new CornerRadius(6), Background = UiTheme.Window, BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = child };
+    private static TextBlock Text(string value) => new() { Text = value, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
+    private static TextBlock Label(string value) => new() { Text = value, FontSize = UiTheme.FontCaption, FontWeight = FontWeight.Bold, Foreground = UiTheme.TextFaint };
     private static Button AccentButton(string text) => new() { Content = text, Classes = { "accent" } };
     private static T Column<T>(T control, int column) where T : Control { Grid.SetColumn(control, column); return control; }
     private static T Row<T>(T control, int row) where T : Control { Grid.SetRow(control, row); return control; }

@@ -45,13 +45,13 @@ internal sealed class CompatibilityLabView : UserControl
 
         var heading = new Border
         {
-            BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(12, 8),
+            BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(12, 8),
             Child = new WrapPanel
             {
                 Children =
                 {
                     back,
-                    new TextBlock { Text = "CLIENT & SERVER FILE CHECKS", FontSize = 18, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0) },
+                    new TextBlock { Text = "CLIENT & SERVER FILE CHECKS", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0) },
                     _prepare, _audit, _cancel, _reveal
                 }
             }
@@ -62,7 +62,7 @@ internal sealed class CompatibilityLabView : UserControl
         var operationState = new StackPanel { Spacing = 5, Margin = new Thickness(12, 0, 12, 8), Children = { _progress, _status } };
         var body = new Grid { RowDefinitions = new("*,Auto,*"), RowSpacing = 5, Margin = new Thickness(12, 0, 12, 10) };
         body.Children.Add(_results);
-        var splitter = new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = Brush.Parse("#2B3445"), Height = 4 };
+        var splitter = new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = UiTheme.Border, Height = 4 };
         Grid.SetRow(splitter, 1); body.Children.Add(splitter);
         var detailScroll = new ScrollViewer { Content = _detail };
         Grid.SetRow(detailScroll, 2); body.Children.Add(detailScroll);
@@ -194,9 +194,9 @@ internal sealed class CompatibilityLabView : UserControl
     {
         var color = row.Result is "PASS" or "Created" or "Resumed" or "VerifiedExisting" ? "#79D7A8" : "#E98472";
         var grid = new Grid { ColumnDefinitions = new("Auto,*,Auto"), ColumnSpacing = 10, Margin = new Thickness(7, 5) };
-        var kind = new TextBlock { Text = row.Kind, Foreground = Brush.Parse("#8895A9"), FontSize = 10, FontWeight = FontWeight.Bold, VerticalAlignment = VerticalAlignment.Center };
+        var kind = new TextBlock { Text = row.Kind, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption, FontWeight = FontWeight.Bold, VerticalAlignment = VerticalAlignment.Center };
         var name = new TextBlock { Text = row.Name, TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = FontWeight.SemiBold };
-        var result = new TextBlock { Text = row.Result, Foreground = Brush.Parse(color), FontWeight = FontWeight.Bold };
+        var result = new TextBlock { Text = row.Result, Foreground = UiTheme.Pick(color), FontWeight = FontWeight.Bold };
         grid.Children.Add(kind); Grid.SetColumn(name, 1); grid.Children.Add(name); Grid.SetColumn(result, 2); grid.Children.Add(result); return grid;
     }
 
@@ -208,6 +208,6 @@ internal sealed class CompatibilityLabView : UserControl
     }
 
     private static Button Accent(string text) { var button = new Button { Content = text }; button.Classes.Add("accent"); return button; }
-    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") };
+    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private static T WithRow<T>(T control, int row) where T : Control { Grid.SetRow(control, row); return control; }
 }

@@ -19,7 +19,7 @@ internal sealed class CacheTableWorkspaceView : UserControl
     private readonly ListBox _records = new();
     private readonly TextBlock _summary = Status("Open or drop a WDB client cache. Crucible never modifies the source cache.");
     private readonly TextBlock _detail = Status("Select a record to inspect every decoded field, byte offset, and unresolved remainder.");
-    private readonly Border _confirmation = new() { IsVisible = false, BorderBrush = Brush.Parse("#7E5C2A"), BorderThickness = new Thickness(1), Padding = new Thickness(8) };
+    private readonly Border _confirmation = new() { IsVisible = false, BorderBrush = UiTheme.AccentSoft, BorderThickness = new Thickness(1), Padding = new Thickness(8) };
     private WowCacheTable? _wdbTable;
     private WowAdbTable? _adbTable;
     private CacheServerExecutionPlan? _serverPlan;
@@ -48,8 +48,8 @@ internal sealed class CacheTableWorkspaceView : UserControl
         var sqlStudio = new Button { Content = "SQL Studio" }; sqlStudio.Click += (_, _) => SqlStudioRequested?.Invoke(this, EventArgs.Empty);
         var heading = new Border
         {
-            BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(12, 8),
-            Child = new WrapPanel { Children = { back, new TextBlock { Text = "CLIENT CACHE TABLES", FontSize = 18, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0) }, open, csv, jsonl, planServer, savePlan, applyPlan, rollback, sqlStudio } }
+            BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(12, 8),
+            Child = new WrapPanel { Children = { back, new TextBlock { Text = "CLIENT CACHE TABLES", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0) }, open, csv, jsonl, planServer, savePlan, applyPlan, rollback, sqlStudio } }
         };
         var paths = new Grid { ColumnDefinitions = new("Auto,*,Auto"), RowDefinitions = new("Auto,Auto"), ColumnSpacing = 8, RowSpacing = 6, Margin = new Thickness(12, 10, 12, 6) };
         AddPath(paths, 0, "Cache file", _cachePath, pickCache); AddPath(paths, 1, "Definition", _definitionPath, pickDefinition);
@@ -58,7 +58,7 @@ internal sealed class CacheTableWorkspaceView : UserControl
         var results = new Grid
         {
             RowDefinitions = new("Auto,Auto,Auto,*,Auto,*"), RowSpacing = 6, Margin = new Thickness(12, 0, 12, 8),
-            Children = { _search, WithRow(_summary, 1), WithRow(_confirmation, 2), WithRow(new Border { BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1), Child = _records }, 3), WithRow(new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = Brush.Parse("#2B3445") }, 4), WithRow(new ScrollViewer { Content = _detail }, 5) }
+            Children = { _search, WithRow(_summary, 1), WithRow(_confirmation, 2), WithRow(new Border { BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = _records }, 3), WithRow(new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = UiTheme.Border }, 4), WithRow(new ScrollViewer { Content = _detail }, 5) }
         };
         var drop = new Grid { RowDefinitions = new("Auto,Auto,*"), Children = { heading, WithRow(paths, 1), WithRow(results, 2) } };
         DragDrop.SetAllowDrop(drop, true);
@@ -254,9 +254,9 @@ internal sealed class CacheTableWorkspaceView : UserControl
     private static string DiscoverAdbDefinition() => WowCacheDefinitionCatalog.Discover().FirstOrDefault(path => Path.GetFileName(path).Equals("adb-definitions.xml", StringComparison.OrdinalIgnoreCase) && path.Contains("4.3", StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
     private static bool IsCache(string? path) => path is not null && File.Exists(path) && (Path.GetExtension(path).Equals(".wdb", StringComparison.OrdinalIgnoreCase) || Path.GetExtension(path).Equals(".adb", StringComparison.OrdinalIgnoreCase));
     private static Button Accent(string text) { var button = new Button { Content = text }; button.Classes.Add("accent"); return button; }
-    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#99A5B8") };
+    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private static void AddPath(Grid grid, int row, string label, Control field, Control action) { var text = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center }; Grid.SetRow(text, row); grid.Children.Add(text); Grid.SetRow(field, row); Grid.SetColumn(field, 1); grid.Children.Add(field); Grid.SetRow(action, row); Grid.SetColumn(action, 2); grid.Children.Add(action); }
-    private static void Add(Grid grid, string text, int column, string color = "#9AA5B7", FontWeight? weight = null) { var block = new TextBlock { Text = text, Foreground = Brush.Parse(color), FontWeight = weight ?? FontWeight.Normal, TextTrimming = TextTrimming.CharacterEllipsis }; Grid.SetColumn(block, column); grid.Children.Add(block); }
+    private static void Add(Grid grid, string text, int column, string color = "#9AA5B7", FontWeight? weight = null) { var block = new TextBlock { Text = text, Foreground = UiTheme.Pick(color), FontWeight = weight ?? FontWeight.Normal, TextTrimming = TextTrimming.CharacterEllipsis }; Grid.SetColumn(block, column); grid.Children.Add(block); }
     private static T WithRow<T>(T control, int row) where T : Control { Grid.SetRow(control, row); return control; }
     private static T WithColumn<T>(T control, int column) where T : Control { Grid.SetColumn(control, column); return control; }
     private sealed record CacheRow(uint? RecordId, string Identity, string SearchIdentity, int PayloadSize, string Location, IReadOnlyList<WowCacheValue> Values, int UnconsumedBytes, string? DecodeError, byte[] Payload);

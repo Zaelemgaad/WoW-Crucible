@@ -59,7 +59,7 @@ internal sealed class CreatureWorkspaceView : UserControl, IDisposable
     private readonly TextBlock _visualPreview = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBox _sqlPreview = new() { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, FontFamily = new FontFamily("Cascadia Mono,Consolas") };
     private readonly TextBlock _status = Status("Offline current-core schema ready.");
-    private readonly Border _confirmation = new() { IsVisible = false, BorderBrush = Brush.Parse("#6E5426"), BorderThickness = new Thickness(1), Padding = new Thickness(10) };
+    private readonly Border _confirmation = new() { IsVisible = false, BorderBrush = UiTheme.AccentSoft, BorderThickness = new Thickness(1), Padding = new Thickness(10) };
     private readonly M2PreviewView _model = new();
     private readonly TextBlock _modelStatus = Status("Load an extracted M2/SKIN to preview the chosen creature appearance geometry.");
     private readonly CheckBox _showAttachments = new() { Content = "Show attachment points" };
@@ -70,7 +70,7 @@ internal sealed class CreatureWorkspaceView : UserControl, IDisposable
     private readonly TextBlock _appearanceStatus = Status("Load the configured target DBC catalog to browse every creature appearance.");
     private readonly TextBox _appearancePortPreview = new() { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, FontFamily = new FontFamily("Cascadia Mono,Consolas"), Text = "Select a source appearance and build an additive import plan. Nothing is written while planning." };
     private readonly TextBox _appearancePatchProvenance = new() { PlaceholderText = "Optional exact asset provenance (auto when possible)" };
-    private readonly Border _appearancePortConfirmation = new() { IsVisible = false, BorderBrush = Brush.Parse("#6E5426"), BorderThickness = new Thickness(1), Padding = new Thickness(10) };
+    private readonly Border _appearancePortConfirmation = new() { IsVisible = false, BorderBrush = UiTheme.AccentSoft, BorderThickness = new Thickness(1), Padding = new Thickness(10) };
     private readonly TextBox _chrPath = new() { PlaceholderText = "WMV character .chr file" };
     private readonly TextBox _chrTexturePath = new() { PlaceholderText = "Baked character texture (.png, .tga, or .blp)" };
     private readonly TextBox _chrDbcRoot = new() { PlaceholderText = "Target WotLK DBC folder" };
@@ -80,7 +80,7 @@ internal sealed class CreatureWorkspaceView : UserControl, IDisposable
     private readonly NumericUpDown _chrAlpha = Number(0, 255, 255);
     private readonly TextBox _chrPreview = new() { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, FontFamily = new FontFamily("Cascadia Mono,Consolas"), Text = "Choose a WMV .chr and baked texture, then inspect the deterministic additive plan. Nothing is written while planning." };
     private readonly TextBlock _chrStatus = Status("Uses the configured target DBCs and the verified world database item_template mapping.");
-    private readonly Border _chrConfirmation = new() { IsVisible = false, BorderBrush = Brush.Parse("#6E5426"), BorderThickness = new Thickness(1), Padding = new Thickness(10) };
+    private readonly Border _chrConfirmation = new() { IsVisible = false, BorderBrush = UiTheme.AccentSoft, BorderThickness = new Thickness(1), Padding = new Thickness(10) };
     private NpcChrAppearancePlan? _pendingChrPlan;
     private CreatureDisplayCatalog? _appearanceCatalog;
     private string? _appearanceCatalogRoot;
@@ -111,7 +111,7 @@ internal sealed class CreatureWorkspaceView : UserControl, IDisposable
         _appearanceSearch.TextChanged += async (_, _) => await FilterAppearancesAsync();
         _appearanceResults.SelectionChanged += (_, _) => DescribeSelectedAppearance();
         var back = new Button { Content = "← Editor" }; back.Click += (_, _) => BackRequested?.Invoke(this, EventArgs.Empty);
-        var heading = new Grid { ColumnDefinitions = new("Auto,*"), Margin = new Thickness(12, 8), Children = { back, WithColumn(new TextBlock { Text = "CREATURES & NPCs", FontSize = 18, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0) }, 1) } };
+        var heading = new Grid { ColumnDefinitions = new("Auto,*"), Margin = new Thickness(12, 8), Children = { back, WithColumn(new TextBlock { Text = "CREATURES & NPCs", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0) }, 1) } };
         var editor = new TabControl
         {
             Items =
@@ -129,12 +129,12 @@ internal sealed class CreatureWorkspaceView : UserControl, IDisposable
         var loadModel = new Button { Content = "Load extracted M2…" }; loadModel.Click += async (_, _) => await LoadModelAsync();
         var clearModel = new Button { Content = "Clear" }; clearModel.Click += (_, _) => { _model.ClearGeometry(); _model.SetDecodedTextures(new Dictionary<int, RgbaTexture>()); _model.SetSceneTransform(Matrix4x4.Identity); _attachmentPicker.ItemsSource = null; _model.SetAttachmentOverlay(false); _modelStatus.Text = "Model preview cleared."; };
         _showAttachments.Click += (_, _) => ApplyAttachmentOverlay(); _attachmentPicker.SelectionChanged += (_, _) => ApplyAttachmentOverlay();
-        var modelPage = new Grid { RowDefinitions = new("Auto,*,Auto"), Children = { new WrapPanel { Children = { loadModel, clearModel, _showAttachments, _attachmentPicker } }, WithRow(new Border { Background = Brush.Parse("#090D14"), Child = _model }, 1), WithRow(_modelStatus, 2) } };
+        var modelPage = new Grid { RowDefinitions = new("Auto,*,Auto"), Children = { new WrapPanel { Children = { loadModel, clearModel, _showAttachments, _attachmentPicker } }, WithRow(new Border { Background = UiTheme.Window, Child = _model }, 1), WithRow(_modelStatus, 2) } };
         var preview = new TabControl
         {
             Items =
             {
-                new TabItem { Header = "In-game summary", Content = new ScrollViewer { Content = new Border { Padding = new Thickness(16), BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1), Child = _visualPreview } } },
+                new TabItem { Header = "In-game summary", Content = new ScrollViewer { Content = new Border { Padding = new Thickness(16), BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = _visualPreview } } },
                 new TabItem { Header = "3D model", Content = modelPage },
                 new TabItem { Header = "SQL change plan", Content = _sqlPreview },
                 new TabItem { Header = "DBC import plan", Content = _appearancePortPreview }
@@ -148,7 +148,7 @@ internal sealed class CreatureWorkspaceView : UserControl, IDisposable
         Content = new Grid
         {
             RowDefinitions = new("Auto,*,Auto,Auto"),
-            Children = { new Border { Classes = { "workspace-toolbar" }, BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 0, 0, 1), Child = heading }, WithRow(workspace, 1), WithRow(actions, 2), WithRow(_confirmation, 3) }
+            Children = { new Border { Classes = { "workspace-toolbar" }, BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 0, 0, 1), Child = heading }, WithRow(workspace, 1), WithRow(actions, 2), WithRow(_confirmation, 3) }
         };
         RefreshPreview(); RefreshSchemaStatus();
         UseConfiguredChrTargets();
@@ -173,8 +173,8 @@ internal sealed class CreatureWorkspaceView : UserControl, IDisposable
                     Spacing = 7,
                     Children =
                     {
-                        new TextBlock { Text = "WoW Model Viewer character → native WotLK NPC appearance", FontSize = 17, FontWeight = FontWeight.SemiBold },
-                        new TextBlock { Text = "Crucible parses the 18-line .chr contract itself, resolves its model against CreatureModelData, translates armor item entries through the connected item_template, and plans only missing CreatureDisplayInfoExtra / CreatureDisplayInfo rows. It never mutates the live DBC folder and never emits REPLACE.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") },
+                        new TextBlock { Text = "WoW Model Viewer character → native WotLK NPC appearance", FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold },
+                        new TextBlock { Text = "Crucible parses the 18-line .chr contract itself, resolves its model against CreatureModelData, translates armor item entries through the connected item_template, and plans only missing CreatureDisplayInfoExtra / CreatureDisplayInfo rows. It never mutates the live DBC folder and never emits REPLACE.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted },
                         new Grid { ColumnDefinitions = new("Auto,*"), ColumnSpacing = 8, RowDefinitions = new("Auto,Auto,Auto,Auto"), RowSpacing = 7, Children = { chooseChr, WithColumn(_chrPath, 1), WithRow(chooseTexture, 1), WithRow(WithColumn(_chrTexturePath, 1), 1), WithRow(configured, 2), WithRow(WithColumn(_chrDbcRoot, 1), 2), WithRow(new TextBlock { Text = "Schema", VerticalAlignment = VerticalAlignment.Center }, 3), WithRow(WithColumn(_chrSchemaPath, 1), 3) } },
                         new WrapPanel { Children = { new TextBlock { Text = "Sound ID", VerticalAlignment = VerticalAlignment.Center }, _chrSound, new TextBlock { Text = "Scale", VerticalAlignment = VerticalAlignment.Center }, _chrScale, new TextBlock { Text = "Alpha", VerticalAlignment = VerticalAlignment.Center }, _chrAlpha } },
                         new WrapPanel { Children = { inspect, export, apply } }
@@ -289,8 +289,8 @@ internal sealed class CreatureWorkspaceView : UserControl, IDisposable
                     Spacing = 7,
                     Children =
                     {
-                        new TextBlock { Text = "Every CreatureDisplayInfo row", FontSize = 17, FontWeight = FontWeight.SemiBold },
-                        new TextBlock { Text = "Browse the configured target DBCs or an imported source folder. Preview is read-only. A source display must pass the additive plan before Crucible assigns its collision-safe target ID; equal rows are reused, genuinely different conflicts are cloned to new IDs, and only changed target-based DBCs are written.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") },
+                        new TextBlock { Text = "Every CreatureDisplayInfo row", FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold },
+                        new TextBlock { Text = "Browse the configured target DBCs or an imported source folder. Preview is read-only. A source display must pass the additive plan before Crucible assigns its collision-safe target ID; equal rows are reused, genuinely different conflicts are cloned to new IDs, and only changed target-based DBCs are written.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted },
                         new WrapPanel { Children = { reload, source, _appearanceSearch, _appearanceSlot, apply, preview } },
                         new WrapPanel { Children = { plan, export, write, _appearancePatchProvenance, patch, stage, mpq } }
                     }
@@ -304,15 +304,15 @@ internal sealed class CreatureWorkspaceView : UserControl, IDisposable
 
     private static Control AppearanceCard(CreatureDisplayCatalogEntry entry) => new Border
     {
-        BorderBrush = Brush.Parse(entry.Usable ? "#293347" : "#6E5426"), BorderThickness = new Thickness(1), Padding = new Thickness(9), Margin = new Thickness(0, 0, 0, 6),
+        BorderBrush = UiTheme.Pick(entry.Usable ? "#293347" : "#6E5426"), BorderThickness = new Thickness(1), Padding = new Thickness(9), Margin = new Thickness(0, 0, 0, 6),
         Child = new StackPanel
         {
             Spacing = 3,
             Children =
             {
                 new TextBlock { Text = $"Display {entry.DisplayId:N0} · Model {entry.ModelId:N0} · scale {entry.DisplayScale * entry.ModelScale:0.###}", FontWeight = FontWeight.SemiBold },
-                new TextBlock { Text = string.IsNullOrWhiteSpace(entry.ModelClientPath) ? "No model path" : entry.ModelClientPath, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#AAB4C4") },
-                new TextBlock { Text = entry.Usable ? $"Textures: {string.Join(" · ", entry.TextureVariations.Where(path => !string.IsNullOrWhiteSpace(path)).DefaultIfEmpty("none / embedded"))}" : entry.Finding, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse(entry.Usable ? "#8492A8" : "#E5B768") }
+                new TextBlock { Text = string.IsNullOrWhiteSpace(entry.ModelClientPath) ? "No model path" : entry.ModelClientPath, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted },
+                new TextBlock { Text = entry.Usable ? $"Textures: {string.Join(" · ", entry.TextureVariations.Where(path => !string.IsNullOrWhiteSpace(path)).DefaultIfEmpty("none / embedded"))}" : entry.Finding, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.Pick(entry.Usable ? "#8492A8" : "#E5B768") }
             }
         }
     };
@@ -516,8 +516,8 @@ internal sealed class CreatureWorkspaceView : UserControl, IDisposable
         {
             Margin = new Thickness(12), Spacing = 10, Children =
             {
-                new TextBlock { Text = "NPC services", FontSize = 17, FontWeight = FontWeight.SemiBold },
-                new TextBlock { Text = "Service flags make the client offer an interaction; vendor inventory, trainer data, quests, gossip, and other linked records must also exist before that service is complete.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") },
+                new TextBlock { Text = "NPC services", FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold },
+                new TextBlock { Text = "Service flags make the client offer an interaction; vendor inventory, trainer data, quests, gossip, and other linked records must also exist before that service is complete.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted },
                 flags
             }
         };
@@ -540,7 +540,7 @@ internal sealed class CreatureWorkspaceView : UserControl, IDisposable
                     Children =
                     {
                         add,
-                        new TextBlock { Text = "Rows are inserted transactionally with the creature. Existing vendor identities are refused rather than replaced.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") }
+                        new TextBlock { Text = "Rows are inserted transactionally with the creature. Existing vendor identities are refused rather than replaced.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted }
                     }
                 },
                 WithRow(new ScrollViewer { Content = _vendorRows }, 1)
@@ -562,7 +562,7 @@ internal sealed class CreatureWorkspaceView : UserControl, IDisposable
                     Children =
                     {
                         add,
-                        new TextBlock { Text = "Loot entry normally matches the creature template's loot ID. Reference rows may use item 0 with a nonzero reference.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") }
+                        new TextBlock { Text = "Loot entry normally matches the creature template's loot ID. Reference rows may use item 0 with a nonzero reference.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted }
                     }
                 },
                 WithRow(new ScrollViewer { Content = _lootRows }, 1)
@@ -703,7 +703,7 @@ internal sealed class CreatureWorkspaceView : UserControl, IDisposable
         try { return Path.GetFullPath(left).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Equals(Path.GetFullPath(right).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.OrdinalIgnoreCase); }
         catch { return left.Trim().Equals(right.Trim(), StringComparison.OrdinalIgnoreCase); }
     }
-    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#99A5B8") };
+    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private static Button AccentButton(string text) { var button = new Button { Content = text }; button.Classes.Add("accent"); return button; }
     private static T WithColumn<T>(T control, int column) where T : Control { Grid.SetColumn(control, column); return control; }
     private static T WithRow<T>(T control, int row) where T : Control { Grid.SetRow(control, row); return control; }
@@ -729,7 +729,7 @@ internal sealed class CreatureWorkspaceView : UserControl, IDisposable
             findItem.Click += (_, _) => lookup(new(ReferenceDomain.Item, "Vendor item", (uint)(_item.Value ?? 0), selected => _item.Value = selected));
             Content = new Border
             {
-                BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1), Padding = new Thickness(8),
+                BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Padding = new Thickness(8),
                 Child = new WrapPanel
                 {
                     Children =
@@ -776,7 +776,7 @@ internal sealed class CreatureWorkspaceView : UserControl, IDisposable
             findItem.Click += (_, _) => lookup(new(ReferenceDomain.Item, "Creature loot item", (uint)(_item.Value ?? 0), selected => _item.Value = selected));
             Content = new Border
             {
-                BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1), Padding = new Thickness(8),
+                BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Padding = new Thickness(8),
                 Child = new StackPanel
                 {
                     Spacing = 6,
@@ -809,7 +809,7 @@ internal sealed class CreatureWorkspaceView : UserControl, IDisposable
     private static Control Labeled(string label, Control control) => new StackPanel
     {
         Margin = new Thickness(0, 0, 10, 6),
-        Children = { new TextBlock { Text = label, Foreground = Brush.Parse("#9AA5B7") }, control }
+        Children = { new TextBlock { Text = label, Foreground = UiTheme.TextMuted }, control }
     };
     private static Grid FieldWithButton(Control field, Control button) => new() { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 7, Children = { field, WithColumn(button, 1) } };
 }

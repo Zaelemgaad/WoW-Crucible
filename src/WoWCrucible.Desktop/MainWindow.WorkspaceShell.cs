@@ -208,7 +208,8 @@ public partial class MainWindow
         FeatureWorkspaceHost.Child = page.View;
         if (page.View is AssetComparisonView assets) assets.Resume();
         FeatureWorkspaceHost.IsVisible = true;
-        MainHeader.IsVisible = EditorWorkspace.IsVisible = MainStatusBar.IsVisible = false;
+        MainHeader.IsVisible = EditorWorkspace.IsVisible = false;
+        AttachPageStatus(page.View);
         _featureTitle = page.Title;
         FeatureToolbarHost.Child = (page.View as IFeatureWorkspaceToolbar)?.FeatureToolbar;
         FeatureToolbarHost.IsVisible = FeatureToolbarHost.Child is not null;

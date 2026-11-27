@@ -38,7 +38,7 @@ internal sealed class AddonAuditView : UserControl
             Margin = new Thickness(4), Spacing = 3, Children =
             {
                 new TextBlock { Text = $"{package.Name}    {package.Version}    [{package.Interface}]", FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap },
-                new TextBlock { Text = $"{package.Errors} load errors  |  {package.Files.Count} files  |  {package.Directory}", TextWrapping = TextWrapping.Wrap, FontSize = 12 }
+                new TextBlock { Text = $"{package.Errors} load errors  |  {package.Files.Count} files  |  {package.Directory}", TextWrapping = TextWrapping.Wrap, FontSize = UiTheme.FontCaption }
             }
         });
         _packages.SelectionChanged += (_, _) => ShowSelection();
@@ -48,7 +48,7 @@ internal sealed class AddonAuditView : UserControl
         {
             Margin = new Thickness(12), RowSpacing = 8, RowDefinitions = new("Auto,Auto,Auto,Auto,*,Auto"), Children =
             {
-                new WrapPanel { Classes = { "workspace-toolbar" }, Children = { back, new TextBlock { Text = "Addons", FontSize = 20, FontWeight = FontWeight.SemiBold, Margin = new Thickness(12,0), VerticalAlignment = VerticalAlignment.Center }, browse, scan, cancel, export, reveal } },
+                new WrapPanel { Classes = { "workspace-toolbar" }, Children = { back, new TextBlock { Text = "Addons", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold, Margin = new Thickness(12,0), VerticalAlignment = VerticalAlignment.Center }, browse, scan, cancel, export, reveal } },
                 Cell(new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 8, Children = { _root, Cell(_interface, 0, 1) } }, 1),
                 Cell(_exclude, 2),
                 Cell(new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 8, Children = { _search, Cell(_filter, 0, 1) } }, 3),
@@ -127,7 +127,7 @@ internal sealed class AddonAuditView : UserControl
 
     private static Button ToolButton(string glyph, string label)
     {
-        var button = new Button { Width = 34, Height = 32, Margin = new Thickness(2, 0), Content = new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 16 } };
+        var button = new Button { Width = 34, Height = 32, Margin = new Thickness(2, 0), Content = new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = UiTheme.FontSubtitle } };
         ToolTip.SetTip(button, label);
         Avalonia.Automation.AutomationProperties.SetName(button, label);
         return button;

@@ -10,8 +10,8 @@
     <!-- A copied single-file build must carry Avalonia's native renderer libraries
          with it. Without this, Windows reports a misleading "Unknown Hard Error". -->
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <!-- Content (Class Studio, docs) travels inside the one published file too. -->
-    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <!-- Only native libraries are extracted from the one exe; images and documents are embedded resources, so the app
+         itself is never unpacked to %TEMP%\.net (Program.RemoveStaleExtractions clears natives of older builds). -->
     <IncludeNativeDependencySymbols Condition="'$(IncludeNativeDependencySymbols)' == ''">false</IncludeNativeDependencySymbols>
   </PropertyGroup>
 
@@ -26,7 +26,12 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\Branding\WoWCrucible.ico" />
-    <Content Include="..\WoWCrucible.ClassStudio\**\*" Link="ClassStudio\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- Class Studio: the bundled Wrath talent reference, talent icons, tree backgrounds and class icons. -->
+    <AvaloniaResource Include="..\WoWCrucible.ClassStudio\icons\*.png;..\WoWCrucible.ClassStudio\icons\*.jpg" Link="ClassStudio\icons\%(Filename)%(Extension)" />
+    <AvaloniaResource Include="..\WoWCrucible.ClassStudio\backgrounds\*.jpg" Link="ClassStudio\backgrounds\%(Filename)%(Extension)" />
+    <AvaloniaResource Include="..\WoWCrucible.ClassStudio\classicons\*.jpg" Link="ClassStudio\classicons\%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\WoWCrucible.ClassStudio\data\talents.js" LogicalName="WoWCrucible.Desktop.ClassStudio.talents.js" />
+    <EmbeddedResource Include="..\..\docs\CLI-REFERENCE.md" LogicalName="WoWCrucible.Desktop.docs.CLI-REFERENCE.md" />
     <AvaloniaResource Include="Assets\Branding\WoWCrucible-128.png" />
     <ProjectReference Include="..\WoWCrucible.Core\WoWCrucible.Core.csproj" />
     <ProjectReference Include="..\WoWCrucible.Cli\WoWCrucible.Cli.csproj" />
@@ -36,14 +41,6 @@
           CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\..\third_party\CascLib\win-x64\CascLib.dll"
           Link="CascLib.dll"
-          CopyToOutputDirectory="PreserveNewest"
-          CopyToPublishDirectory="PreserveNewest" />
-    <None Include="..\..\docs\CLI-REFERENCE.md"
-          Link="docs\CLI-REFERENCE.md"
-          CopyToOutputDirectory="PreserveNewest"
-          CopyToPublishDirectory="PreserveNewest" />
-    <None Include="..\..\docs\DEVBUG-MODE.md"
-          Link="docs\DEVBUG-MODE.md"
           CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
@@ -73,5 +70,4 @@
           Condition="'$(OS)' == 'Windows_NT' and '$(Configuration)' == 'Release' and '$(DesignTimeBuild)' != 'true' and Exists('$(CrucibleDesktopShortcutSettings)') and Exists('$(CrucibleInstalledExe)')">
     <Exec Command="&quot;$(SystemRoot)\System32\WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;$(CrucibleDesktopShortcutUpdater)&quot; -ExecutablePath &quot;$(CrucibleInstalledExe)&quot; -SettingsPath &quot;$(CrucibleDesktopShortcutSettings)&quot;" />
   </Target>
-  <Import Project="../../build/WebView2.props" />
 </Project>

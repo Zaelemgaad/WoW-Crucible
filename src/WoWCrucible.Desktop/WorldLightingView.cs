@@ -73,15 +73,15 @@ internal sealed class WorldLightingView : UserControl, IDisposable
         _session = session; _dbcRoot.Text = session.Settings.CoreDbcPath; _assetLibrary.Text = !string.IsNullOrWhiteSpace(session.Settings.ProcessedAssetLibraryPath) ? session.Settings.ProcessedAssetLibraryPath : Directory.Exists(@"G:\Crucible-Extras-Processed") ? @"G:\Crucible-Extras-Processed" : string.Empty;
         _lights.ItemTemplate = new FuncDataTemplate<WorldLightRecord>((light, _) => light is null ? new Border() : new Border
         {
-            BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(8, 6),
-            Child = new StackPanel { Spacing = 2, Children = { new TextBlock { Text = $"Light {light.Id:N0} · map {light.ContinentId:N0}{(light.IsGlobal ? " · GLOBAL" : string.Empty)}", FontWeight = FontWeight.SemiBold }, new TextBlock { Text = $"world X/Z {light.WorldX:0.##}, {light.WorldZ:0.##} · radius {light.FalloffStart:0.##}–{light.FalloffEnd:0.##}", Foreground = Brush.Parse("#8E99AD") } } }
+            BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(8, 6),
+            Child = new StackPanel { Spacing = 2, Children = { new TextBlock { Text = $"Light {light.Id:N0} · map {light.ContinentId:N0}{(light.IsGlobal ? " · GLOBAL" : string.Empty)}", FontWeight = FontWeight.SemiBold }, new TextBlock { Text = $"world X/Z {light.WorldX:0.##}, {light.WorldZ:0.##} · radius {light.FalloffStart:0.##}–{light.FalloffEnd:0.##}", Foreground = UiTheme.TextMuted } } }
         });
         _colors.ItemTemplate = new FuncDataTemplate<ColorBandChoice>((choice, _) =>
         {
             if (choice is null) return new Border(); var swatch = new Border
             {
                 Background = choice.Color is { } color ? new SolidColorBrush(Avalonia.Media.Color.FromRgb(color.R, color.G, color.B)) : Brushes.Transparent,
-                BorderBrush = Brush.Parse("#596579"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3),
+                BorderBrush = UiTheme.BorderStrong, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3),
                 Child = new TextBlock { Text = "   ", Padding = new Thickness(6, 2) }
             };
             var grid = new Grid { ColumnDefinitions = new("Auto,*"), ColumnSpacing = 8, Margin = new Thickness(3), Children = { swatch, new TextBlock { Text = choice.ToString(), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center } } }; Grid.SetColumn(swatch, 0); Grid.SetColumn(grid.Children[1], 1); return grid;
@@ -109,17 +109,17 @@ internal sealed class WorldLightingView : UserControl, IDisposable
         var resolveSkybox = new Button { Content = "Resolve selected skybox model" }; resolveSkybox.Click += async (_, _) => await ResolveSkyboxAsync();
         var previewSkybox = Accent("Preview explicit skybox source"); previewSkybox.Click += async (_, _) => await PreviewSkyboxAsync();
 
-        var source = new StackPanel { Spacing = 7, Margin = new Thickness(12, 8), Children = { new TextBlock { Text = "WOTLK WORLD LIGHTING GRAPH", FontSize = 16, FontWeight = FontWeight.SemiBold }, _dbcRoot, new WrapPanel { Children = { load, browse } }, _search, new WrapPanel { Children = { Field("MAP", _continent), Field("PROFILE", _slot), Field("TIME 0–2880", _time), _timeLabel } } } };
+        var source = new StackPanel { Spacing = 7, Margin = new Thickness(12, 8), Children = { new TextBlock { Text = "WOTLK WORLD LIGHTING GRAPH", FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold }, _dbcRoot, new WrapPanel { Children = { load, browse } }, _search, new WrapPanel { Children = { Field("MAP", _continent), Field("PROFILE", _slot), Field("TIME 0–2880", _time), _timeLabel } } } };
         var left = new Grid { RowDefinitions = new("Auto,*,Auto"), Children = { new TextBlock { Text = "LIGHT SOURCES", Margin = new Thickness(8), FontWeight = FontWeight.SemiBold }, WithRow(_lights, 1), WithRow(openLight, 2) } };
-        var plotPage = new Grid { RowDefinitions = new("*,Auto"), Children = { _plot, WithRow(new TextBlock { Text = "Neutral coordinate plot · X/Z world coordinates · click a marker · circles show outer falloff", Margin = new Thickness(8), Foreground = Brush.Parse("#8E99AD"), TextWrapping = TextWrapping.Wrap }, 1) } };
+        var plotPage = new Grid { RowDefinitions = new("*,Auto"), Children = { _plot, WithRow(new TextBlock { Text = "Neutral coordinate plot · X/Z world coordinates · click a marker · circles show outer falloff", Margin = new Thickness(8), Foreground = UiTheme.TextMuted, TextWrapping = TextWrapping.Wrap }, 1) } };
         var profilePage = new ScrollViewer { Content = new StackPanel { Spacing = 8, Margin = new Thickness(10), Children = { Label("SELECTED LIGHT"), Card(_lightDetail), openLightDetail, Label("PARAMETER PROFILE"), Card(_paramsDetail), openParams, Label("SKYBOX"), Card(_skyboxDetail), openSkybox, Label("18 TIME-SAMPLED COLOR BANDS"), _colors, new WrapPanel { Children = { authorColor, openColor } }, Label("6 TIME-SAMPLED FLOAT BANDS"), _floats, new WrapPanel { Children = { authorFloat, openFloat } } } } };
-        var skyboxModelPage = new Grid { RowDefinitions = new("Auto,*,Auto"), Children = { new StackPanel { Margin = new Thickness(8), Spacing = 6, Children = { _assetLibrary, new WrapPanel { Children = { chooseLibrary, resolveSkybox, previewSkybox } }, _skyboxCandidates, new TextBlock { Text = "Optional preview-only texture layer", FontSize = 10, FontWeight = FontWeight.Bold, Foreground = Brush.Parse("#C58A2B") }, _skyboxTextureSources } }, WithRow(_skyboxModel, 1), WithRow(new Border { BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(9), Child = _skyboxModelStatus }, 2) } };
+        var skyboxModelPage = new Grid { RowDefinitions = new("Auto,*,Auto"), Children = { new StackPanel { Margin = new Thickness(8), Spacing = 6, Children = { _assetLibrary, new WrapPanel { Children = { chooseLibrary, resolveSkybox, previewSkybox } }, _skyboxCandidates, new TextBlock { Text = "Optional preview-only texture layer", FontSize = UiTheme.FontCaption, FontWeight = FontWeight.Bold, Foreground = UiTheme.Accent }, _skyboxTextureSources } }, WithRow(_skyboxModel, 1), WithRow(new Border { BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(9), Child = _skyboxModelStatus }, 2) } };
         var environmentPage = new TabControl { Items = { new TabItem { Header = "Composed environment", Content = _environment }, new TabItem { Header = "LightSkybox M2", Content = skyboxModelPage } } };
         var rightTabs = new TabControl { Items = { new TabItem { Header = "Environment preview", Content = environmentPage }, new TabItem { Header = "Coordinate plot", Content = plotPage }, new TabItem { Header = "Colors, floats & skybox", Content = profilePage }, new TabItem { Header = "Edit time band", Content = _bandEditor } } };
         authorColor.Click += (_, _) => { if (_colors.SelectedItem is ColorBandChoice choice) { _editorKind = WorldLightingBandKind.Color; _bandEditor.LoadColor(_dbcRoot.Text?.Trim() ?? string.Empty, choice.Band, (int)(_time.Value ?? 0)); rightTabs.SelectedIndex = 3; } };
         authorFloat.Click += (_, _) => { if (_floats.SelectedItem is FloatBandChoice choice) { _editorKind = WorldLightingBandKind.Float; _bandEditor.LoadFloat(_dbcRoot.Text?.Trim() ?? string.Empty, choice.Band, (int)(_time.Value ?? 0)); rightTabs.SelectedIndex = 3; } };
         var body = new ResponsiveSplitGrid(left, rightTabs, 2, 3);
-        var root = new Grid { RowDefinitions = new("Auto,*,Auto"), Children = { source, WithRow(body, 1), WithRow(new Border { BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(12, 7), Child = _status }, 2) } };
+        var root = new Grid { RowDefinitions = new("Auto,*,Auto"), Children = { source, WithRow(body, 1), WithRow(new Border { BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(12, 7), Child = _status }, 2) } };
         Content = root;
     }
 
@@ -260,17 +260,17 @@ internal sealed class WorldLightingView : UserControl, IDisposable
     private void Open(string fileName, uint id) { if (id == 0) { _status.Text = $"Select a non-empty {fileName} record first."; return; } var path = Path.Combine(_dbcRoot.Text?.Trim() ?? string.Empty, fileName); if (!File.Exists(path)) { _status.Text = $"File not found: {path}"; return; } OpenDbcRecordRequested?.Invoke(this, new(path, id)); }
     public void Dispose() { _operation?.Cancel(); _operation?.Dispose(); _skyboxOperation?.Cancel(); _skyboxOperation?.Dispose(); _skyboxModel.Dispose(); }
     private static string Hash(string path) { using var stream = File.OpenRead(path); return Convert.ToHexString(SHA256.HashData(stream)); }
-    private static Button Accent(string text) => new() { Content = text, Background = Brush.Parse("#C58A2B"), Foreground = Brushes.Black, FontWeight = FontWeight.SemiBold };
-    private static TextBlock Info(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") };
-    private static TextBlock Label(string text) => new() { Text = text, FontSize = 10, FontWeight = FontWeight.Bold, Foreground = Brush.Parse("#C58A2B") };
-    private static Border Card(Control child) => new() { BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1), Padding = new Thickness(10), Child = child };
+    private static Button Accent(string text) => new() { Content = text, Background = UiTheme.Accent, Foreground = Brushes.Black, FontWeight = FontWeight.SemiBold };
+    private static TextBlock Info(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
+    private static TextBlock Label(string text) => new() { Text = text, FontSize = UiTheme.FontCaption, FontWeight = FontWeight.Bold, Foreground = UiTheme.Accent };
+    private static Border Card(Control child) => new() { BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Padding = new Thickness(10), Child = child };
     private static StackPanel Field(string label, Control child) => new() { Margin = new Thickness(0, 0, 8, 0), Children = { Label(label), child } };
     private static T WithRow<T>(T control, int row) where T : Control { Grid.SetRow(control, row); return control; }
 }
 
 internal sealed class WorldLightPlotControl : Control
 {
-    private static readonly IBrush Background = Brush.Parse("#090D14"); private static readonly IBrush Grid = Brush.Parse("#202A39"); private static readonly IBrush PointBrush = Brush.Parse("#E0A55B"); private static readonly IBrush SelectedBrush = Brush.Parse("#67C6E3"); private static readonly Typeface Typeface = new("Inter");
+    private static readonly IBrush Background = UiTheme.Window; private static readonly IBrush Grid = UiTheme.Selected; private static readonly IBrush PointBrush = UiTheme.Accent; private static readonly IBrush SelectedBrush = UiTheme.Info; private static readonly Typeface Typeface = new("Inter");
     private IReadOnlyList<WorldLightRecord> _lights = []; private WorldLightRecord? _selected; private readonly Dictionary<uint, Point> _points = [];
     public event EventHandler<WorldLightRecord>? LightSelected;
     public WorldLightPlotControl() { ClipToBounds = true; Focusable = true; }
@@ -278,7 +278,7 @@ internal sealed class WorldLightPlotControl : Control
     public void SetSelected(WorldLightRecord? light) { _selected = light; InvalidateVisual(); }
     public override void Render(DrawingContext context)
     {
-        base.Render(context); context.FillRectangle(Background, Bounds); _points.Clear(); if (_lights.Count == 0 || Bounds.Width < 40 || Bounds.Height < 40) { Draw(context, "No matching lights", 12, 12, Brush.Parse("#8E99AD")); return; }
+        base.Render(context); context.FillRectangle(Background, Bounds); _points.Clear(); if (_lights.Count == 0 || Bounds.Width < 40 || Bounds.Height < 40) { Draw(context, "No matching lights", 12, 12, UiTheme.TextMuted); return; }
         var local = _lights.Where(light => !light.IsGlobal).ToArray(); var minX = local.Length == 0 ? 0 : local.Min(light => light.WorldX); var maxX = local.Length == 0 ? 1 : local.Max(light => light.WorldX); var minZ = local.Length == 0 ? 0 : local.Min(light => light.WorldZ); var maxZ = local.Length == 0 ? 1 : local.Max(light => light.WorldZ);
         if (maxX - minX < 1) maxX = minX + 1; if (maxZ - minZ < 1) maxZ = minZ + 1; var pad = 24d; var scaleX = (Bounds.Width - pad * 2) / (maxX - minX); var scaleZ = (Bounds.Height - pad * 2) / (maxZ - minZ); var scale = Math.Min(scaleX, scaleZ);
         for (var index = 1; index < 4; index++) { var x = Bounds.Width * index / 4; var y = Bounds.Height * index / 4; context.DrawLine(new Pen(Grid, 1), new Point(x, 0), new Point(x, Bounds.Height)); context.DrawLine(new Pen(Grid, 1), new Point(0, y), new Point(Bounds.Width, y)); }

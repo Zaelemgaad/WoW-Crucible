@@ -9,17 +9,20 @@ client patches in one application. Crucible runs locally on your PC.
 
 | I want to… | Open… |
 | --- | --- |
-| Design classes, talent trees and spell lists | Class Studio |
-| Change items, NPCs, quests or other server records | The matching content editor, or SQL Studio |
-| Edit spells and other client data records | Data tables — the game's DBC / DB2 files |
-| Work with appearances | Models or Textures |
-| Edit terrain and world placements | Maps & World |
-| Inspect client files or build a patch | Client Inspector or Archives & Patches |
+| Create classes, edit, merge and preview talent trees | Classes & talents (Class Studio) |
+| Change items, NPCs, quests or other server records | The matching editor, or Database tables & queries |
+| Edit spells and other client data records | Client data tables (DBC / DB2) |
+| Work with appearances | Model viewer or Textures (BLP) |
+| Edit terrain and world placements | Maps & terrain |
+| Inspect client files or build a patch | Client files & releases, or Archives & patches (MPQ) |
 
-**Start with Client & server setup**, then choose an editor from **Editors** or
-the searchable tool browser. **File → Open game file** picks the appropriate
-editor for a supported file. **Layout** controls which panels and bars you see;
-**F6** switches to an editor-only view and back.
+**Start with Client & server setup**, then choose a tool from the tool list on the
+left (or **Editors**, or **Ctrl+K** to find any command). **File → Open…** picks the
+right editor for a file. Everything you open stays in a tab. Status and errors appear
+in the status line at the bottom. **View** sets the theme (dark, light or Windows) and
+the size of text and controls (110% by default); **Layout** chooses the panels and
+bars you see, and **F6** switches to an editor-only view and back. The window
+remembers its size and position.
 
 ## Run it
 
@@ -30,8 +33,9 @@ command from its folder:
 dotnet run --project src/WoWCrucible.Desktop/WoWCrucible.Desktop.csproj
 ```
 
-Class Studio uses the Microsoft Edge WebView2 Runtime. It is embedded in Crucible;
-it does not need a web server. Bring your own client files and server data.
+Bring your own client files and server data. The published app is one file,
+`WoW Crucible.exe`; run it with no arguments for the app, or with a command for the
+[command line](docs/CLI-REFERENCE.md).
 
 ## What should I know first?
 

@@ -8,15 +8,15 @@ namespace WoWCrucible.Desktop.Controls;
 
 internal sealed class PetCurvePlotView : Control
 {
-    private static readonly IBrush Background = Brush.Parse("#090D14");
-    private static readonly IBrush Grid = Brush.Parse("#263044");
-    private static readonly IBrush Text = Brush.Parse("#C9D3E1");
-    private static readonly IBrush Muted = Brush.Parse("#8793A6");
-    private static readonly IBrush LeftBrush = Brush.Parse("#5EB5FF");
-    private static readonly IBrush RightBrush = Brush.Parse("#FFB45E");
+    private static readonly IBrush Background = UiTheme.Window;
+    private static readonly IBrush Grid = UiTheme.Selected;
+    private static readonly IBrush Text = UiTheme.Info;
+    private static readonly IBrush Muted = UiTheme.TextMuted;
+    private static readonly IBrush LeftBrush = UiTheme.Info;
+    private static readonly IBrush RightBrush = UiTheme.Accent;
     private static readonly Pen LeftPen = new(LeftBrush, 2);
     private static readonly Pen RightPen = new(RightBrush, 2);
-    private static readonly Pen MissingPen = new(Brush.Parse("#536077"), 1);
+    private static readonly Pen MissingPen = new(UiTheme.BorderStrong, 1);
     private PetLevelCurveMetricComparison? _metric;
     private uint _leftEntry;
     private uint _rightEntry;

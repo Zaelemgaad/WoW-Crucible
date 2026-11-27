@@ -33,7 +33,7 @@ internal sealed class MpqWorkspaceView : UserControl, IDisposable
     private readonly TextBox _required = new() { AcceptsReturn = true, PlaceholderText = "Optional required globs, one per line" };
     private readonly NumericUpDown _expectedCount = new() { Minimum = 0, Maximum = 10_000_000, AllowSpin = true };
     private readonly TextBlock _builderStatus = StatusText("Build a tiny manifest-driven patch. Large source archives remain immutable.");
-    private readonly Border _builderReview = new() { IsVisible = false, BorderBrush = Brush.Parse("#6E5426"), BorderThickness = new Thickness(1), Padding = new Thickness(10) };
+    private readonly Border _builderReview = new() { IsVisible = false, BorderBrush = UiTheme.AccentSoft, BorderThickness = new Thickness(1), Padding = new Thickness(10) };
     private readonly TextBlock _bindingStatus = StatusText("No client executable binding.");
     private string? _existingPatch;
     private string? _requiredClientExecutableSha256;
@@ -138,14 +138,14 @@ internal sealed class MpqWorkspaceView : UserControl, IDisposable
         _dependencyNodes.SelectionChanged += (_, _) => _dependencyCandidates.ItemsSource = (_dependencyNodes.SelectedItem as ClientAssetDependencyNode)?.Candidates;
 
         var back = new Button { Content = "← Editor", HorizontalAlignment = HorizontalAlignment.Left }; back.Click += (_, _) => BackRequested?.Invoke(this, EventArgs.Empty);
-        var heading = new Grid { ColumnDefinitions = new("Auto,*"), Margin = new Thickness(12,8), Children = { back, WithColumn(new TextBlock { Text = "MPQ & CASC ARCHIVES", FontSize = 18, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12,0) }, 1) } };
+        var heading = new Grid { ColumnDefinitions = new("Auto,*"), Margin = new Thickness(12,8), Children = { back, WithColumn(new TextBlock { Text = "MPQ & CASC ARCHIVES", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12,0) }, 1) } };
         _tabs.Items.Add(new TabItem { Header = "Patch builder", Content = BuildBuilderPage() });
         _tabs.Items.Add(new TabItem { Header = "Dependency closure", Content = BuildDependencyPage() });
         _tabs.Items.Add(new TabItem { Header = "Archive browser", Content = BuildBrowserPage() });
         _tabs.Items.Add(new TabItem { Header = "CASC browser", Content = BuildCascBrowserPage() });
         _tabs.Items.Add(new TabItem { Header = "Merge small patches", Content = BuildMergePage() });
         _tabs.Items.Add(new TabItem { Header = "Client deployment", Content = BuildDeploymentPage() });
-        Content = new Grid { RowDefinitions = new("Auto,*"), Children = { new Border { Classes = { "workspace-toolbar" }, BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0,0,0,1), Child = heading }, WithRow(_tabs, 1) } };
+        Content = new Grid { RowDefinitions = new("Auto,*"), Children = { new Border { Classes = { "workspace-toolbar" }, BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0,0,0,1), Child = heading }, WithRow(_tabs, 1) } };
     }
 
     public async Task OpenArchiveAsync(string path)
@@ -202,7 +202,7 @@ internal sealed class MpqWorkspaceView : UserControl, IDisposable
         var policy = new Expander { Header = "Manifest content policy", Content = new Grid { ColumnDefinitions = new("*,*,*,Auto"), ColumnSpacing = 8, Children = { _allowed, WithColumn(_forbidden, 1), WithColumn(_required, 2), WithColumn(new StackPanel { Children = { new TextBlock { Text = "Expected count" }, _expectedCount } }, 3) } } };
         var dropTarget = new Border
         {
-            BorderBrush = Brush.Parse("#293347"),
+            BorderBrush = UiTheme.Selected,
             BorderThickness = new Thickness(1),
             Child = new Grid
             {
@@ -213,7 +213,7 @@ internal sealed class MpqWorkspaceView : UserControl, IDisposable
                     {
                         Text = "Drop edited DBCs, UI files, folders, or an entire prepared patch tree here. Folder names are preserved as MPQ paths.",
                         TextWrapping = TextWrapping.Wrap,
-                        Foreground = Brush.Parse("#8995A9"),
+                        Foreground = UiTheme.TextMuted,
                         Margin = new Thickness(8, 6)
                     },
                     WithRow(_builderItems, 1)
@@ -246,9 +246,9 @@ internal sealed class MpqWorkspaceView : UserControl, IDisposable
         var clearChoices = new Button { Content = "Clear explicit choices" }; clearChoices.Click += async (_, _) => { ClearDependencyChoices(); await AnalyzeDependenciesAsync(); };
         var cancel = new Button { Content = "Cancel" }; cancel.Click += (_, _) => _operation?.Cancel();
         var paths = new Grid { ColumnDefinitions = new("*,Auto"), RowDefinitions = new("Auto,Auto,Auto"), ColumnSpacing = 8, RowSpacing = 6, Children = { _dependencyLibrary, WithColumn(browseLibrary, 1), WithRow(_dependencyRoot, 1), WithRow(WithColumn(browseRoot, 1), 1), WithRow(_dependencyTargetIndex, 2), WithRow(WithColumn(browseTarget, 1), 2) } };
-        var explanation = new TextBlock { Text = "Crucible follows WotLK M2 → exact view SKINs/embedded textures, WMO → groups/textures/doodad models, and ADT/WDT → terrain textures/models/WMOs recursively. Every local file must come from the root provenance unless selected explicitly. A complete optional target index probes even anonymous MPQ entries by exact path: byte-identical effective assets are inherited and omitted, different bytes remain intentional overrides, and uncertain target order is never used to satisfy an unstaged dependency.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") };
+        var explanation = new TextBlock { Text = "Crucible follows WotLK M2 → exact view SKINs/embedded textures, WMO → groups/textures/doodad models, and ADT/WDT → terrain textures/models/WMOs recursively. Every local file must come from the root provenance unless selected explicitly. A complete optional target index probes even anonymous MPQ entries by exact path: byte-identical effective assets are inherited and omitted, different bytes remain intentional overrides, and uncertain target order is never used to satisfy an unstaged dependency.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
         var toolbar = new WrapPanel { Children = { analyze, stage, _dependencyCandidates, useCandidate, clearChoices, cancel } };
-        var dropTarget = new Border { BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1), Padding = new Thickness(8), Child = new Grid { RowDefinitions = new("Auto,*"), Children = { new TextBlock { Text = "Drop one M2, WMO, ADT, or WDT root here", Foreground = Brush.Parse("#8995A9") }, WithRow(_dependencyNodes, 1) } } };
+        var dropTarget = new Border { BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Padding = new Thickness(8), Child = new Grid { RowDefinitions = new("Auto,*"), Children = { new TextBlock { Text = "Drop one M2, WMO, ADT, or WDT root here", Foreground = UiTheme.TextMuted }, WithRow(_dependencyNodes, 1) } } };
         DragDrop.SetAllowDrop(dropTarget, true); DragDrop.AddDragOverHandler(dropTarget, (_, args) => { args.DragEffects = args.DataTransfer.TryGetFiles()?.Any(file => file.TryGetLocalPath() is { } path && IsDependencyRoot(path)) == true ? DragDropEffects.Copy : DragDropEffects.None; args.Handled = true; });
         DragDrop.AddDropHandler(dropTarget, async (_, args) => { var path = args.DataTransfer.TryGetFiles()?.Select(file => file.TryGetLocalPath()).FirstOrDefault(path => path is not null && IsDependencyRoot(path)); if (path is not null) { _dependencyRoot.Text = path; ClearDependencyChoices(); await AnalyzeDependenciesAsync(); } args.Handled = true; });
         return new Grid { RowDefinitions = new("Auto,Auto,Auto,*,Auto"), Margin = new Thickness(10), RowSpacing = 8, Children = { paths, WithRow(explanation, 1), WithRow(toolbar, 2), WithRow(dropTarget, 3), WithRow(_dependencyStatus, 4) } };
@@ -311,9 +311,9 @@ internal sealed class MpqWorkspaceView : UserControl, IDisposable
     private static Grid BuildDependencyRow(ClientAssetDependencyNode node)
     {
         var color = node.State switch { ClientAssetDependencyState.Root or ClientAssetDependencyState.Resolved => "#76B78B", ClientAssetDependencyState.TargetInherited => "#6EA8D9", ClientAssetDependencyState.TargetOverride => "#D7A15D", ClientAssetDependencyState.ExternalBinding => "#A9A7C8", ClientAssetDependencyState.TargetAmbiguous or ClientAssetDependencyState.Invalid => "#D96F6F", _ => "#E3A35D" };
-        var primary = new Grid { ColumnDefinitions = new("Auto,Auto,*"), ColumnSpacing = 9, Children = { new TextBlock { Text = node.State.ToString(), Foreground = Brush.Parse(color), FontWeight = FontWeight.SemiBold }, WithColumn(new TextBlock { Text = node.Kind, Foreground = Brush.Parse("#93A0B3") }, 1), WithColumn(new TextBlock { Text = node.ClientPath, TextTrimming = TextTrimming.CharacterEllipsis }, 2) } };
+        var primary = new Grid { ColumnDefinitions = new("Auto,Auto,*"), ColumnSpacing = 9, Children = { new TextBlock { Text = node.State.ToString(), Foreground = UiTheme.Pick(color), FontWeight = FontWeight.SemiBold }, WithColumn(new TextBlock { Text = node.Kind, Foreground = UiTheme.TextMuted }, 1), WithColumn(new TextBlock { Text = node.ClientPath, TextTrimming = TextTrimming.CharacterEllipsis }, 2) } };
         var candidates = node.Candidates.Count > 1 ? $" Candidates: {string.Join(" | ", node.Candidates)}" : string.Empty;
-        return new Grid { RowDefinitions = new("Auto,Auto"), Margin = new Thickness(4, 3), Children = { primary, WithRow(new TextBlock { Text = node.Message + candidates, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#7F8BA0") }, 1) } };
+        return new Grid { RowDefinitions = new("Auto,Auto"), Margin = new Thickness(4, 3), Children = { primary, WithRow(new TextBlock { Text = node.Message + candidates, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextFaint }, 1) } };
     }
 
     private static bool IsDependencyRoot(string path) => File.Exists(path) && Path.GetExtension(path).ToLowerInvariant() is ".m2" or ".wmo" or ".adt" or ".wdt";
@@ -335,14 +335,14 @@ internal sealed class MpqWorkspaceView : UserControl, IDisposable
         _extractTreeSelection.Click += async (_, _) => await ExtractAsync(SelectedTreeEntries());
         var extractFolder = new Button { Content = "Extract entire current folder…" }; extractFolder.Click += async (_, _) => await ExtractAsync(MpqArchiveBrowser.SelectFolder(_allArchiveEntries, _treeFolder));
         var controls = new WrapPanel { Children = { root, up, open, _extractTreeSelection, extractFolder, _treeBreadcrumb } };
-        return new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 6, Children = { controls, WithRow(new Border { BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1), Child = _treeItems }, 1) } };
+        return new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 6, Children = { controls, WithRow(new Border { BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = _treeItems }, 1) } };
     }
 
     private Control BuildFlatBrowser()
     {
         _extractFlatSelection.Click += async (_, _) => await ExtractAsync(_browserItems.SelectedItems?.OfType<MpqFileEntry>().ToArray() ?? []);
         var extractAll = new Button { Content = "Extract all visible…" }; extractAll.Click += async (_, _) => await ExtractAsync((_browserItems.ItemsSource as IEnumerable<MpqFileEntry>)?.ToArray() ?? []);
-        return new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 6, Children = { new WrapPanel { Children = { _extractFlatSelection, extractAll, new TextBlock { Text = "Select one file to save it directly, or select several to extract them to a folder.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7"), VerticalAlignment = VerticalAlignment.Center } } }, WithRow(new Border { BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1), Child = _browserItems }, 1) } };
+        return new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 6, Children = { new WrapPanel { Children = { _extractFlatSelection, extractAll, new TextBlock { Text = "Select one file to save it directly, or select several to extract them to a folder.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, VerticalAlignment = VerticalAlignment.Center } } }, WithRow(new Border { BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = _browserItems }, 1) } };
     }
 
     private Control BuildCascBrowserPage()
@@ -350,11 +350,11 @@ internal sealed class MpqWorkspaceView : UserControl, IDisposable
         var open = new Button { Content = "Open CASC storage" }; open.Click += async (_, _) => await ChooseCascStorageAsync();
         var listfile = new Button { Content = "External listfile…" }; listfile.Click += async (_, _) => await ChooseCascListfileAsync();
         var cancel = new Button { Content = "Cancel operation" }; cancel.Click += (_, _) => _operation?.Cancel();
-        var provider = new TextBlock { Text = CascArchiveService.IsNativeProviderAvailable() ? "Native provider ready" : "Native provider missing from this development build", Foreground = Brush.Parse(CascArchiveService.IsNativeProviderAvailable() ? "#76B78B" : "#D7A15D"), VerticalAlignment = VerticalAlignment.Center };
+        var provider = new TextBlock { Text = CascArchiveService.IsNativeProviderAvailable() ? "Native provider ready" : "Native provider missing from this development build", Foreground = UiTheme.Pick(CascArchiveService.IsNativeProviderAvailable() ? "#76B78B" : "#D7A15D"), VerticalAlignment = VerticalAlignment.Center };
         var toolbar = new WrapPanel { Children = { open, listfile, cancel, provider } };
         var paths = new Grid { ColumnDefinitions = new("2*,*,2*"), ColumnSpacing = 8, Children = { _cascStoragePath, WithColumn(_cascListfile, 1), WithColumn(_cascSearch, 2) } };
         var modes = new TabControl { Items = { new TabItem { Header = "Folders", Content = BuildCascFolderBrowser() }, new TabItem { Header = "Flat search", Content = BuildCascFlatBrowser() } } };
-        var explanation = new TextBlock { Text = "CASC support is intentionally read-only: list, search, browse, and extract. It never downloads missing CDN data and never mutates the client storage.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") };
+        var explanation = new TextBlock { Text = "CASC support is intentionally read-only: list, search, browse, and extract. It never downloads missing CDN data and never mutates the client storage.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
         return new Grid { RowDefinitions = new("Auto,Auto,Auto,*,Auto"), Margin = new Thickness(8), RowSpacing = 8, Children = { toolbar, WithRow(paths, 1), WithRow(explanation, 2), WithRow(modes, 3), WithRow(_cascStatus, 4) } };
     }
 
@@ -366,14 +366,14 @@ internal sealed class MpqWorkspaceView : UserControl, IDisposable
         var extractSelected = new Button { Content = "Extract selected files/folders" }; extractSelected.Click += async (_, _) => await ExtractCascAsync(SelectCascTree(_cascTreeItems.SelectedItems?.OfType<MpqBrowserNode>() ?? []));
         var extractFolder = AccentButton("Extract current folder recursively"); extractFolder.Click += async (_, _) => await ExtractCascAsync(SelectCascFolder(_cascTreeFolder));
         var controls = new WrapPanel { Children = { root, up, open, extractSelected, extractFolder, _cascBreadcrumb } };
-        return new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 6, Children = { controls, WithRow(new Border { BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1), Child = _cascTreeItems }, 1) } };
+        return new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 6, Children = { controls, WithRow(new Border { BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = _cascTreeItems }, 1) } };
     }
 
     private Control BuildCascFlatBrowser()
     {
         var extractSelected = new Button { Content = "Extract selected" }; extractSelected.Click += async (_, _) => await ExtractCascAsync(_cascItems.SelectedItems?.OfType<CascFileEntry>().ToArray() ?? []);
         var extractAll = AccentButton("Extract all visible"); extractAll.Click += async (_, _) => await ExtractCascAsync((_cascItems.ItemsSource as IEnumerable<CascFileEntry>)?.ToArray() ?? []);
-        return new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 6, Children = { new WrapPanel { Children = { extractSelected, extractAll, new TextBlock { Text = "FileDataId/key-only rows remain visible so unknown names are not silently discarded.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7"), VerticalAlignment = VerticalAlignment.Center } } }, WithRow(new Border { BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1), Child = _cascItems }, 1) } };
+        return new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 6, Children = { new WrapPanel { Children = { extractSelected, extractAll, new TextBlock { Text = "FileDataId/key-only rows remain visible so unknown names are not silently discarded.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, VerticalAlignment = VerticalAlignment.Center } } }, WithRow(new Border { BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = _cascItems }, 1) } };
     }
 
     private Control BuildMergePage()
@@ -385,8 +385,8 @@ internal sealed class MpqWorkspaceView : UserControl, IDisposable
         var clear = new Button { Content = "Clear" }; clear.Click += (_, _) => { _mergePaths.Clear(); RefreshMergeInputs(); };
         var merge = AccentButton("Merge into new MPQ…"); merge.Click += async (_, _) => await MergePatchesAsync();
         var policy = new StackPanel { Children = { new TextBlock { Text = "Different-byte path conflict policy" }, _mergePolicy } };
-        var explanation = new TextBlock { Text = "Drop two or more deliberately small patch MPQs below, or add them with the picker. MPQ identity is normalized path + locale: enUS, deDE, neutral, and other same-path variants remain separate output entries. Exact duplicates of the same path and locale are SHA-256 plus byte verified and stored once. Different bytes at the same path and locale block by default. Earlier/later is an explicit global conflict decision; sources remain immutable.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") };
-        var dropTarget = new Border { BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1), Child = _mergeInputs };
+        var explanation = new TextBlock { Text = "Drop two or more deliberately small patch MPQs below, or add them with the picker. MPQ identity is normalized path + locale: enUS, deDE, neutral, and other same-path variants remain separate output entries. Exact duplicates of the same path and locale are SHA-256 plus byte verified and stored once. Different bytes at the same path and locale block by default. Earlier/later is an explicit global conflict decision; sources remain immutable.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
+        var dropTarget = new Border { BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = _mergeInputs };
         DragDrop.SetAllowDrop(dropTarget, true);
         DragDrop.AddDragOverHandler(dropTarget, (_, args) =>
         {
@@ -453,14 +453,14 @@ internal sealed class MpqWorkspaceView : UserControl, IDisposable
         };
         var form = new Grid { ColumnDefinitions = new("Auto,*,Auto"), RowDefinitions = new("Auto,Auto,Auto"), RowSpacing = 8, ColumnSpacing = 8 };
         AddField(form, 0, "Client root", clientRoot, browseClient); AddField(form, 1, "Patch MPQ", patch, browsePatch); AddField(form, 2, "Target name", targetName, null);
-        return new StackPanel { Margin = new Thickness(16), Spacing = 12, Children = { new TextBlock { Text = "Atomic client deployment", FontSize = 22, FontWeight = FontWeight.SemiBold }, new TextBlock { Text = "Use this after building or selecting a patch. The game client is treated as a deploy target; the source patch remains unchanged.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") }, form, new WrapPanel { Children = { install, clearCache } }, status } };
+        return new StackPanel { Margin = new Thickness(16), Spacing = 12, Children = { new TextBlock { Text = "Atomic client deployment", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold }, new TextBlock { Text = "Use this after building or selecting a patch. The game client is treated as a deploy target; the source patch remains unchanged.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted }, form, new WrapPanel { Children = { install, clearCache } }, status } };
     }
 
     private Grid BuildPatchRow(PatchRow row)
     {
         var archive = new TextBox { Text = row.ArchivePath };
         var locale = new TextBox { Text = row.LocaleText, PlaceholderText = "neutral / enUS / 0x0409" };
-        var assessment = new TextBlock { Text = row.Assessment, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8793A7") };
+        var assessment = new TextBlock { Text = row.Assessment, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
         archive.TextChanged += (_, _) => { row.ArchivePath = archive.Text ?? string.Empty; assessment.Text = row.Assessment; };
         locale.TextChanged += (_, _) => { row.LocaleText = locale.Text ?? string.Empty; assessment.Text = row.Assessment; };
         return new Grid { ColumnDefinitions = new("2*,2*,*,2*"), ColumnSpacing = 8, Margin = new Thickness(3,2), Children = { new TextBlock { Text = row.SourcePath, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center }, WithColumn(archive, 1), WithColumn(locale, 2), WithColumn(assessment, 3) } };
@@ -602,7 +602,7 @@ internal sealed class MpqWorkspaceView : UserControl, IDisposable
         {
             ColumnDefinitions = new("Auto,*,Auto,Auto,Auto"), ColumnSpacing = 10, Margin = new Thickness(3, 2), Children =
             {
-                new TextBlock { Text = node.IsFolder ? "▸" : node.Kind == "anonymous" ? "?" : "·", Foreground = Brush.Parse(node.IsFolder ? "#D2A95F" : node.Kind == "anonymous" ? "#D47B67" : "#8290A6") },
+                new TextBlock { Text = node.IsFolder ? "▸" : node.Kind == "anonymous" ? "?" : "·", Foreground = UiTheme.Pick(node.IsFolder ? "#D2A95F" : node.Kind == "anonymous" ? "#D47B67" : "#8290A6") },
                 WithColumn(new TextBlock { Text = node.Name, TextTrimming = TextTrimming.CharacterEllipsis }, 1),
                 WithColumn(new TextBlock { Text = node.IsFolder ? $"{node.FileCount:N0} files" : node.Entry?.Locale is > 0 ? $"{node.Kind} · locale 0x{node.Entry.Locale:X}" : node.Kind }, 2),
                 WithColumn(new TextBlock { Text = FormatBytes(node.Size) }, 3),
@@ -794,7 +794,7 @@ internal sealed class MpqWorkspaceView : UserControl, IDisposable
     private string ClientRootFromSettings() { var data = _session.Settings.ClientDataPath; return Directory.Exists(data) ? Directory.GetParent(data)?.FullName ?? string.Empty : string.Empty; }
     public void Dispose() { _operation?.Cancel(); _operation?.Dispose(); }
 
-    private static TextBlock StatusText(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#99A5B8") };
+    private static TextBlock StatusText(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private static Button AccentButton(string text) { var button = new Button { Content = text }; button.Classes.Add("accent"); return button; }
     private static string FormatBytes(long bytes) => bytes < 1024 ? $"{bytes:N0} B" : bytes < 1024 * 1024 ? $"{bytes / 1024d:0.#} KiB" : bytes < 1024L * 1024 * 1024 ? $"{bytes / (1024d * 1024):0.#} MiB" : $"{bytes / (1024d * 1024 * 1024):0.##} GiB";
     private static void AddField(Grid grid, int row, string label, Control field, Control? button) { var text = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center }; Grid.SetRow(text,row); grid.Children.Add(text); Grid.SetRow(field,row); Grid.SetColumn(field,1); grid.Children.Add(field); if (button is not null) { Grid.SetRow(button,row); Grid.SetColumn(button,2); grid.Children.Add(button); } }

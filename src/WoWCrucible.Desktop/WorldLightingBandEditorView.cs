@@ -29,7 +29,7 @@ internal sealed class WorldLightingBandEditorView : UserControl
     private readonly NumericUpDown _keyTime = new() { Minimum = 0, Maximum = WorldLightingService.DayUnits, Increment = 10 };
     private readonly TextBox _hex = new() { PlaceholderText = "#RRGGBB" };
     private readonly TextBox _floatValue = new() { PlaceholderText = "Finite decimal value" };
-    private readonly Border _swatch = new() { BorderBrush = Brush.Parse("#596579"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3), Child = new TextBlock { Text = "COLOR", Padding = new Thickness(8, 4), HorizontalAlignment = HorizontalAlignment.Center } };
+    private readonly Border _swatch = new() { BorderBrush = UiTheme.BorderStrong, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3), Child = new TextBlock { Text = "COLOR", Padding = new Thickness(8, 4), HorizontalAlignment = HorizontalAlignment.Center } };
     private readonly StackPanel _colorFields;
     private readonly StackPanel _floatFields;
     private readonly CheckBox _replaceStaged = new() { Content = "Replace an existing staged output (uses backup policy)" };
@@ -52,7 +52,7 @@ internal sealed class WorldLightingBandEditorView : UserControl
     {
         _keys.ItemTemplate = new FuncDataTemplate<WorldLightBandDraftKey>((key, _) => key is null ? new Border() : new Border
         {
-            BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(8, 6),
+            BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(8, 6),
             Child = new TextBlock { Text = key.ToString(), FontFamily = new FontFamily("Cascadia Mono,Consolas"), TextWrapping = TextWrapping.Wrap }
         });
         _keys.SelectionChanged += (_, _) => ShowSelected(); _curve.KeySelected += (_, index) => { _keys.SelectedIndex = index; if (index >= 0) _keys.ScrollIntoView(_keys.SelectedItem!); };
@@ -63,12 +63,12 @@ internal sealed class WorldLightingBandEditorView : UserControl
         var remove = new Button { Content = "Remove selected key" }; remove.Click += (_, _) => RemoveSelected();
         var reset = new Button { Content = "Reset band draft" }; reset.Click += (_, _) => ResetDraft();
         var stage = new Button { Content = "Write staged DBC…" }; stage.Click += async (_, _) => await WriteStagedAsync();
-        var apply = new Button { Content = "Apply to loaded DBC · backup policy", Background = Brush.Parse("#5F331F"), Foreground = Brush.Parse("#FFD7B0") }; apply.Click += async (_, _) => await ApplySourceAsync();
+        var apply = new Button { Content = "Apply to loaded DBC · backup policy", Background = UiTheme.Raised, Foreground = UiTheme.Accent }; apply.Click += async (_, _) => await ApplySourceAsync();
 
         _colorFields = new StackPanel { Spacing = 5, Children = { Label("RGB HEX"), _hex, _swatch } };
         _floatFields = new StackPanel { Spacing = 5, IsVisible = false, Children = { Label("FLOAT VALUE"), _floatValue } };
         var fields = new StackPanel { Spacing = 8, Margin = new Thickness(10), Children = { Label("KEY TIME · CLIENT 0–2880"), _keyTime, _colorFields, _floatFields, new WrapPanel { Children = { update, add, remove, reset } }, Info("Keys are stored in chronological order. Times 0 and 2880 are both valid endpoints; duplicate exact times and non-finite values are refused."), _replaceStaged, new WrapPanel { Children = { stage, apply } } } };
-        var visual = new Grid { RowDefinitions = new("*,Auto"), Children = { _curve, WithRow(new TextBlock { Text = "Click a curve handle to select its key · vertical line is the current lighting preview time", Margin = new Thickness(8), Foreground = Brush.Parse("#8E99AD"), TextWrapping = TextWrapping.Wrap }, 1) } };
+        var visual = new Grid { RowDefinitions = new("*,Auto"), Children = { _curve, WithRow(new TextBlock { Text = "Click a curve handle to select its key · vertical line is the current lighting preview time", Margin = new Thickness(8), Foreground = UiTheme.TextMuted, TextWrapping = TextWrapping.Wrap }, 1) } };
         var right = new TabControl { Items = { new TabItem { Header = "Curve preview", Content = visual }, new TabItem { Header = "Selected key", Content = new ScrollViewer { Content = fields } } } };
         var body = new ResponsiveSplitGrid(_keys, right, 2, 3);
         Content = new Grid
@@ -78,7 +78,7 @@ internal sealed class WorldLightingBandEditorView : UserControl
             {
                 new StackPanel { Margin = new Thickness(10, 8), Spacing = 4, Children = { _title, _source } },
                 WithRow(body, 1),
-                WithRow(new Border { BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(10, 7), Child = _status }, 2)
+                WithRow(new Border { BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(10, 7), Child = _status }, 2)
             }
         };
     }
@@ -209,15 +209,15 @@ internal sealed class WorldLightingBandEditorView : UserControl
         return new((byte)(packed >> 16), (byte)(packed >> 8), (byte)packed);
     }
     private void RefreshSwatch() { try { var color = ParseColor(_hex.Text); _swatch.Background = new SolidColorBrush(Color.FromRgb(color.R, color.G, color.B)); } catch { _swatch.Background = Brushes.Transparent; } }
-    private static Button Accent(string text) => new() { Content = text, Background = Brush.Parse("#C58A2B"), Foreground = Brushes.Black, FontWeight = FontWeight.SemiBold };
-    private static TextBlock Info(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") };
-    private static TextBlock Label(string text) => new() { Text = text, FontSize = 10, FontWeight = FontWeight.Bold, Foreground = Brush.Parse("#C58A2B") };
+    private static Button Accent(string text) => new() { Content = text, Background = UiTheme.Accent, Foreground = Brushes.Black, FontWeight = FontWeight.SemiBold };
+    private static TextBlock Info(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
+    private static TextBlock Label(string text) => new() { Text = text, FontSize = UiTheme.FontCaption, FontWeight = FontWeight.Bold, Foreground = UiTheme.Accent };
     private static T WithRow<T>(T control, int row) where T : Control { Grid.SetRow(control, row); return control; }
 }
 
 internal sealed class WorldLightBandCurveControl : Control
 {
-    private static readonly IBrush Background = Brush.Parse("#090D14"); private static readonly IBrush GridBrush = Brush.Parse("#202A39"); private static readonly IBrush SelectedBrush = Brush.Parse("#67C6E3"); private static readonly Typeface Typeface = new("Inter");
+    private static readonly IBrush Background = UiTheme.Window; private static readonly IBrush GridBrush = UiTheme.Selected; private static readonly IBrush SelectedBrush = UiTheme.Info; private static readonly Typeface Typeface = new("Inter");
     private IReadOnlyList<WorldLightBandDraftKey> _keys = []; private WorldLightingBandKind _kind; private int _selected = -1; private int _previewTime;
     public event EventHandler<int>? KeySelected;
     public WorldLightBandCurveControl() { ClipToBounds = true; Focusable = true; }
@@ -228,22 +228,22 @@ internal sealed class WorldLightBandCurveControl : Control
     {
         base.Render(context); context.FillRectangle(Background, Bounds); var left = 22d; var right = Math.Max(left + 1, Bounds.Width - 12); var top = 14d; var bottom = Math.Max(top + 1, Bounds.Height - 24);
         for (var index = 0; index <= 4; index++) { var x = left + (right - left) * index / 4; var y = top + (bottom - top) * index / 4; context.DrawLine(new Pen(GridBrush, 1), new(x, top), new(x, bottom)); context.DrawLine(new Pen(GridBrush, 1), new(left, y), new(right, y)); }
-        if (_keys.Count == 0) { Draw(context, "Select a band", left, top, Brush.Parse("#8E99AD")); return; }
-        var previewX = X(_previewTime, left, right); context.DrawLine(new Pen(Brush.Parse("#D6A75A"), 1), new(previewX, top), new(previewX, bottom));
+        if (_keys.Count == 0) { Draw(context, "Select a band", left, top, UiTheme.TextMuted); return; }
+        var previewX = X(_previewTime, left, right); context.DrawLine(new Pen(UiTheme.Accent, 1), new(previewX, top), new(previewX, bottom));
         if (_kind == WorldLightingBandKind.Color)
         {
-            DrawChannel(context, key => key.Color.R / 255d, new Pen(Brush.Parse("#F06464"), 2), left, right, top, bottom);
-            DrawChannel(context, key => key.Color.G / 255d, new Pen(Brush.Parse("#61D47A"), 2), left, right, top, bottom);
-            DrawChannel(context, key => key.Color.B / 255d, new Pen(Brush.Parse("#649AF0"), 2), left, right, top, bottom);
+            DrawChannel(context, key => key.Color.R / 255d, new Pen(UiTheme.Danger, 2), left, right, top, bottom);
+            DrawChannel(context, key => key.Color.G / 255d, new Pen(UiTheme.Success, 2), left, right, top, bottom);
+            DrawChannel(context, key => key.Color.B / 255d, new Pen(UiTheme.Info, 2), left, right, top, bottom);
         }
         else
         {
             var values = _keys.Select(key => (double)key.FloatValue).ToArray(); var min = values.Min(); var max = values.Max(); if (Math.Abs(max - min) < 0.000001) { min -= 0.5; max += 0.5; }
-            DrawChannel(context, key => (key.FloatValue - min) / (max - min), new Pen(Brush.Parse("#E0A55B"), 2), left, right, top, bottom); Draw(context, $"{max:0.###}", 2, top, Brush.Parse("#8E99AD")); Draw(context, $"{min:0.###}", 2, bottom - 12, Brush.Parse("#8E99AD"));
+            DrawChannel(context, key => (key.FloatValue - min) / (max - min), new Pen(UiTheme.Accent, 2), left, right, top, bottom); Draw(context, $"{max:0.###}", 2, top, UiTheme.TextMuted); Draw(context, $"{min:0.###}", 2, bottom - 12, UiTheme.TextMuted);
         }
         for (var index = 0; index < _keys.Count; index++)
         {
-            var key = _keys[index]; var normalized = _kind == WorldLightingBandKind.Color ? (key.Color.R + key.Color.G + key.Color.B) / (255d * 3) : NormalizeFloat(index); var point = new Point(X(key.Time, left, right), bottom - normalized * (bottom - top)); var brush = index == _selected ? SelectedBrush : _kind == WorldLightingBandKind.Color ? new SolidColorBrush(Color.FromRgb(key.Color.R, key.Color.G, key.Color.B)) : Brush.Parse("#E0A55B"); context.DrawEllipse(brush, new Pen(Brushes.White, 1), point, index == _selected ? 6 : 4, index == _selected ? 6 : 4);
+            var key = _keys[index]; var normalized = _kind == WorldLightingBandKind.Color ? (key.Color.R + key.Color.G + key.Color.B) / (255d * 3) : NormalizeFloat(index); var point = new Point(X(key.Time, left, right), bottom - normalized * (bottom - top)); var brush = index == _selected ? SelectedBrush : _kind == WorldLightingBandKind.Color ? new SolidColorBrush(Color.FromRgb(key.Color.R, key.Color.G, key.Color.B)) : UiTheme.Accent; context.DrawEllipse(brush, new Pen(Brushes.White, 1), point, index == _selected ? 6 : 4, index == _selected ? 6 : 4);
         }
     }
     protected override void OnPointerPressed(PointerPressedEventArgs e)

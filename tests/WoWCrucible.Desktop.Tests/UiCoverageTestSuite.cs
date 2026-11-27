@@ -95,31 +95,10 @@ internal static class UiCoverageTestSuite
             }
             if (activate) await LoadedFixtures(window, fixture);
             }
-            if (activate)
+            if (activate || _embeddedOnly)
             {
                 window.OpenClassStudio(); Arrange(window);
-                var studio = (ClassStudioView)host.Child!;
-                await studio.Ready.WaitAsync(TimeSpan.FromSeconds(30));
-                var browser = studio.Browser!;
-                await browser.ExecuteScriptAsync("window.coverageServer=" + JsonSerializer.Serialize(fixture) + ";");
-                await browser.ExecuteScriptAsync(File.ReadAllText("tests/WoWCrucible.Desktop.Tests/ui-coverage.js"));
-                for (var wait = 0; wait < 2400; wait++)
-                {
-                    var json = await browser.ExecuteScriptAsync("window.coverageResult || null");
-                    if (json != "null")
-                    {
-                        using var result = JsonDocument.Parse(json);
-                        foreach (var item in result.RootElement.GetProperty("Cases").EnumerateArray())
-                        {
-                            var entry = item.Deserialize<Entry>()!; Entries[entry.Id] = entry;
-                        }
-                        Errors.AddRange(result.RootElement.GetProperty("Errors").EnumerateArray().Select(e => e.GetString()!));
-                        break;
-                    }
-                    if (wait == 2399) throw new TimeoutException("Embedded coverage did not finish.");
-                    await Task.Delay(50);
-                }
-                await studio.FlushAsync();
+                if (host.Child is { } studio && visited.Add(studio)) await Inspect(studio, studio.GetType().Name, window, activate);
             }
             await Task.Delay(300);
         }

@@ -3,42 +3,146 @@
              x:Class="WoWCrucible.Desktop.App"
              RequestedThemeVariant="Dark">
 
+    <!-- One visual style for the whole app. Colours come from UiTheme (Ui.* resources), which follows the
+         dark or light theme; sizes come from the type scale in UiTheme. Views add classes, not colours. -->
     <Application.Styles>
-        <FluentTheme DensityStyle="Compact" />
+        <FluentTheme>
+            <FluentTheme.Palettes>
+                <ColorPaletteResources x:Key="Dark" Accent="#D59A3A" AltHigh="#0D1117" AltLow="#131923" AltMedium="#131923" AltMediumHigh="#1B2230"
+                                       AltMediumLow="#131923" BaseHigh="#E8EBF2" BaseLow="#2B3445" BaseMedium="#A7B1C2" BaseMediumHigh="#C9D0DC"
+                                       BaseMediumLow="#5B6780" ChromeAltLow="#C9D0DC" ChromeBlackHigh="#000000" ChromeBlackLow="#C9D0DC"
+                                       ChromeBlackMedium="#000000" ChromeBlackMediumLow="#000000" ChromeDisabledHigh="#2B3445" ChromeDisabledLow="#808CA1"
+                                       ChromeGray="#808CA1" ChromeHigh="#3E4B63" ChromeLow="#131923" ChromeMedium="#1B2230" ChromeMediumLow="#1B2230"
+                                       ChromeWhite="#FFFFFF" ListLow="#1B2230" ListMedium="#2B3445" RegionColor="#0D1117" />
+                <ColorPaletteResources x:Key="Light" Accent="#A0660C" AltHigh="#FFFFFF" AltLow="#FFFFFF" AltMedium="#FFFFFF" AltMediumHigh="#FFFFFF"
+                                       AltMediumLow="#FFFFFF" BaseHigh="#1A2030" BaseLow="#CDD5E1" BaseMedium="#4A5568" BaseMediumHigh="#2D3646"
+                                       BaseMediumLow="#6B778A" ChromeAltLow="#2D3646" ChromeBlackHigh="#000000" ChromeBlackLow="#CDD5E1"
+                                       ChromeBlackMedium="#2D3646" ChromeBlackMediumLow="#6B778A" ChromeDisabledHigh="#CDD5E1" ChromeDisabledLow="#6B778A"
+                                       ChromeGray="#6B778A" ChromeHigh="#A9B5C7" ChromeLow="#EDF0F5" ChromeMedium="#E6EAF0" ChromeMediumLow="#F3F5F9"
+                                       ChromeWhite="#FFFFFF" ListLow="#EDF0F5" ListMedium="#CDD5E1" RegionColor="#F3F5F9" />
+            </FluentTheme.Palettes>
+        </FluentTheme>
+
         <Style Selector="Window">
-            <Setter Property="Background" Value="#0B0E13" />
-            <Setter Property="Foreground" Value="#E8EBF2" />
+            <Setter Property="Background" Value="{StaticResource Ui.Window}" />
+            <Setter Property="Foreground" Value="{StaticResource Ui.Text}" />
             <Setter Property="FontFamily" Value="avares://Avalonia.Fonts.Inter/Assets#Inter" />
+            <Setter Property="FontSize" Value="14" />
             <Setter Property="Icon" Value="/Assets/Branding/WoWCrucible.ico" />
         </Style>
-        <Style Selector="Button">
-            <Setter Property="Background" Value="#1B2230" />
-            <Setter Property="Foreground" Value="#E8EBF2" />
-            <Setter Property="BorderBrush" Value="#303A4D" />
-            <Setter Property="CornerRadius" Value="5" />
-            <Setter Property="Padding" Value="12,7" />
+
+        <!-- Text roles -->
+        <Style Selector="TextBlock.h1"><Setter Property="FontSize" Value="20" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+        <Style Selector="TextBlock.h2"><Setter Property="FontSize" Value="16" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource Ui.TextMuted}" />
         </Style>
-        <Style Selector="Button:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#263147" />
+        <Style Selector="TextBlock.muted"><Setter Property="Foreground" Value="{StaticResource Ui.TextMuted}" /></Style>
+        <Style Selector="TextBlock.caption"><Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="{StaticResource Ui.TextMuted}" /></Style>
+        <Style Selector="TextBlock.error"><Setter Property="Foreground" Value="{StaticResource Ui.Danger}" /></Style>
+
+        <!-- Buttons -->
+        <Style Selector="Button, ToggleButton, RepeatButton, DropDownButton, SplitButton">
+            <Setter Property="Background" Value="{StaticResource Ui.Raised}" />
+            <Setter Property="Foreground" Value="{StaticResource Ui.Text}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Ui.Border}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource Ui.Hover}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Ui.BorderStrong}" />
+            <Setter Property="Foreground" Value="{StaticResource Ui.Text}" />
+        </Style>
+        <Style Selector="ToggleButton:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource Ui.Selected}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Ui.Accent}" />
+            <Setter Property="Foreground" Value="{StaticResource Ui.Text}" />
         </Style>
         <Style Selector="Button.accent">
-            <Setter Property="Background" Value="#C58A2B" />
-            <Setter Property="Foreground" Value="#0B0E13" />
-            <Setter Property="BorderBrush" Value="#E1AA4E" />
+            <Setter Property="Background" Value="{StaticResource Ui.Accent}" />
+            <Setter Property="Foreground" Value="{StaticResource Ui.AccentText}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Ui.Accent}" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
+        <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource Ui.Warning}" />
+            <Setter Property="Foreground" Value="{StaticResource Ui.AccentText}" />
+        </Style>
+        <Style Selector="Button.subtle, ToggleButton.subtle">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.danger"><Setter Property="Foreground" Value="{StaticResource Ui.Danger}" /></Style>
+
+        <!-- Inputs -->
+        <Style Selector="TextBox, ComboBox, NumericUpDown, AutoCompleteBox">
+            <Setter Property="Background" Value="{StaticResource Ui.Sunken}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Ui.Border}" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="MinHeight" Value="32" />
+        </Style>
         <Style Selector="TextBox">
-            <Setter Property="Background" Value="#111722" />
-            <Setter Property="BorderBrush" Value="#303A4D" />
-            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="Foreground" Value="{StaticResource Ui.Text}" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBox[AcceptsReturn=True]"><Setter Property="VerticalContentAlignment" Value="Top" /></Style>
+        <!-- The in-place cell editor of data tables is exactly one row high. -->
+        <Style Selector="TextBox.cell"><Setter Property="MinHeight" Value="0" /></Style>
+        <!-- One scroll region per page: a multi-line field on a scrolling page grows with its text and the page
+             scrolls, instead of the field scrolling inside the page. -->
+        <Style Selector="ScrollViewer[VerticalScrollBarVisibility=Auto] TextBox[AcceptsReturn=True], ScrollViewer[VerticalScrollBarVisibility=Visible] TextBox[AcceptsReturn=True]">
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+        </Style>
+        <Style Selector="TextBox.code">
+            <Setter Property="FontFamily" Value="Cascadia Mono,Consolas,monospace" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style Selector="TextBlock.code">
+            <Setter Property="FontFamily" Value="Cascadia Mono,Consolas,monospace" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+
+        <!-- Containers -->
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="{StaticResource Ui.Surface}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Ui.Border}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="14" />
+        </Style>
+        <Style Selector="Border.toolbar">
+            <Setter Property="Background" Value="{StaticResource Ui.Surface}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Ui.Border}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="10,6" />
         </Style>
         <Style Selector="TabItem">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="MinHeight" Value="38" />
         </Style>
         <Style Selector="Expander">
-            <Setter Property="Background" Value="#111722" />
-            <Setter Property="BorderBrush" Value="#303A4D" />
+            <Setter Property="Background" Value="{StaticResource Ui.Surface}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Ui.Border}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         </Style>
+        <Style Selector="ListBoxItem"><Setter Property="Padding" Value="10,6" /></Style>
+        <Style Selector="GridSplitter">
+            <Setter Property="Background" Value="{StaticResource Ui.Border}" />
+            <Setter Property="MinWidth" Value="5" />
+            <Setter Property="MinHeight" Value="5" />
+        </Style>
+        <Style Selector="ScrollViewer"><Setter Property="AllowAutoHide" Value="False" /></Style>
+        <!-- Pop-ups live outside the window's scaled content, so they get the scaled font size directly. -->
+        <Style Selector="MenuFlyoutPresenter, ContextMenu, ToolTip, FlyoutPresenter, ComboBoxItem, MenuItem">
+            <Setter Property="FontSize" Value="{DynamicResource Ui.PopupFontSize}" />
+        </Style>
+        <Style Selector="Menu > MenuItem"><Setter Property="FontSize" Value="14" /></Style>
     </Application.Styles>
 </Application>

@@ -53,12 +53,12 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
     private readonly TextBox _password = new() { PasswordChar = '●' };
     private readonly TextBox _database = new();
     private readonly TextBox _summary = new() { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap };
-    private readonly TextBlock _status = new() { Foreground = new SolidColorBrush(Color.Parse("#99A5B8")) };
+    private readonly TextBlock _status = new() { Foreground = UiTheme.TextMuted };
     private readonly TextBox _legacySnapshot = new() { PlaceholderText = "Legacy edited-world snapshot" };
     private readonly TextBox _baselineSnapshot = new() { PlaceholderText = "Optional matching stock-world snapshot" };
     private readonly TextBox _legacyIncludes = new() { AcceptsReturn = true, PlaceholderText = "Optional table globs to include, one per line" };
     private readonly TextBox _legacyExcludes = new() { AcceptsReturn = true, PlaceholderText = "Optional table globs to exclude, one per line" };
-    private readonly TextBlock _legacyStatus = new() { TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#99A5B8")) };
+    private readonly TextBlock _legacyStatus = new() { TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private readonly TextBox _recoveryAudit = new() { PlaceholderText = "Verified baseline-to-edited recovery audit" };
     private readonly TextBox _recoveryTranslation = new() { PlaceholderText = "Optional target-schema bridge profile for old/different core layouts" };
     private readonly TextBox _recoveryPlan = new() { PlaceholderText = "Target-bound synchronization plan" };
@@ -67,7 +67,7 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
     private readonly CheckBox _recoveryAutoRemap = new() { Content = "Remap occupied added IDs" };
     private readonly CheckBox _recoveryDependencyClosure = new() { Content = "Include exact changed-row dependency closure", IsChecked = true };
     private readonly TextBox _recoveryRemapStart = new() { PlaceholderText = "Optional first remapped ID" };
-    private readonly TextBlock _recoveryRemapSummary = new() { TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#D5B56A")), IsVisible = false };
+    private readonly TextBlock _recoveryRemapSummary = new() { TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.Warning, IsVisible = false };
     private readonly ListBox _recoveryOperations = new();
     private readonly ComboBox _bridgeTable = new();
     private readonly ComboBox _bridgeTargetTable = new();
@@ -82,7 +82,7 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
     private readonly CheckBox _bridgeExpansionModified = new() { Content = "Source Modified" };
     private readonly CheckBox _bridgeExpansionRemoved = new() { Content = "Source Removed" };
     private readonly ListBox _bridgeExpansionBindings = new();
-    private readonly TextBlock _bridgeExpansionStatus = new() { TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#99A5B8")) };
+    private readonly TextBlock _bridgeExpansionStatus = new() { TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private readonly ComboBox _bridgeLookup = new();
     private readonly TextBox _bridgeLookupName = new() { PlaceholderText = "Lookup name" };
     private readonly ComboBox _bridgeLookupSource = new();
@@ -90,8 +90,8 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
     private readonly ComboBox _bridgeLookupResultColumn = new();
     private readonly ComboBox _bridgeLookupResultVersion = new();
     private readonly ListBox _bridgeLookupMatches = new();
-    private readonly TextBlock _bridgeLookupStatus = new() { TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#99A5B8")) };
-    private readonly TextBlock _bridgeStatus = new() { Text = "Generate or load a schema bridge to edit it here.", TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#99A5B8")) };
+    private readonly TextBlock _bridgeLookupStatus = new() { TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
+    private readonly TextBlock _bridgeStatus = new() { Text = "Generate or load a schema bridge to edit it here.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private DatabaseSyncTranslationProfile? _loadedBridge;
     private DatabaseCapabilities? _bridgeCapabilities;
     private int _bridgeRuleIndex = -1;
@@ -102,7 +102,7 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
     private List<BridgeLookupMatchChoice> _bridgeLookupRows = [];
     private int _bridgeLookupIndex = -1;
     private bool _bridgeUiChanging;
-    private readonly Border _recoveryConfirmation = new() { IsVisible = false, BorderBrush = new SolidColorBrush(Color.Parse("#6E5426")), BorderThickness = new Thickness(1), Padding = new Thickness(10) };
+    private readonly Border _recoveryConfirmation = new() { IsVisible = false, BorderBrush = UiTheme.AccentSoft, BorderThickness = new Thickness(1), Padding = new Thickness(10) };
     private DatabaseSyncPlan? _loadedRecoveryPlan;
     private readonly TextBox _syncSourceDbc = new() { PlaceholderText = "Edited source DBC" };
     private readonly TextBox _syncSchema = new() { PlaceholderText = "Matching WotLK schema XML" };
@@ -111,12 +111,12 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
     private readonly ListBox _syncAuditRows = new() { Height = 320, IsVisible = false };
     private readonly Button _syncExportMigration = new() { Content = "Export DBC → SQL migration…", IsEnabled = false };
     private DbcSqlAuditResult? _syncAudit;
-    private readonly TextBlock _syncStatus = new() { TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#99A5B8")) };
-    private readonly Border _syncConfirmation = new() { IsVisible = false, BorderBrush = new SolidColorBrush(Color.Parse("#6E5426")), BorderThickness = new Thickness(1), Padding = new Thickness(10) };
+    private readonly TextBlock _syncStatus = new() { TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
+    private readonly Border _syncConfirmation = new() { IsVisible = false, BorderBrush = UiTheme.AccentSoft, BorderThickness = new Thickness(1), Padding = new Thickness(10) };
     private readonly Button _detect = AccentButton("Detect server and connect");
     private readonly Button _test = AccentButton("Test and use connection");
     private readonly ServerLifecycleService _lifecycle;
-    private readonly TextBlock _runtimeStatus = new() { TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#99A5B8")) };
+    private readonly TextBlock _runtimeStatus = new() { TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private readonly List<Button> _lifecycleButtons = [];
     private CancellationTokenSource? _operation;
     private bool _activated;
@@ -127,19 +127,19 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
     {
         _session = session; _lifecycle = session.Lifecycle; _session.Changed += SessionChanged;
         var back = new Button { Content = "← Editor", HorizontalAlignment = HorizontalAlignment.Left }; back.Click += (_, _) => BackRequested?.Invoke(this, EventArgs.Empty);
-        var heading = new Grid { ColumnDefinitions = new("Auto,*"), Margin = new Thickness(12, 8), Children = { back, WithColumn(new TextBlock { Text = "SERVER & SQL", FontSize = 18, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12,0) }, 1) } };
+        var heading = new Grid { ColumnDefinitions = new("Auto,*"), Margin = new Thickness(12, 8), Children = { back, WithColumn(new TextBlock { Text = "SERVER & SQL", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12,0) }, 1) } };
 
         var browse = new Button { Content = "Browse…" }; browse.Click += async (_, _) => await BrowseServerAsync();
         _detect.Click += async (_, _) => await DetectAsync();
         var automatic = new Grid { RowDefinitions = new("Auto,Auto,Auto"), Margin = new Thickness(16), RowSpacing = 10 };
-        automatic.Children.Add(new TextBlock { Text = "Point Crucible at the installed server folder. It reads the live worldserver.conf, including WSL launchers, locates server DBCs, and tests the world database without writing to it.", TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#9AA5B7")) });
+        automatic.Children.Add(new TextBlock { Text = "Point Crucible at the installed server folder. It reads the live worldserver.conf, including WSL launchers, locates server DBCs, and tests the world database without writing to it.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted });
         var serverPath = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 8, Children = { _serverRoot, WithColumn(browse, 1) } }; Grid.SetRow(serverPath, 1); automatic.Children.Add(serverPath);
         Grid.SetRow(_detect, 2); _detect.HorizontalAlignment = HorizontalAlignment.Left; automatic.Children.Add(_detect);
 
         _test.Click += async (_, _) => await TestManualAsync();
         var manualForm = Form(("Host", _host), ("Port", _port), ("User", _user), ("Password", _password), ("World database", _database));
         var manual = new Grid { RowDefinitions = new("Auto,Auto,Auto"), Margin = new Thickness(16), RowSpacing = 10 };
-        manual.Children.Add(new TextBlock { Text = "Manual connection is available for custom layouts. Passwords remain in memory only and are never written to settings or logs.", TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#9AA5B7")) });
+        manual.Children.Add(new TextBlock { Text = "Manual connection is available for custom layouts. Passwords remain in memory only and are never written to settings or logs.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted });
         Grid.SetRow(manualForm, 1); manual.Children.Add(manualForm); Grid.SetRow(_test, 2); _test.HorizontalAlignment = HorizontalAlignment.Left; manual.Children.Add(_test);
 
         var tabs = new TabControl
@@ -156,8 +156,8 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
             }
         };
         var root = new Grid { RowDefinitions = new("Auto,*,Auto") };
-        root.Children.Add(new Border { Classes = { "workspace-toolbar" }, BorderBrush = new SolidColorBrush(Color.Parse("#2B3445")), BorderThickness = new Thickness(0,0,0,1), Child = heading }); Grid.SetRow(tabs, 1); root.Children.Add(tabs);
-        var status = new Border { BorderBrush = new SolidColorBrush(Color.Parse("#2B3445")), BorderThickness = new Thickness(0,1,0,0), Padding = new Thickness(14,7), Child = _status }; Grid.SetRow(status, 2); root.Children.Add(status);
+        root.Children.Add(new Border { Classes = { "workspace-toolbar" }, BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0,0,0,1), Child = heading }); Grid.SetRow(tabs, 1); root.Children.Add(tabs);
+        var status = new Border { BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0,1,0,0), Padding = new Thickness(14,7), Child = _status }; Grid.SetRow(status, 2); root.Children.Add(status);
         Content = root; PopulateFromSession();
     }
 
@@ -169,7 +169,7 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
         _activated = true; _ = DetectAsync();
     }
 
-    private Border SummaryCard() => new() { Padding = new Thickness(12), BorderBrush = new SolidColorBrush(Color.Parse("#293347")), BorderThickness = new Thickness(1), Child = new ScrollViewer { Content = _summary } };
+    private Border SummaryCard() => new() { Padding = new Thickness(12), BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = new ScrollViewer { Content = _summary } };
 
     private Control LifecyclePage()
     {
@@ -205,15 +205,15 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
                 Spacing = 13,
                 Children =
                 {
-                    new TextBlock { Text = "Server lifecycle", FontSize = 22, FontWeight = FontWeight.SemiBold },
+                    new TextBlock { Text = "Server lifecycle", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold },
                     new TextBlock
                     {
                         Text = "SQL, authserver, and worldserver are controlled independently. Worldserver stop and restart always use the core's graceful save/shutdown path. SQL refuses to stop while either server is running, and a local process not launched by this Crucible session is never force-killed.",
                         TextWrapping = TextWrapping.Wrap,
-                        Foreground = new SolidColorBrush(Color.Parse("#9AA5B7"))
+                        Foreground = UiTheme.TextMuted
                     },
                     controls,
-                    new Border { Padding = new Thickness(12), BorderBrush = new SolidColorBrush(Color.Parse("#293347")), BorderThickness = new Thickness(1), Child = _runtimeStatus }
+                    new Border { Padding = new Thickness(12), BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = _runtimeStatus }
                 }
             }
         };
@@ -250,7 +250,7 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
             Children =
             {
                 new TextBlock { Text = $"{operation.Status} · {operation.Kind} · {operation.Identity}", FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap },
-                new TextBlock { Text = $"{operation.Domain} · {operation.Fields.Count:N0} field(s) · {operation.Finding}", Foreground = new SolidColorBrush(Color.Parse("#8995A9")), TextWrapping = TextWrapping.Wrap }
+                new TextBlock { Text = $"{operation.Domain} · {operation.Fields.Count:N0} field(s) · {operation.Finding}", Foreground = UiTheme.TextMuted, TextWrapping = TextWrapping.Wrap }
             }
         });
         var paths = new Grid { ColumnDefinitions = new("*,Auto,Auto"), RowDefinitions = new("Auto,Auto"), ColumnSpacing = 8, RowSpacing = 8 };
@@ -276,20 +276,20 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
                 Spacing = 13,
                 Children =
                 {
-                    new TextBlock { Text = "Recover reusable edits from an older world database", FontSize = 22, FontWeight = FontWeight.SemiBold },
+                    new TextBlock { Text = "Recover reusable edits from an older world database", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold },
                     new TextBlock
                     {
                         Text = "Capture is SELECT-only and excludes accounts, characters, and other runtime state by default. A matching stock baseline lets Crucible identify added and modified content; without one every row is honestly marked as an unattributed candidate.",
                         TextWrapping = TextWrapping.Wrap,
-                        Foreground = new SolidColorBrush(Color.Parse("#9AA5B7"))
+                        Foreground = UiTheme.TextMuted
                     },
                     new WrapPanel { Children = { capture, inspectAudit } },
                     paths,
                     filters,
                     audit,
-                    new Border { Padding = new Thickness(12), BorderBrush = new SolidColorBrush(Color.Parse("#293347")), BorderThickness = new Thickness(1), Child = _legacyStatus },
-                    new TextBlock { Text = "Compare and synchronize with the connected target", FontSize = 18, FontWeight = FontWeight.SemiBold },
-                    new TextBlock { Text = "A plan requires a verified matching-core baseline audit. For a different target layout, generate a schema bridge: unchanged names pass through automatically while table/column renames, omitted source fields, required target defaults, and deliberate one-to-many normalized row outputs stay explicit. The bridge bytes and live target schema are hash-bound; incomplete keys or values block instead of being guessed. Dependency closure follows only exact relationships and keeps every output from an included source row together; occupied IDs remain conflicts unless remapping is enabled.", TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#9AA5B7")) },
+                    new Border { Padding = new Thickness(12), BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = _legacyStatus },
+                    new TextBlock { Text = "Compare and synchronize with the connected target", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold },
+                    new TextBlock { Text = "A plan requires a verified matching-core baseline audit. For a different target layout, generate a schema bridge: unchanged names pass through automatically while table/column renames, omitted source fields, required target defaults, and deliberate one-to-many normalized row outputs stay explicit. The bridge bytes and live target schema are hash-bound; incomplete keys or values block instead of being guessed. Dependency closure follows only exact relationships and keeps every output from an included source row together; occupied IDs remain conflicts unless remapping is enabled.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted },
                     auditPath,
                     bridgePath,
                     new WrapPanel { Children = { _recoveryRemovals, _recoveryDependencyClosure, _recoveryAutoRemap, _recoveryRemapStart, buildPlan } },
@@ -303,7 +303,7 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
             }
         };
         var reviewTabs = new TabControl { ItemsSource = new[] { new TabItem { Header = "Target plan rows", Content = _recoveryOperations }, new TabItem { Header = "Schema bridge editor", Content = BuildSchemaBridgeEditor() } } };
-        return new ResponsiveSplitGrid(configuration, new Border { BorderBrush = new SolidColorBrush(Color.Parse("#293347")), BorderThickness = new Thickness(1), Child = reviewTabs }, 3, 2, 1.7);
+        return new ResponsiveSplitGrid(configuration, new Border { BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = reviewTabs }, 3, 2, 1.7);
     }
 
     private Control DbcSqlDeploymentPage()
@@ -321,7 +321,7 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
         _syncAuditRows.ItemTemplate = new FuncDataTemplate<DbcSqlAuditRow>((row, _) => row is null ? new TextBlock() : new TextBlock
         {
             Text = FormatAuditRow(row), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4, 2),
-            Foreground = new SolidColorBrush(Color.Parse(row.Status is DbcSqlRowStatus.SqlOverridesDbc or DbcSqlRowStatus.MissingDbcRow ? "#E15A64" : "#C8D0DC"))
+            Foreground = UiTheme.Pick((row.Status is DbcSqlRowStatus.SqlOverridesDbc or DbcSqlRowStatus.MissingDbcRow ? "#E15A64" : "#C8D0DC"))
         });
         var apply = AccentButton("Review synchronized apply"); apply.Click += (_, _) => ReviewSyncApply();
         var rollback = new Button { Content = "Review exact rollback" }; rollback.Click += (_, _) => ReviewSyncRollback();
@@ -333,17 +333,17 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
                 Margin = new Thickness(16), Spacing = 12,
                 Children =
                 {
-                    new TextBlock { Text = "Diagnose and deploy one effective DBC change", FontSize = 22, FontWeight = FontWeight.SemiBold },
+                    new TextBlock { Text = "Diagnose and deploy one effective DBC change", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold },
                     new TextBlock
                     {
                         Text = "Crucible resolves how the detected core consumes this table, compares the edited DBC with the live SQL overlay, freezes the exact SQL and server-file pre-image, stages a one-file client patch manifest, and writes audit/migrate/rollback artifacts. Apply refuses any DBC or SQL row that changed after review.",
-                        TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#9AA5B7"))
+                        TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted
                     },
                     fields,
                     new WrapPanel { Children = { plan, apply, rollback, module, auditRows, _syncExportMigration } },
                     _syncConfirmation,
                     _syncAuditRows,
-                    new Border { Padding = new Thickness(12), BorderBrush = new SolidColorBrush(Color.Parse("#293347")), BorderThickness = new Thickness(1), Child = _syncStatus }
+                    new Border { Padding = new Thickness(12), BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = _syncStatus }
                 }
             }
         };
@@ -765,8 +765,8 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
         {
             Margin = new Thickness(10), Spacing = 8, Children =
             {
-                new TextBlock { Text = "Exact cross-core schema bridge", FontSize = 18, FontWeight = FontWeight.SemiBold },
-                new TextBlock { Text = "Select a source table and target table. Every observed source column then maps by name, maps to a selected target column, or is explicitly dropped. Primary keys cannot be dropped. Required INSERT defaults stay Unknown until reviewed; unresolved values block the plan.", TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#99A5B8")) },
+                new TextBlock { Text = "Exact cross-core schema bridge", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold },
+                new TextBlock { Text = "Select a source table and target table. Every observed source column then maps by name, maps to a selected target column, or is explicitly dropped. Primary keys cannot be dropped. Required INSERT defaults stay Unknown until reviewed; unresolved values block the plan.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted },
                 new WrapPanel { Children = { load, save } }, _bridgeStatus,
                 new Grid { ColumnDefinitions = new("*,*"), ColumnSpacing = 8, Children = { _bridgeTable, WithColumn(_bridgeTargetTable, 1) } }
             }
@@ -850,8 +850,8 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
             {
                 new StackPanel { Spacing = 7, Children =
                 {
-                    new TextBlock { Text = "Reviewed one-to-many row conversion", FontSize = 18, FontWeight = FontWeight.SemiBold },
-                    new TextBlock { Text = "A structural output converts one audited source row into an additional normalized target row. Select exactly which source change kinds produce it, its target operation kind, the complete target primary key, and every required before/after value. Each value comes from an audited source column or a typed constant; Crucible never infers joins or values.", TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#99A5B8")) },
+                    new TextBlock { Text = "Reviewed one-to-many row conversion", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold },
+                    new TextBlock { Text = "A structural output converts one audited source row into an additional normalized target row. Select exactly which source change kinds produce it, its target operation kind, the complete target primary key, and every required before/after value. Each value comes from an audited source column or a typed constant; Crucible never infers joins or values.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted },
                     _bridgeSuppressPrimary,
                     new WrapPanel { Children = { add, remove } },
                     _bridgeExpansionStatus
@@ -884,7 +884,7 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
         include.IsCheckedChanged += (_, _) => { row.Included = include.IsChecked == true; values.IsVisible = row.Included; RefreshBridgeExpansionStatus(); };
         return new Border
         {
-            Margin = new Thickness(4), Padding = new Thickness(8), BorderBrush = new SolidColorBrush(Color.Parse("#293347")), BorderThickness = new Thickness(1),
+            Margin = new Thickness(4), Padding = new Thickness(8), BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1),
             Child = new StackPanel { Spacing = 6, Children = { include, values } }
         };
     }
@@ -922,7 +922,7 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
             var editor = BuildBridgeExpansionValueEditor("Exact match input", row.Input, value => { row.Input = value; RefreshBridgeLookupStatus(); }, allowLookup: false);
             editor.IsVisible = row.Included;
             include.IsCheckedChanged += (_, _) => { row.Included = include.IsChecked == true; editor.IsVisible = row.Included; RefreshBridgeLookupStatus(); };
-            return new Border { Margin = new Thickness(4), Padding = new Thickness(8), BorderBrush = new SolidColorBrush(Color.Parse("#293347")), BorderThickness = new Thickness(1), Child = new StackPanel { Spacing = 5, Children = { include, editor } } };
+            return new Border { Margin = new Thickness(4), Padding = new Thickness(8), BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = new StackPanel { Spacing = 5, Children = { include, editor } } };
         });
         return new Grid
         {
@@ -931,8 +931,8 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
             {
                 new StackPanel { Spacing = 7, Children =
                 {
-                    new TextBlock { Text = "Exact named row lookups", FontSize = 18, FontWeight = FontWeight.SemiBold },
-                    new TextBlock { Text = "A lookup may resolve one value from another audited changed row or from the bound live target database. Every match is typed and exact. Zero matches, multiple matches, missing columns, or a changed live result block the plan/apply; arbitrary SQL and recursive lookups are never accepted.", TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#99A5B8")) },
+                    new TextBlock { Text = "Exact named row lookups", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold },
+                    new TextBlock { Text = "A lookup may resolve one value from another audited changed row or from the bound live target database. Every match is typed and exact. Zero matches, multiple matches, missing columns, or a changed live result block the plan/apply; arbitrary SQL and recursive lookups are never accepted.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted },
                     new WrapPanel { Children = { add, remove } }, _bridgeLookupStatus
                 } },
                 WithRow(new Grid { ColumnDefinitions = new("*,*"), ColumnSpacing = 8, Children = { _bridgeLookup, WithColumn(_bridgeLookupName, 1) } }, 1),
@@ -1083,7 +1083,7 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
         {
             Spacing = 4, Children =
             {
-                new TextBlock { Text = label, Foreground = new SolidColorBrush(Color.Parse("#99A5B8")) }, picker,
+                new TextBlock { Text = label, Foreground = UiTheme.TextMuted }, picker,
                 new WrapPanel { Children = { state, value } },
                 new Grid { ColumnDefinitions = new("Auto,*"), ColumnSpacing = 5, Children = { transformKind, WithColumn(transformValue, 1) } }
             }

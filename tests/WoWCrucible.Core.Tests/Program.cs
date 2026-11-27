@@ -16,6 +16,7 @@ if (args.Length is 1 or 2 && args[0] == "--tooltip-audit")
 if (args.Length is 1 or 3 or 5 && args[0] == "--class-studio")
 {
     await ClassStudioTestSuite.RunAsync(args.Length >= 3 ? args[1] : null, args.Length >= 3 ? args[2] : null, args.Length == 5 ? args[3] : null, args.Length == 5 ? args[4] : null);
+    ClassDesignTestSuite.Run();
     return;
 }
 
@@ -2900,16 +2901,16 @@ if (Directory.Exists(desktopSourceRoot))
         !mainWindowMarkup.Contains("x:Name=\"DetailsPaneToggle\"", StringComparison.Ordinal) ||
         !mainWindowMarkup.Contains("x:Name=\"RowEditor\"", StringComparison.Ordinal) ||
         !mainWindowMarkup.Contains("x:Name=\"RuntimeStrip\"", StringComparison.Ordinal) ||
-        !mainWindowMarkup.Contains("Text=\"Open a DBC / DB2 to inspect or edit its records.\"", StringComparison.Ordinal) ||
+        !mainWindowMarkup.Contains("Text=\"Open a DBC or DB2 file to view or edit its records.\"", StringComparison.Ordinal) ||
         !workspaceNavigatorSource.Contains("foreach (var group in WorkspaceNavigation.Groups)", StringComparison.Ordinal) ||
         !workspaceNavigatorSource.Contains("new(\"Game content\", [", StringComparison.Ordinal) ||
-        !workspaceNavigatorSource.Contains("new(\"Data & packaging\", [", StringComparison.Ordinal) ||
-        !workspaceNavigatorSource.Contains("new(\"Workspace & delivery\", [", StringComparison.Ordinal) ||
-        !workspaceNavigatorSource.Contains("new(\"World & artwork\", [", StringComparison.Ordinal) ||
+        !workspaceNavigatorSource.Contains("new(\"Data & files\", [", StringComparison.Ordinal) ||
+        !workspaceNavigatorSource.Contains("new(\"Setup & delivery\", [", StringComparison.Ordinal) ||
+        !workspaceNavigatorSource.Contains("new(\"World & art\", [", StringComparison.Ordinal) ||
         !mainWindowMarkup.Contains("x:Name=\"DbcDocumentToolbar\" IsVisible=\"False\"", StringComparison.Ordinal) ||
         !mainWindowSource.Contains("private void ShowHome()", StringComparison.Ordinal) ||
         !mainWindowSource.Contains("RefreshShellContext", StringComparison.Ordinal) ||
-        !mainWindowMarkup.Contains("x:Name=\"FeatureWorkspaceHost\" Grid.Row=\"3\" Grid.RowSpan=\"2\" Grid.Column=\"2\" Grid.ColumnSpan=\"3\"", StringComparison.Ordinal) ||
+        !mainWindowMarkup.Contains("x:Name=\"FeatureWorkspaceHost\" Grid.Row=\"3\" Grid.Column=\"2\" Grid.ColumnSpan=\"3\"", StringComparison.Ordinal) ||
         !workspaceSetupSource.Contains("CrucibleWorkspaceLayoutService.Discover", StringComparison.Ordinal) ||
         !workspaceSetupSource.Contains("ConfigureWorkspaceAsync", StringComparison.Ordinal) ||
         !workspaceSetupSource.Contains("Use this workspace", StringComparison.Ordinal) ||

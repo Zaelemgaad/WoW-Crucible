@@ -18,7 +18,7 @@ internal sealed class ReferencePickerView : UserControl, IDisposable
     private readonly ReferencePickerRequest _request;
     private readonly TextBox _search = new() { PlaceholderText = "Search by exact ID or name…", HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly ListBox _results = new();
-    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#98A5B8") };
+    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private CancellationTokenSource? _operation;
 
     public event EventHandler? BackRequested;
@@ -34,8 +34,8 @@ internal sealed class ReferencePickerView : UserControl, IDisposable
             {
                 new TextBlock { Text = entry.Id.ToString("N0"), FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center },
                 WithColumn(new TextBlock { Text = string.IsNullOrWhiteSpace(entry.Name) ? "(unnamed)" : entry.Name, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center }, 1),
-                WithColumn(new TextBlock { Text = entry.Details, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8491A5"), VerticalAlignment = VerticalAlignment.Center }, 2),
-                WithColumn(new TextBlock { Text = entry.Source, Foreground = Brush.Parse("#C58A2B"), VerticalAlignment = VerticalAlignment.Center }, 3)
+                WithColumn(new TextBlock { Text = entry.Details, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, VerticalAlignment = VerticalAlignment.Center }, 2),
+                WithColumn(new TextBlock { Text = entry.Source, Foreground = UiTheme.Accent, VerticalAlignment = VerticalAlignment.Center }, 3)
             }
         });
         _results.DoubleTapped += (_, _) => ApplySelected();
@@ -51,7 +51,7 @@ internal sealed class ReferencePickerView : UserControl, IDisposable
             Children =
             {
                 back,
-                WithColumn(new StackPanel { Spacing = 2, Children = { new TextBlock { Text = $"SELECT {DomainName(request.Domain).ToUpperInvariant()} REFERENCE", FontSize = 19, FontWeight = FontWeight.SemiBold }, new TextBlock { Text = $"Field: {request.FieldLabel} · current ID {(request.CurrentId == 0 ? "none" : request.CurrentId.ToString("N0"))}. Results merge available client DBC and live SQL names without changing either source.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8995A8") } } }, 1)
+                WithColumn(new StackPanel { Spacing = 2, Children = { new TextBlock { Text = $"SELECT {DomainName(request.Domain).ToUpperInvariant()} REFERENCE", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold }, new TextBlock { Text = $"Field: {request.FieldLabel} · current ID {(request.CurrentId == 0 ? "none" : request.CurrentId.ToString("N0"))}. Results merge available client DBC and live SQL names without changing either source.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted } } }, 1)
             }
         };
         var searchBar = new Grid { ColumnDefinitions = new("*,Auto,Auto"), ColumnSpacing = 8, Margin = new Thickness(14, 8), Children = { _search, WithColumn(find, 1), WithColumn(clear, 2) } };
@@ -59,7 +59,7 @@ internal sealed class ReferencePickerView : UserControl, IDisposable
         Content = new Grid
         {
             RowDefinitions = new("Auto,Auto,*,Auto"),
-            Children = { header, WithRow(searchBar, 1), WithRow(new Border { Margin = new Thickness(14, 0), BorderBrush = Brush.Parse("#2B3548"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Child = _results }, 2), WithRow(footer, 3) }
+            Children = { header, WithRow(searchBar, 1), WithRow(new Border { Margin = new Thickness(14, 0), BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Child = _results }, 2), WithRow(footer, 3) }
         };
         _search.Text = request.CurrentId == 0 ? string.Empty : request.CurrentId.ToString();
         Dispatcher.UIThread.Post(() => _search.Focus(), DispatcherPriority.Input);

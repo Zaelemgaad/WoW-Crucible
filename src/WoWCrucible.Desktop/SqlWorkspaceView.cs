@@ -45,8 +45,8 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
     private readonly ComboBox _rowDisplay = new() { ItemsSource = new[] { "Readable row cards", "Compact identities" }, SelectedIndex = 0 };
     private readonly ListBox _rows = new();
     private readonly StackPanel _rowEditor = new() { Spacing = 6 };
-    private readonly Border _rowListPane = new() { BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1) };
-    private readonly Border _rowEditPane = new() { BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1), IsVisible = false };
+    private readonly Border _rowListPane = new() { BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1) };
+    private readonly Border _rowEditPane = new() { BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), IsVisible = false };
     private readonly StackPanel _relationshipResults = new() { Spacing = 5 };
     private readonly SqlDependencyGraphView _dependencyGraph = new();
     private readonly StackPanel _dependencyList = new() { Spacing = 5 };
@@ -133,7 +133,7 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
     private readonly TextBlock _pageStatus = Status("Connect Server & SQL to browse the live database.");
     private readonly TextBlock _status = Status("SQL Studio is idle.");
     private readonly TextBlock _connectionStatus = Status("Not connected");
-    private readonly Border _confirmation = new() { IsVisible = false, BorderBrush = Brush.Parse("#6E5426"), BorderThickness = new Thickness(1), Padding = new Thickness(10) };
+    private readonly Border _confirmation = new() { IsVisible = false, BorderBrush = UiTheme.AccentSoft, BorderThickness = new Thickness(1), Padding = new Thickness(10) };
     private readonly TextBox _query = new() { AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, FontFamily = new FontFamily("Cascadia Mono,Consolas"), Text = "SELECT * FROM item_template WHERE entry IN (17, 17802);" };
     private readonly ListBox _queryResults = new();
     private readonly ComboBox _queryResultSets = new() { PlaceholderText = "Result set" };
@@ -189,10 +189,10 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
         var connection = new Button { Content = "Connect / change server SQL" }; connection.Click += (_, _) => ConnectionRequested?.Invoke(this, EventArgs.Empty);
         var refreshSchemas = new Button { Content = "↻ Schemas" }; refreshSchemas.Click += async (_, _) => await LoadSchemasAsync();
         var fieldHelp = new Button { Content = "? Table / field help" }; fieldHelp.Click += (_, _) => KnowledgeRequested?.Invoke(this, KnowledgeContext());
-        var heading = new Grid { ColumnDefinitions = new("Auto,*"), RowDefinitions = new("Auto,Auto"), ColumnSpacing = 8, RowSpacing = 6, Margin = new Thickness(12, 8), Children = { back, WithColumn(new TextBlock { Text = "SQL STUDIO", FontSize = 18, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0) }, 1), WithRow(new WrapPanel { Children = { _connectionStatus, connection, _schemas, refreshSchemas, fieldHelp } }, 1) } };
+        var heading = new Grid { ColumnDefinitions = new("Auto,*"), RowDefinitions = new("Auto,Auto"), ColumnSpacing = 8, RowSpacing = 6, Margin = new Thickness(12, 8), Children = { back, WithColumn(new TextBlock { Text = "SQL STUDIO", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0) }, 1), WithRow(new WrapPanel { Children = { _connectionStatus, connection, _schemas, refreshSchemas, fieldHelp } }, 1) } };
         Grid.SetColumnSpan(heading.Children[^1], 2);
         _tabs = new TabControl { Margin = new Thickness(10), Items = { new TabItem { Header = "Tables & rows", Content = BrowsePage() }, new TabItem { Header = "SQL query", Content = QueryPage() }, new TabItem { Header = "Favorites", Content = FavoritesPage() }, new TabItem { Header = "Dependency graph", Content = DependencyPage() }, new TabItem { Header = "Schema & server", Content = AdministrationPage() } } };
-        Content = new Grid { RowDefinitions = new("Auto,*,Auto,Auto"), Children = { new Border { Classes = { "workspace-toolbar" }, BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 0, 0, 1), Child = heading }, WithRow(_tabs, 1), WithRow(_confirmation, 2), WithRow(new Border { BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(12, 6), Child = _status }, 3) } };
+        Content = new Grid { RowDefinitions = new("Auto,*,Auto,Auto"), Children = { new Border { Classes = { "workspace-toolbar" }, BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 0, 0, 1), Child = heading }, WithRow(_tabs, 1), WithRow(_confirmation, 2), WithRow(new Border { BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(12, 6), Child = _status }, 3) } };
         _tableFilter.TextChanged += (_, _) => PopulateTables(); _tableSort.SelectionChanged += (_, _) => PopulateTables(); _tables.SelectionChanged += async (_, _) => await SelectTableAsync();
         _schemas.SelectionChanged += async (_, _) => { if (!_suppressSchemaSelection && _schemas.SelectedItem is string database) await SwitchSchemaAsync(database); };
         _rows.SelectionChanged += (_, _) => SelectRow();
@@ -289,7 +289,7 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
             Spacing = 5,
             Children =
             {
-                new TextBlock { Text = "LIVE SQL TABLES · exact row totals", FontSize = 10, FontWeight = FontWeight.Bold, Foreground = Brush.Parse("#C58A2B") },
+                new TextBlock { Text = "LIVE SQL TABLES · exact row totals", FontSize = UiTheme.FontCaption, FontWeight = FontWeight.Bold, Foreground = UiTheme.Accent },
                 _tableFilter,
                 new WrapPanel { Children = { _tableSort, recount } },
                 _tableCountStatus
@@ -307,11 +307,11 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
         var exportCsv = new Button { Content = "Export result CSV" }; exportCsv.Click += async (_, _) => await ExportQueryResultAsync(SqlExportFormat.Csv);
         var exportJson = new Button { Content = "Export result JSONL" }; exportJson.Click += async (_, _) => await ExportQueryResultAsync(SqlExportFormat.JsonLines);
         var copy = new Button { Content = "Copy selected row" }; copy.Click += async (_, _) => await CopySelectedQueryRowAsync();
-        var controls = new WrapPanel { Children = { run, prepare, bookmark, _queryResultSets, _queryDisplay, copy, exportCsv, exportJson, _querySummary, new TextBlock { Text = "Up to 32 semicolon-separated read statements run sequentially. Every statement is validated independently; writes still require inline confirmation.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7"), VerticalAlignment = VerticalAlignment.Center } } };
-        var results = new Border { BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1), Child = _queryResults };
+        var controls = new WrapPanel { Children = { run, prepare, bookmark, _queryResultSets, _queryDisplay, copy, exportCsv, exportJson, _querySummary, new TextBlock { Text = "Up to 32 semicolon-separated read statements run sequentially. Every statement is validated independently; writes still require inline confirmation.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, VerticalAlignment = VerticalAlignment.Center } } };
+        var results = new Border { BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = _queryResults };
         ApplyQueryResultTemplate();
         var lower = new TabControl { Items = { new TabItem { Header = "Current results", Content = results }, new TabItem { Header = "History & bookmarks", Content = QueryHistoryPage() } } };
-        return new Grid { RowDefinitions = new("2*,Auto,Auto,3*"), Children = { _query, WithRow(controls, 1), WithRow(new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = Brush.Parse("#2B3445") }, 2), WithRow(lower, 3) } };
+        return new Grid { RowDefinitions = new("2*,Auto,Auto,3*"), Children = { _query, WithRow(controls, 1), WithRow(new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = UiTheme.Border }, 2), WithRow(lower, 3) } };
     }
 
     private Control QueryHistoryPage()
@@ -322,13 +322,13 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
             Children =
             {
                 new TextBlock { Text = entry.Display, FontWeight = entry.Bookmarked ? FontWeight.SemiBold : FontWeight.Normal, TextWrapping = TextWrapping.Wrap },
-                new TextBlock { Text = $"{entry.ResultSets:N0} result set(s) · {entry.Rows:N0} row(s) · {entry.DurationMs:N0} ms\n{entry.Sql}", TextWrapping = TextWrapping.Wrap, FontFamily = new FontFamily("Cascadia Mono,Consolas"), FontSize = 10, Foreground = Brush.Parse("#8995A9") }
+                new TextBlock { Text = $"{entry.ResultSets:N0} result set(s) · {entry.Rows:N0} row(s) · {entry.DurationMs:N0} ms\n{entry.Sql}", TextWrapping = TextWrapping.Wrap, FontFamily = new FontFamily("Cascadia Mono,Consolas"), FontSize = UiTheme.FontCaption, Foreground = UiTheme.TextMuted }
             }
         });
         var load = AccentButton("Load selected into editor"); load.Click += async (_, _) => await LoadQueryHistoryAsync();
         var remove = new Button { Content = "Remove selected" }; remove.Click += (_, _) => { if (_queryHistory.SelectedItem is SqlQueryHistoryEntry entry) { _queryHistoryStore.Remove(entry.Id); RefreshQueryHistory(); } };
         var clear = new Button { Content = "Clear non-bookmarked history" }; clear.Click += (_, _) => { _queryHistoryStore.ClearUnbookmarked(); RefreshQueryHistory(); };
-        return new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 6, Children = { new WrapPanel { Children = { _queryBookmarkLabel, load, remove, clear, new TextBlock { Text = $"Stored locally at {CruciblePaths.SqlQueryHistoryFile}", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8995A9"), VerticalAlignment = VerticalAlignment.Center } } }, WithRow(_queryHistory, 1) } };
+        return new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 6, Children = { new WrapPanel { Children = { _queryBookmarkLabel, load, remove, clear, new TextBlock { Text = $"Stored locally at {CruciblePaths.SqlQueryHistoryFile}", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, VerticalAlignment = VerticalAlignment.Center } } }, WithRow(_queryHistory, 1) } };
     }
 
     private Control FavoritesPage()
@@ -338,9 +338,9 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
             Margin = new Thickness(5, 4), Spacing = 2,
             Children =
             {
-                new WrapPanel { Children = { new TextBlock { Text = item.Verification.Display, FontSize = 10, FontWeight = FontWeight.Bold, Foreground = FavoriteStateBrush(item.Verification.State), Margin = new Thickness(0, 0, 8, 0) }, new TextBlock { Text = $"{item.Favorite.Label}  ·  {item.Favorite.Database}.{item.Favorite.Table}", FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap } } },
-                new TextBlock { Text = $"{string.Join(", ", item.Favorite.Key.Select(pair => $"{pair.Key}={pair.Value}"))}{(string.IsNullOrWhiteSpace(item.Favorite.Notes) ? string.Empty : $"  ·  {item.Favorite.Notes}")}", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") },
-                new TextBlock { Text = item.Verification.Detail, TextWrapping = TextWrapping.Wrap, FontSize = 10, Foreground = Brush.Parse("#7F8BA0") }
+                new WrapPanel { Children = { new TextBlock { Text = item.Verification.Display, FontSize = UiTheme.FontCaption, FontWeight = FontWeight.Bold, Foreground = FavoriteStateBrush(item.Verification.State), Margin = new Thickness(0, 0, 8, 0) }, new TextBlock { Text = $"{item.Favorite.Label}  ·  {item.Favorite.Database}.{item.Favorite.Table}", FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap } } },
+                new TextBlock { Text = $"{string.Join(", ", item.Favorite.Key.Select(pair => $"{pair.Key}={pair.Value}"))}{(string.IsNullOrWhiteSpace(item.Favorite.Notes) ? string.Empty : $"  ·  {item.Favorite.Notes}")}", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted },
+                new TextBlock { Text = item.Verification.Detail, TextWrapping = TextWrapping.Wrap, FontSize = UiTheme.FontCaption, Foreground = UiTheme.TextFaint }
             }
         });
         var open = AccentButton("Open selected favorite"); open.Click += async (_, _) => await OpenFavoriteAsync();
@@ -368,7 +368,7 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
         var export = new Button { Content = "Capture complete dependency snapshot…" }; export.Click += async (_, _) => await ExportDependencySnapshotAsync(export);
         var controls = new Grid { ColumnDefinitions = new("Auto,Auto,*,*"), ColumnSpacing = 8, Children = { analyze, WithColumn(export, 1), WithColumn(new TextBlock { Text = "Per-edge capture limit", VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right }, 2), WithColumn(_dependencyLimit, 3) } };
         var details = new ScrollViewer { Content = _dependencyList };
-        return new Grid { RowDefinitions = new("Auto,2*,Auto,*,Auto"), RowSpacing = 7, Children = { controls, WithRow(new Border { BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1), Child = _dependencyGraph }, 1), WithRow(new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = Brush.Parse("#2B3445") }, 2), WithRow(details, 3), WithRow(_dependencyStatus, 4) } };
+        return new Grid { RowDefinitions = new("Auto,2*,Auto,*,Auto"), RowSpacing = 7, Children = { controls, WithRow(new Border { BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = _dependencyGraph }, 1), WithRow(new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = UiTheme.Border }, 2), WithRow(details, 3), WithRow(_dependencyStatus, 4) } };
     }
 
     private Control AdministrationPage()
@@ -376,7 +376,7 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
         _indexes.ItemTemplate = new FuncDataTemplate<SqlIndexInfo>((index, _) => new TextBlock { Text = index?.Display ?? string.Empty, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4) });
         _processes.ItemTemplate = new FuncDataTemplate<SqlProcessInfo>((process, _) => new TextBlock { Text = process?.Display ?? string.Empty, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4) });
         _databaseUsers.ItemTemplate = new FuncDataTemplate<SqlUserAccountInfo>((account, _) => new TextBlock { Text = account?.Display ?? string.Empty, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4) });
-        _databaseObjects.ItemTemplate = new FuncDataTemplate<SqlDatabaseObjectInfo>((item, _) => item is null ? new TextBlock() : new StackPanel { Margin = new Thickness(4, 3), Children = { new TextBlock { Text = item.Display, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap }, new TextBlock { Text = $"Definer {item.Definer}{(item.Modified is null ? string.Empty : $" · modified {item.Modified:yyyy-MM-dd HH:mm:ss}")}", Foreground = Brush.Parse("#8995A9"), TextWrapping = TextWrapping.Wrap } } });
+        _databaseObjects.ItemTemplate = new FuncDataTemplate<SqlDatabaseObjectInfo>((item, _) => item is null ? new TextBlock() : new StackPanel { Margin = new Thickness(4, 3), Children = { new TextBlock { Text = item.Display, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap }, new TextBlock { Text = $"Definer {item.Definer}{(item.Modified is null ? string.Empty : $" · modified {item.Modified:yyyy-MM-dd HH:mm:ss}")}", Foreground = UiTheme.TextMuted, TextWrapping = TextWrapping.Wrap } } });
         _structureColumns.ItemTemplate = new FuncDataTemplate<SqlTableColumnDefinition>((column, _) => new TextBlock { Text = column?.Display ?? string.Empty, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4) });
         var pages = new TabControl { Items = { new TabItem { Header = "Table DDL & indexes", Content = TableAdministrationPage() }, new TabItem { Header = "Columns & table changes", Content = TableDesignerPage() }, new TabItem { Header = "Foreign keys & checks", Content = ConstraintDesignerPage() }, new TabItem { Header = "Database objects", Content = DatabaseObjectsPage() }, new TabItem { Header = "Processes", Content = ProcessAdministrationPage() }, new TabItem { Header = "Database users", Content = UserAdministrationPage() }, new TabItem { Header = "Visual joins", Content = JoinDesignerPage() } } };
         return new Grid { RowDefinitions = new("*,Auto"), RowSpacing = 7, Children = { pages, WithRow(_administrationStatus, 1) } };
@@ -387,7 +387,7 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
         var refresh = AccentButton("Load selected table definition & indexes"); refresh.Click += async (_, _) => await LoadTableAdministrationAsync(refresh);
         var create = new Button { Content = "Review CREATE INDEX" }; create.Click += (_, _) => PrepareCreateIndex();
         var drop = new Button { Content = "Review DROP selected index" }; drop.Click += (_, _) => PrepareDropIndex();
-        var controls = new WrapPanel { Children = { refresh, new StackPanel { Children = { new TextBlock { Text = "Index name", Foreground = Brush.Parse("#9AA5B7") }, _indexName } }, new StackPanel { Children = { new TextBlock { Text = "Columns, in index order", Foreground = Brush.Parse("#9AA5B7") }, _indexColumns } }, new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Children = { _indexUnique } }, create, drop } };
+        var controls = new WrapPanel { Children = { refresh, new StackPanel { Children = { new TextBlock { Text = "Index name", Foreground = UiTheme.TextMuted }, _indexName } }, new StackPanel { Children = { new TextBlock { Text = "Columns, in index order", Foreground = UiTheme.TextMuted }, _indexColumns } }, new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Children = { _indexUnique } }, create, drop } };
         var ddl = new Grid { RowDefinitions = new("Auto,*"), Children = { new TextBlock { Text = "Exact SHOW CREATE TABLE", FontWeight = FontWeight.SemiBold }, WithRow(_tableDdl, 1) } };
         var indexes = new Grid { RowDefinitions = new("Auto,*"), Children = { new TextBlock { Text = "Live indexes", FontWeight = FontWeight.SemiBold }, WithRow(_indexes, 1) } };
         return new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 7, Children = { controls, WithRow(new ResponsiveSplitGrid(ddl, indexes, 2, 1), 1) } };
@@ -404,14 +404,14 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
         var cloneTable = new Button { Content = "Review CLONE structure" }; cloneTable.Click += (_, _) => PrepareTableDesign(SqlTableDesignOperation.CloneStructure);
         var renameTable = new Button { Content = "Review RENAME table" }; renameTable.Click += (_, _) => PrepareTableDesign(SqlTableDesignOperation.RenameTable);
         var top = new WrapPanel { Children = { load, fresh, add, modify, rename, drop } };
-        var placement = new Grid { ColumnDefinitions = new("*,*"), ColumnSpacing = 7, Children = { new StackPanel { Children = { new TextBlock { Text = "Column placement", Foreground = Brush.Parse("#9AA5B7") }, _structurePlacement } }, WithColumn(new StackPanel { Children = { new TextBlock { Text = "After which column", Foreground = Brush.Parse("#9AA5B7") }, _structureAfter } }, 1) } };
+        var placement = new Grid { ColumnDefinitions = new("*,*"), ColumnSpacing = 7, Children = { new StackPanel { Children = { new TextBlock { Text = "Column placement", Foreground = UiTheme.TextMuted }, _structurePlacement } }, WithColumn(new StackPanel { Children = { new TextBlock { Text = "After which column", Foreground = UiTheme.TextMuted }, _structureAfter } }, 1) } };
         var editor = new StackPanel { Spacing = 7, Children =
         {
             new TextBlock { Text = "Exact column editor", FontWeight = FontWeight.SemiBold },
             _structureColumnName,
             _structureDefinition,
             placement,
-            new TextBlock { Text = "The definition is the complete clause after the quoted column name. Crucible preserves server-normalized definitions when loading a column and blocks statement injection, but MySQL decides whether existing values can be converted.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8995A9") },
+            new TextBlock { Text = "The definition is the complete clause after the quoted column name. Crucible preserves server-normalized definitions when loading a column and blocks statement injection, but MySQL decides whether existing values can be converted.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted },
             new StackPanel { Spacing = 5, Children = { new TextBlock { Text = "Table-level changes", FontWeight = FontWeight.SemiBold }, _structureTableName, new WrapPanel { Children = { cloneTable, renameTable } } } }
         } };
         var body = new ResponsiveSplitGrid(_structureColumns, new ScrollViewer { Content = editor }, 1, 2);
@@ -445,10 +445,10 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
                 _constraintColumns,
                 _constraintReferenceTable,
                 _constraintReferenceColumns,
-                new StackPanel { Spacing = 4, Children = { new TextBlock { Text = "ON DELETE", Foreground = Brush.Parse("#9AA5B7") }, _constraintDeleteRule } },
-                new StackPanel { Spacing = 4, Children = { new TextBlock { Text = "ON UPDATE", Foreground = Brush.Parse("#9AA5B7") }, _constraintUpdateRule } },
+                new StackPanel { Spacing = 4, Children = { new TextBlock { Text = "ON DELETE", Foreground = UiTheme.TextMuted }, _constraintDeleteRule } },
+                new StackPanel { Spacing = 4, Children = { new TextBlock { Text = "ON UPDATE", Foreground = UiTheme.TextMuted }, _constraintUpdateRule } },
                 new WrapPanel { Children = { addForeign, dropForeign } },
-                new TextBlock { Text = "Composite keys preserve the typed column order. SET NULL is blocked unless every source column is nullable. MySQL validates existing rows and may create a supporting source index.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8995A9") }
+                new TextBlock { Text = "Composite keys preserve the typed column order. SET NULL is blocked unless every source column is nullable. MySQL validates existing rows and may create a supporting source index.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted }
             }
         };
         var checkEditor = new StackPanel
@@ -459,12 +459,12 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
                 new TextBlock { Text = "CHECK constraint draft", FontWeight = FontWeight.SemiBold },
                 _checkExpression,
                 new WrapPanel { Children = { addCheck, dropCheck } },
-                new TextBlock { Text = "The expression is preserved exactly after delimiter/comment/balance validation. The server remains authoritative for supported functions and validates every existing row.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8995A9") }
+                new TextBlock { Text = "The expression is preserved exactly after delimiter/comment/balance validation. The server remains authoritative for supported functions and validates every existing row.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted }
             }
         };
         var editors = new TabControl { Items = { new TabItem { Header = "Foreign-key editor", Content = new ScrollViewer { Content = foreignEditor } }, new TabItem { Header = "CHECK editor", Content = new ScrollViewer { Content = checkEditor } } } };
         var body = new ResponsiveSplitGrid(inventories, editors, 1, 2);
-        return new Grid { RowDefinitions = new("Auto,*,Auto"), RowSpacing = 7, Children = { new WrapPanel { Children = { load, new TextBlock { Text = "Every plan is bound to the exact current SHOW CREATE TABLE hash and produces a before/after schema receipt.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8995A9"), VerticalAlignment = VerticalAlignment.Center } } }, WithRow(body, 1), WithRow(_constraintStatus, 2) } };
+        return new Grid { RowDefinitions = new("Auto,*,Auto"), RowSpacing = 7, Children = { new WrapPanel { Children = { load, new TextBlock { Text = "Every plan is bound to the exact current SHOW CREATE TABLE hash and produces a before/after schema receipt.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, VerticalAlignment = VerticalAlignment.Center } } }, WithRow(body, 1), WithRow(_constraintStatus, 2) } };
     }
 
     private Control DatabaseObjectsPage()
@@ -488,7 +488,7 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
             Children =
             {
                 new TextBlock { Text = "Guided view editor · exactly one read-only SELECT", FontWeight = FontWeight.SemiBold },
-                WithRow(_viewName, 1), WithRow(_viewSelect, 2), WithRow(new WrapPanel { Children = { reviewView, new TextBlock { Text = "DDL may implicitly commit. The exact SQL is always shown before execution.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8995A9"), VerticalAlignment = VerticalAlignment.Center } } }, 3)
+                WithRow(_viewName, 1), WithRow(_viewSelect, 2), WithRow(new WrapPanel { Children = { reviewView, new TextBlock { Text = "DDL may implicitly commit. The exact SQL is always shown before execution.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, VerticalAlignment = VerticalAlignment.Center } } }, 3)
             }
         };
         var receiptRow = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 6, Children = { _databaseObjectRollbackReceipt, WithColumn(browseReceipt, 1) } };
@@ -498,16 +498,16 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
             Children =
             {
                 new WrapPanel { Children = { loadSelected, _databaseObjectAuthorType, _databaseObjectAuthorName } },
-                WithRow(new TextBlock { Text = "One exact server CREATE definition. Compound routine/trigger bodies are supported; mysql-client DELIMITER lines are not server SQL and must be removed.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8995A9") }, 1),
+                WithRow(new TextBlock { Text = "One exact server CREATE definition. Compound routine/trigger bodies are supported; mysql-client DELIMITER lines are not server SQL and must be removed.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted }, 1),
                 WithRow(_databaseObjectAuthorDefinition, 2),
-                WithRow(new WrapPanel { Children = { reviewExact, new TextBlock { Text = "Existing objects are SHOW-CREATE hash-bound. Replacement failures trigger automatic exact-preimage restoration.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8995A9"), VerticalAlignment = VerticalAlignment.Center } } }, 3),
-                WithRow(_databaseObjectAuthorPlan, 4), WithRow(receiptRow, 5), WithRow(new WrapPanel { Children = { reviewRollback, new TextBlock { Text = $"Committed receipts live under {CruciblePaths.SqlSchemaBackupDirectory}. Rollback refuses a changed live postimage.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8995A9"), VerticalAlignment = VerticalAlignment.Center } } }, 6)
+                WithRow(new WrapPanel { Children = { reviewExact, new TextBlock { Text = "Existing objects are SHOW-CREATE hash-bound. Replacement failures trigger automatic exact-preimage restoration.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, VerticalAlignment = VerticalAlignment.Center } } }, 3),
+                WithRow(_databaseObjectAuthorPlan, 4), WithRow(receiptRow, 5), WithRow(new WrapPanel { Children = { reviewRollback, new TextBlock { Text = $"Committed receipts live under {CruciblePaths.SqlSchemaBackupDirectory}. Rollback refuses a changed live postimage.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, VerticalAlignment = VerticalAlignment.Center } } }, 6)
             }
         };
         _databaseObjectEditorTabs.Items.Add(new TabItem { Header = "Exact view/routine/trigger/event", Content = exactEditor });
         _databaseObjectEditorTabs.Items.Add(new TabItem { Header = "Guided trigger/routine/event", Content = GuidedDatabaseObjectComposerPage() });
         _databaseObjectEditorTabs.Items.Add(new TabItem { Header = "Guided SELECT view", Content = viewEditor });
-        var details = new Grid { RowDefinitions = new("2*,Auto,2*"), RowSpacing = 5, Children = { selected, WithRow(new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = Brush.Parse("#2B3445") }, 1), WithRow(_databaseObjectEditorTabs, 2) } };
+        var details = new Grid { RowDefinitions = new("2*,Auto,2*"), RowSpacing = 5, Children = { selected, WithRow(new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = UiTheme.Border }, 1), WithRow(_databaseObjectEditorTabs, 2) } };
         var body = new ResponsiveSplitGrid(_databaseObjects, details, 1, 2);
         return new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 7, Children = { controls, WithRow(body, 1) } };
     }
@@ -524,7 +524,7 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
             {
                 new TextBlock { Text = "Trigger identity and exact table binding", FontWeight = FontWeight.SemiBold }, _guidedTriggerName, _guidedTriggerTable,
                 new WrapPanel { Children = { _guidedTriggerTiming, _guidedTriggerEvent } },
-                new TextBlock { Text = "Body · one statement or BEGIN … END; NEW and OLD remain available according to the selected event.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8995A9") },
+                new TextBlock { Text = "Body · one statement or BEGIN … END; NEW and OLD remain available according to the selected event.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted },
                 _guidedTriggerBody, trigger
             }
         };
@@ -538,7 +538,7 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
                 new WrapPanel { Children = { _guidedRoutineType, _guidedRoutineName, _guidedRoutineReturnType } },
                 WithRow(new WrapPanel { Children = { _guidedRoutineAccess, _guidedRoutineSecurity, _guidedRoutineDeterministic } }, 1),
                 WithRow(new ResponsiveSplitGrid(parameterEditor, routineBody, 1, 1), 2),
-                WithRow(new TextBlock { Text = "The guided type list intentionally covers safe scalar MySQL types. Specialized types and clauses remain available in the exact editor.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8995A9") }, 3),
+                WithRow(new TextBlock { Text = "The guided type list intentionally covers safe scalar MySQL types. Specialized types and clauses remain available in the exact editor.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted }, 3),
                 WithRow(routine, 4)
             }
         };
@@ -567,7 +567,7 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
     {
         var refresh = AccentButton("Refresh process list"); refresh.Click += async (_, _) => await LoadProcessesAsync(refresh);
         var kill = new Button { Content = "Review KILL selected connection" }; kill.Click += (_, _) => PrepareKillProcess();
-        return new Grid { RowDefinitions = new("Auto,2*,Auto,*"), RowSpacing = 7, Children = { new WrapPanel { Children = { refresh, kill, new TextBlock { Text = "KILL is never immediate: Crucible shows the exact connection and requires a second confirmation.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7"), VerticalAlignment = VerticalAlignment.Center } } }, WithRow(_processes, 1), WithRow(new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = Brush.Parse("#2B3445") }, 2), WithRow(_processDetail, 3) } };
+        return new Grid { RowDefinitions = new("Auto,2*,Auto,*"), RowSpacing = 7, Children = { new WrapPanel { Children = { refresh, kill, new TextBlock { Text = "KILL is never immediate: Crucible shows the exact connection and requires a second confirmation.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, VerticalAlignment = VerticalAlignment.Center } } }, WithRow(_processes, 1), WithRow(new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = UiTheme.Border }, 2), WithRow(_processDetail, 3) } };
     }
 
     private Control UserAdministrationPage()
@@ -578,10 +578,10 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
         var lockAccount = new Button { Content = "Review lock" }; lockAccount.Click += (_, _) => PrepareAccountLock(true); var unlock = new Button { Content = "Review unlock" }; unlock.Click += (_, _) => PrepareAccountLock(false); var drop = new Button { Content = "Review DROP USER" }; drop.Click += (_, _) => PrepareDropUser();
         var grant = new Button { Content = "Review GRANT" }; grant.Click += (_, _) => PreparePrivilegeChange(false); var revoke = new Button { Content = "Review REVOKE" }; revoke.Click += (_, _) => PreparePrivilegeChange(true);
         var readOnly = new Button { Content = "Select read-only preset" }; readOnly.Click += (_, _) => SelectPrivilegePreset("SELECT", "SHOW VIEW"); var content = new Button { Content = "Select content-editor preset" }; content.Click += (_, _) => SelectPrivilegePreset("SELECT", "INSERT", "UPDATE", "DELETE", "EXECUTE", "SHOW VIEW"); var clear = new Button { Content = "Clear privilege selection" }; clear.Click += (_, _) => _accountPrivileges.SelectedItems?.Clear();
-        var accountFields = new StackPanel { Spacing = 5, Children = { new StackPanel { Children = { new TextBlock { Text = "Account user", Foreground = Brush.Parse("#9AA5B7") }, _accountUser } }, new StackPanel { Children = { new TextBlock { Text = "Account host", Foreground = Brush.Parse("#9AA5B7") }, _accountHost } } } };
+        var accountFields = new StackPanel { Spacing = 5, Children = { new StackPanel { Children = { new TextBlock { Text = "Account user", Foreground = UiTheme.TextMuted }, _accountUser } }, new StackPanel { Children = { new TextBlock { Text = "Account host", Foreground = UiTheme.TextMuted }, _accountHost } } } };
         var scopeFields = new StackPanel { Spacing = 5, Children = { _accountTable, new WrapPanel { Children = { _accountGlobal, _accountGrantOption } } } };
-        var editor = new Grid { RowDefinitions = new("Auto,Auto,Auto,Auto,Auto,*,Auto,Auto"), RowSpacing = 7, Children = { accountFields, WithRow(_accountPassword, 1), WithRow(new WrapPanel { Children = { _accountCreateLocked, create, password, lockAccount, unlock, drop } }, 2), WithRow(new TextBlock { Text = "New passwords stay in memory, are parameterized at execution, and appear only as <password supplied in memory> in review SQL. Every mutation requires the inline second confirmation below SQL Studio.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") }, 3), WithRow(scopeFields, 4), WithRow(_accountPrivileges, 5), WithRow(new WrapPanel { Children = { readOnly, content, clear, grant, revoke } }, 6), WithRow(_accountGrants, 7) } };
-        var top = new WrapPanel { Children = { refresh, grants, new TextBlock { Text = "Account metadata and SHOW GRANTS are permission-aware. Password hashes are never queried.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7"), VerticalAlignment = VerticalAlignment.Center } } };
+        var editor = new Grid { RowDefinitions = new("Auto,Auto,Auto,Auto,Auto,*,Auto,Auto"), RowSpacing = 7, Children = { accountFields, WithRow(_accountPassword, 1), WithRow(new WrapPanel { Children = { _accountCreateLocked, create, password, lockAccount, unlock, drop } }, 2), WithRow(new TextBlock { Text = "New passwords stay in memory, are parameterized at execution, and appear only as <password supplied in memory> in review SQL. Every mutation requires the inline second confirmation below SQL Studio.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted }, 3), WithRow(scopeFields, 4), WithRow(_accountPrivileges, 5), WithRow(new WrapPanel { Children = { readOnly, content, clear, grant, revoke } }, 6), WithRow(_accountGrants, 7) } };
+        var top = new WrapPanel { Children = { refresh, grants, new TextBlock { Text = "Account metadata and SHOW GRANTS are permission-aware. Password hashes are never queried.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, VerticalAlignment = VerticalAlignment.Center } } };
         var body = new ResponsiveSplitGrid(_databaseUsers, new ScrollViewer { Content = editor }, 1, 2);
         return new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 7, Children = { top, WithRow(body, 1) } };
     }
@@ -590,7 +590,7 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
     {
         var build = new Button { Content = "Build exact join SQL" }; build.Click += (_, _) => BuildJoinSql(); var run = AccentButton("Run read-only join"); run.Click += async (_, _) => await RunJoinAsync(run);
         var controls = new StackPanel { Spacing = 5, Children = { _joinRelation, new WrapPanel { Children = { _joinType, _joinLimit, build, run } } } };
-        return new Grid { RowDefinitions = new("Auto,*,Auto,*"), RowSpacing = 7, Children = { controls, WithRow(_joinSql, 1), WithRow(new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = Brush.Parse("#2B3445") }, 2), WithRow(_joinOutput, 3) } };
+        return new Grid { RowDefinitions = new("Auto,*,Auto,*"), RowSpacing = 7, Children = { controls, WithRow(_joinSql, 1), WithRow(new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = UiTheme.Border }, 2), WithRow(_joinOutput, 3) } };
     }
 
     private void PopulateTables()
@@ -684,8 +684,8 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
             var heading = new TextBlock { Text = name ?? identity, FontWeight = FontWeight.SemiBold, TextWrapping = complete ? TextWrapping.Wrap : TextWrapping.NoWrap };
             if (!complete) return new Border { Padding = new Thickness(4), Child = heading };
             var preview = row.Values.Where(pair => !row.Key.ContainsKey(pair.Key) && !IsFriendlyNameColumn(pair.Key) && pair.Value is not null && CellText(pair.Value).Length > 0).Take(8).Select(pair => $"{pair.Key}: {CellText(pair.Value)}");
-            var fields = new TextBlock { Text = string.Join("  ·  ", preview), TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") };
-            var instruction = new TextBlock { Text = $"{identity}  ·  click to edit every field here", TextWrapping = TextWrapping.Wrap, FontSize = 10, Foreground = Brush.Parse("#C58A2B") };
+            var fields = new TextBlock { Text = string.Join("  ·  ", preview), TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
+            var instruction = new TextBlock { Text = $"{identity}  ·  click to edit every field here", TextWrapping = TextWrapping.Wrap, FontSize = UiTheme.FontCaption, Foreground = UiTheme.Accent };
             return new Border { Padding = new Thickness(7), Child = new StackPanel { Spacing = 3, Children = { heading, instruction, fields } } };
         });
     }
@@ -697,8 +697,8 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
         var entry = RowText(row, "entry", "Entry", "ID") ?? row.Display; var inventory = RowInt(row, "InventoryType", "inventorytype");
         var heading = new TextBlock { Text = name, FontWeight = FontWeight.SemiBold, TextWrapping = complete ? TextWrapping.Wrap : TextWrapping.NoWrap, Foreground = ItemQualityBrush(quality) };
         ToolTip.SetTip(heading, $"{ItemSemanticCatalog.QualityName(quality)} quality");
-        var identity = new TextBlock { Text = $"#{entry}", FontSize = 10, Foreground = Brush.Parse("#8995A9"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
-        var type = new TextBlock { Text = ItemSemanticCatalog.TypeName(itemClass, subclass), Foreground = Brush.Parse("#C7D0DE"), TextWrapping = complete ? TextWrapping.Wrap : TextWrapping.NoWrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
+        var identity = new TextBlock { Text = $"#{entry}", FontSize = UiTheme.FontCaption, Foreground = UiTheme.TextMuted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
+        var type = new TextBlock { Text = ItemSemanticCatalog.TypeName(itemClass, subclass), Foreground = UiTheme.Info, TextWrapping = complete ? TextWrapping.Wrap : TextWrapping.NoWrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
         if (!complete) return new Border { Padding = new Thickness(5, 3), Child = new WrapPanel { Children = { heading, identity, type } } };
 
         var facts = new List<string> { ItemSemanticCatalog.TypeName(itemClass, subclass) };
@@ -706,8 +706,8 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
         var itemLevel = RowInt(row, "ItemLevel", "itemlevel"); if (itemLevel > 0) facts.Add($"iLvl {itemLevel:N0}");
         var requiredLevel = RowInt(row, "RequiredLevel", "requiredlevel"); if (requiredLevel > 0) facts.Add($"Requires level {requiredLevel:N0}");
         var itemSet = RowInt(row, "itemset", "ItemSet"); if (itemSet > 0) facts.Add($"Set #{itemSet:N0}");
-        var detail = new TextBlock { Text = string.Join("  ·  ", facts), TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#AAB4C3") };
-        var instruction = new TextBlock { Text = $"#{entry}  ·  click to inspect or edit the complete SQL row", TextWrapping = TextWrapping.Wrap, FontSize = 10, Foreground = Brush.Parse("#8995A9") };
+        var detail = new TextBlock { Text = string.Join("  ·  ", facts), TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
+        var instruction = new TextBlock { Text = $"#{entry}  ·  click to inspect or edit the complete SQL row", TextWrapping = TextWrapping.Wrap, FontSize = UiTheme.FontCaption, Foreground = UiTheme.TextMuted };
         return new Border { Padding = new Thickness(7), Child = new StackPanel { Spacing = 3, Children = { heading, detail, instruction } } };
     }
 
@@ -736,7 +736,7 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
         return null;
     }
 
-    private static IBrush ItemQualityBrush(int quality) => Brush.Parse(ItemSemanticCatalog.QualityColor(quality));
+    private static IBrush ItemQualityBrush(int quality) => UiTheme.Pick(ItemSemanticCatalog.QualityColor(quality));
 
     private static bool IsFriendlyNameColumn(string name) =>
         name.Equals("name", StringComparison.OrdinalIgnoreCase) ||
@@ -751,7 +751,7 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
         _dependencyStatus.Text = _selectedRow is null ? "Select a SQL row, then analyze its recognized dependencies." : "Ready to analyze exact incoming and outgoing dependency edges.";
         if (_selectedRow is null || _page is null) { ShowRowList(); return; }
         var heading = new StackPanel { Spacing = 6 };
-        heading.Children.Add(new TextBlock { Text = $"Complete row editor · {_page.Table} · {_selectedRow.Display}", FontSize = 16, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap });
+        heading.Children.Add(new TextBlock { Text = $"Complete row editor · {_page.Table} · {_selectedRow.Display}", FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap });
         var actions = new WrapPanel(); var back = new Button { Content = "← All rows" }; back.Click += (_, _) => ShowRowList(); actions.Children.Add(back); var favorite = new Button { Content = "★ Favorite" }; favorite.Click += (_, _) => FavoriteSelected(); actions.Children.Add(favorite);
         var clone = new Button { Content = "Clone complete row as new identity" }; clone.Click += (_, _) => BeginCreateRow(_selectedRow); actions.Children.Add(clone);
         if (CanOpenGuidedEditor(_page.Table)) { var guided = AccentButton("Open friendly translated editor"); guided.Click += (_, _) => OpenSelectedDecodedEditor(); actions.Children.Add(guided); }
@@ -792,8 +792,8 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
         if (_page is null || _tables.SelectedItem is not TableChoice) { _status.Text = "Select a table first."; return; }
         _rows.SelectedItem = null; _creatingRow = true; _selectedRow = null; _editors.Clear(); _rowEditor.Children.Clear(); _confirmation.IsVisible = false;
         var back = new Button { Content = "← All rows", HorizontalAlignment = HorizontalAlignment.Left }; back.Click += (_, _) => ShowRowList(); _rowEditor.Children.Add(back);
-        _rowEditor.Children.Add(new TextBlock { Text = source is null ? $"New {_page.Table} row · every schema column is available" : $"Clone complete {_page.Table} row · change the identity before insert", FontSize = 16, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap });
-        _rowEditor.Children.Add(new TextBlock { Text = source is null ? "Choose VALUE, NULL, or OMIT independently for every live-schema field. This is INSERT-only: existing keys are never replaced." : $"Every non-generated value was copied from {source.Display}. Change the primary identity; duplicate keys are refused transactionally and never overwrite the source row.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") });
+        _rowEditor.Children.Add(new TextBlock { Text = source is null ? $"New {_page.Table} row · every schema column is available" : $"Clone complete {_page.Table} row · change the identity before insert", FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap });
+        _rowEditor.Children.Add(new TextBlock { Text = source is null ? "Choose VALUE, NULL, or OMIT independently for every live-schema field. This is INSERT-only: existing keys are never replaced." : $"Every non-generated value was copied from {source.Display}. Change the primary identity; duplicate keys are refused transactionally and never overwrite the source row.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted });
         foreach (var column in _page.Columns)
         {
             var generated = column.Extra.Contains("GENERATED", StringComparison.OrdinalIgnoreCase); var automatic = column.Extra.Contains("auto_increment", StringComparison.OrdinalIgnoreCase);
@@ -875,7 +875,7 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
         if (relations.Length == 0) return;
         _relationshipResults.Children.Clear();
         var analyze = AccentButton("Analyze exact dependency counts"); analyze.Click += async (_, _) => await AnalyzeRelationshipsAsync(analyze);
-        _rowEditor.Children.Add(new TextBlock { Text = "Navigation uses the specific relationship column, never a broad all-field text match. Analyze before deleting, cloning, or moving an identity to see the exact number of matching rows on every recognized edge.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") });
+        _rowEditor.Children.Add(new TextBlock { Text = "Navigation uses the specific relationship column, never a broad all-field text match. Analyze before deleting, cloning, or moving an identity to see the exact number of matching rows on every recognized edge.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted });
         _rowEditor.Children.Add(analyze);
         var buttons = new WrapPanel();
         foreach (var relation in relations)
@@ -1682,11 +1682,11 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
             {
                 values.Children.Add(new Border
                 {
-                    BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Padding = new Thickness(7, 4), Margin = new Thickness(2),
-                    Child = new StackPanel { Children = { new TextBlock { Text = row.Columns[index], FontSize = 10, Foreground = Brush.Parse("#8995A9") }, new TextBlock { Text = QueryCellText(row.Values[index]), TextWrapping = TextWrapping.Wrap, FontFamily = new FontFamily("Cascadia Mono,Consolas") } } }
+                    BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Padding = new Thickness(7, 4), Margin = new Thickness(2),
+                    Child = new StackPanel { Children = { new TextBlock { Text = row.Columns[index], FontSize = UiTheme.FontCaption, Foreground = UiTheme.TextMuted }, new TextBlock { Text = QueryCellText(row.Values[index]), TextWrapping = TextWrapping.Wrap, FontFamily = new FontFamily("Cascadia Mono,Consolas") } } }
                 });
             }
-            return new StackPanel { Margin = new Thickness(3, 2), Children = { new TextBlock { Text = $"ROW {row.Number:N0}", FontSize = 10, FontWeight = FontWeight.Bold, Foreground = Brush.Parse("#C58A2B") }, values } };
+            return new StackPanel { Margin = new Thickness(3, 2), Children = { new TextBlock { Text = $"ROW {row.Number:N0}", FontSize = UiTheme.FontCaption, FontWeight = FontWeight.Bold, Foreground = UiTheme.Accent }, values } };
         });
     }
 
@@ -1846,7 +1846,7 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
 
     private static SqlFavoriteVerification Unchecked(SqlRowFavorite favorite) => new(favorite.Identity, SqlFavoriteVerificationState.Unchecked, "Not checked against the current live server in this session.", DateTimeOffset.MinValue);
 
-    private static IBrush FavoriteStateBrush(SqlFavoriteVerificationState state) => Brush.Parse(state switch
+    private static IBrush FavoriteStateBrush(SqlFavoriteVerificationState state) => UiTheme.Pick(state switch
     {
         SqlFavoriteVerificationState.Live => "#79B58A",
         SqlFavoriteVerificationState.Missing => "#D96C68",
@@ -1936,7 +1936,7 @@ internal sealed class SqlWorkspaceView : UserControl, IDisposable
     private IStorageProvider Storage() => TopLevel.GetTopLevel(this)?.StorageProvider ?? throw new InvalidOperationException("SQL Studio is not attached to the main window.");
     private static Button Button(string text, Func<Task> action) { var button = new Button { Content = text }; button.Click += async (_, _) => await action(); return button; }
     private static Button AccentButton(string text) { var button = new Button { Content = text }; button.Classes.Add("accent"); return button; }
-    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#99A5B8"), VerticalAlignment = VerticalAlignment.Center };
+    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, VerticalAlignment = VerticalAlignment.Center };
     private static T WithColumn<T>(T control, int column) where T : Control { Grid.SetColumn(control, column); return control; }
     private static T WithRow<T>(T control, int row) where T : Control { Grid.SetRow(control, row); return control; }
 }

@@ -8,13 +8,13 @@ namespace WoWCrucible.Desktop.Controls;
 
 internal sealed class PetAbilityGraphOverview : Control
 {
-    private static readonly IBrush Background = Brush.Parse("#090D14");
-    private static readonly IBrush Root = Brush.Parse("#5B3D12");
-    private static readonly IBrush Neighbor = Brush.Parse("#19354B");
-    private static readonly IBrush Border = Brush.Parse("#647187");
-    private static readonly IBrush Text = Brush.Parse("#E7ECF4");
-    private static readonly IBrush Muted = Brush.Parse("#98A5B8");
-    private static readonly Pen EdgePen = new(Brush.Parse("#526A89"), 1.5);
+    private static readonly IBrush Background = UiTheme.Window;
+    private static readonly IBrush Root = UiTheme.AccentSoft;
+    private static readonly IBrush Neighbor = UiTheme.Selected;
+    private static readonly IBrush Border = UiTheme.TextFaint;
+    private static readonly IBrush Text = UiTheme.Info;
+    private static readonly IBrush Muted = UiTheme.TextMuted;
+    private static readonly Pen EdgePen = new(UiTheme.Info, 1.5);
     private PetAbilityGraph? _graph;
     private string? _selectedNode;
 

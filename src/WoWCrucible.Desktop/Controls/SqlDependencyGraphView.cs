@@ -8,15 +8,15 @@ namespace WoWCrucible.Desktop.Controls;
 
 internal sealed class SqlDependencyGraphView : Control
 {
-    private static readonly IBrush BackgroundBrush = Brush.Parse("#090D14");
-    private static readonly IBrush RootBrush = Brush.Parse("#5B3D12");
-    private static readonly IBrush IncomingBrush = Brush.Parse("#19354B");
-    private static readonly IBrush OutgoingBrush = Brush.Parse("#263D2D");
-    private static readonly IBrush BorderBrush = Brush.Parse("#637087");
-    private static readonly IBrush TextBrush = Brush.Parse("#E7ECF4");
-    private static readonly IBrush MutedBrush = Brush.Parse("#9AA6B8");
-    private static readonly Pen IncomingPen = new(Brush.Parse("#4B8BB5"), 1.5);
-    private static readonly Pen OutgoingPen = new(Brush.Parse("#65A574"), 1.5);
+    private static readonly IBrush BackgroundBrush = UiTheme.Window;
+    private static readonly IBrush RootBrush = UiTheme.AccentSoft;
+    private static readonly IBrush IncomingBrush = UiTheme.Selected;
+    private static readonly IBrush OutgoingBrush = UiTheme.Hover;
+    private static readonly IBrush BorderBrush = UiTheme.TextFaint;
+    private static readonly IBrush TextBrush = UiTheme.Info;
+    private static readonly IBrush MutedBrush = UiTheme.TextMuted;
+    private static readonly Pen IncomingPen = new(UiTheme.Info, 1.5);
+    private static readonly Pen OutgoingPen = new(UiTheme.Success, 1.5);
     private static readonly Typeface Regular = new("Inter");
     private static readonly Typeface Strong = new("Inter", FontStyle.Normal, FontWeight.SemiBold);
     private string _root = "Select a primary-keyed SQL row";

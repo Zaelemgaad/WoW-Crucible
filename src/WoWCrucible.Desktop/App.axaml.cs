@@ -9,7 +9,17 @@ public partial class App : Application
 {
     public override void Initialize()
     {
+        // The styles in App.axaml read these brushes, so they exist before it loads.
+        UiTheme.Register(Resources);
+        Resources["Ui.PopupFontSize"] = UiTheme.FontBody * UiTheme.DefaultScale;
         AvaloniaXamlLoader.Load(this);
+    }
+
+    /// <summary>Applies the saved theme and UI scale; pop-ups are outside the scaled window content, so they get the size directly.</summary>
+    internal static void ApplyAppearance(string? theme, double scale)
+    {
+        UiTheme.Apply(UiTheme.ResolveDark(theme));
+        if (Current is { } app) app.Resources["Ui.PopupFontSize"] = UiTheme.FontBody * UiTheme.ValidScale(scale);
     }
 
     public override void OnFrameworkInitializationCompleted()

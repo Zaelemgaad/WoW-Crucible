@@ -75,8 +75,8 @@ internal sealed class ProjectWorkspaceView : UserControl, IDisposable
         {
             ColumnDefinitions = new("Auto,*,Auto"), ColumnSpacing = 10, Margin = new Thickness(5, 4), Children =
             {
-                new TextBlock { Text = source.Available ? "READY" : "MISSING", Foreground = Brush.Parse(source.Available ? "#79B58A" : "#D96C68"), FontWeight = FontWeight.Bold },
-                WithColumn(new StackPanel { Spacing = 2, Children = { new TextBlock { Text = $"{source.Kind} · {source.Name}", FontWeight = FontWeight.SemiBold }, new TextBlock { Text = $"{source.Location}\n{source.Detail}", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8995A8"), FontSize = 10 } } }, 1),
+                new TextBlock { Text = source.Available ? "READY" : "MISSING", Foreground = UiTheme.Pick(source.Available ? "#79B58A" : "#D96C68"), FontWeight = FontWeight.Bold },
+                WithColumn(new StackPanel { Spacing = 2, Children = { new TextBlock { Text = $"{source.Kind} · {source.Name}", FontWeight = FontWeight.SemiBold }, new TextBlock { Text = $"{source.Location}\n{source.Detail}", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption } } }, 1),
                 WithColumn(new TextBlock { Text = source.Ids.ToString("N0"), VerticalAlignment = VerticalAlignment.Center }, 2)
             }
         });
@@ -85,7 +85,7 @@ internal sealed class ProjectWorkspaceView : UserControl, IDisposable
             Spacing = 2, Margin = new Thickness(5, 4), Children =
             {
                 new TextBlock { Text = $"{reservation.Domain} · {reservation.Values.Count:N0} ID(s) · {Range(reservation.Values)}", FontWeight = FontWeight.SemiBold },
-                new TextBlock { Text = $"{reservation.Purpose} · {reservation.CreatedUtc.LocalDateTime:g}", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8995A8"), FontSize = 10 }
+                new TextBlock { Text = $"{reservation.Purpose} · {reservation.CreatedUtc.LocalDateTime:g}", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption }
             }
         });
 
@@ -117,12 +117,12 @@ internal sealed class ProjectWorkspaceView : UserControl, IDisposable
         var racePlan = Accent("Create dependency plan"); racePlan.Click += async (_, _) => await PlanRaceAsync();
         var raceBuild = Accent("Build reviewed bundle"); raceBuild.Click += async (_, _) => await BuildRaceAsync();
 
-        var heading = new Border { BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(12, 8), Child = new WrapPanel { Children = { back, new TextBlock { Text = "PROJECTS & SHARED IDS", FontSize = 18, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0) }, create, open } } };
+        var heading = new Border { BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(12, 8), Child = new WrapPanel { Children = { back, new TextBlock { Text = "PROJECTS & SHARED IDS", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0) }, create, open } } };
         var projectForm = Form(("Project folder", Row(_root, browseRoot)), ("Project name", _name), ("Target profile", _target), ("Asset library", Row(_assetLibrary, browseAssets)));
         var sourceForm = Form(("DBC folder", Row(_dbc, browseDbc)), ("Schema XML", Row(_schema, browseSchema)), ("Manual occupied IDs", Row(_manualIds, browseManual)));
         var allocationForm = Form(("ID domain", _domain), ("Count", _count), ("Start ID", _start), ("Purpose", _purpose));
-        var configuration = new ScrollViewer { Content = new StackPanel { Spacing = 10, Margin = new Thickness(12), Children = { new TextBlock { Text = "Portable project", FontSize = 17, FontWeight = FontWeight.SemiBold }, projectForm, _projectSummary, new TextBlock { Text = "Authoritative occupancy", FontSize = 17, FontWeight = FontWeight.SemiBold }, sourceForm, new TextBlock { Text = "Reservation", FontSize = 17, FontWeight = FontWeight.SemiBold }, allocationForm, _policy, new WrapPanel { Children = { connect, scan, reserve, cancel } }, _status } } };
-        var evidence = new Grid { RowDefinitions = new("Auto,*,Auto,Auto,*"), RowSpacing = 7, Margin = new Thickness(12), Children = { new TextBlock { Text = "Occupancy sources", FontSize = 17, FontWeight = FontWeight.SemiBold }, WithRow(_sources, 1), WithRow(new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = Brush.Parse("#2B3445") }, 2), WithRow(new TextBlock { Text = "Project reservations", FontSize = 17, FontWeight = FontWeight.SemiBold }, 3), WithRow(_reservations, 4) } };
+        var configuration = new ScrollViewer { Content = new StackPanel { Spacing = 10, Margin = new Thickness(12), Children = { new TextBlock { Text = "Portable project", FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold }, projectForm, _projectSummary, new TextBlock { Text = "Authoritative occupancy", FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold }, sourceForm, new TextBlock { Text = "Reservation", FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold }, allocationForm, _policy, new WrapPanel { Children = { connect, scan, reserve, cancel } }, _status } } };
+        var evidence = new Grid { RowDefinitions = new("Auto,*,Auto,Auto,*"), RowSpacing = 7, Margin = new Thickness(12), Children = { new TextBlock { Text = "Occupancy sources", FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold }, WithRow(_sources, 1), WithRow(new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = UiTheme.Border }, 2), WithRow(new TextBlock { Text = "Project reservations", FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold }, 3), WithRow(_reservations, 4) } };
         var body = new ResponsiveSplitGrid(configuration, evidence);
         var classForm = Form(
             ("Source class ID", _classSource),
@@ -133,24 +133,24 @@ internal sealed class ProjectWorkspaceView : UserControl, IDisposable
             ("Bundle output", Row(_classOutput, browseClassOutput)));
         var classConfiguration = new ScrollViewer { Content = new StackPanel { Spacing = 10, Margin = new Thickness(12), Children =
         {
-            new TextBlock { Text = "PLAYABLE CLASS BUNDLE", FontSize = 17, FontWeight = FontWeight.SemiBold },
+            new TextBlock { Text = "PLAYABLE CLASS BUNDLE", FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold },
             Status("Creates a reviewable, additive WotLK 3.3.5a bundle from a complete existing class row plus its playable races, outfits, access masks, and recognized SQL starting/stat data. It never edits the live server, database, or client."),
             classForm,
             new WrapPanel { Children = { connectClass, classPlan, classBuild, cancelClass } },
             _classStatus,
             Status("DisplayPower selects one primary stock client bar. Multi-resource classes still require explicit core, spell, form, and UI work; Crucible reports that boundary instead of hiding it.")
         } } };
-        var classEvidence = new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 7, Margin = new Thickness(12), Children = { new TextBlock { Text = "Dependency evidence", FontSize = 17, FontWeight = FontWeight.SemiBold }, WithRow(_classDetails, 1) } };
+        var classEvidence = new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 7, Margin = new Thickness(12), Children = { new TextBlock { Text = "Dependency evidence", FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold }, WithRow(_classDetails, 1) } };
         var classBody = new ResponsiveSplitGrid(classConfiguration, classEvidence);
         var raceForm = Form(("Source race ID", _raceSource), ("Reserved target ID", Row(_raceTarget, latestRace)), ("Race name", _raceName), ("Client prefix", _racePrefix), ("Client file token", _raceToken), ("Male display", _raceMaleDisplay), ("Female display", _raceFemaleDisplay), ("Appearance source DBCs", Row(_raceAppearanceSource, browseRaceAppearanceSource)), ("Customization source race", _raceAppearanceRace), ("Asset library", Row(_raceAssetLibrary, new WrapPanel { Children = { useProjectRaceAssets, browseRaceAssets } })), ("Asset provenance", _raceAssetProvenance), ("Bundle output", Row(_raceOutput, browseRaceOutput)));
         var raceConfiguration = new ScrollViewer { Content = new StackPanel { Spacing = 10, Margin = new Thickness(12), Children =
         {
-            new TextBlock { Text = "PLAYABLE RACE BUNDLE", FontSize = 17, FontWeight = FontWeight.SemiBold },
+            new TextBlock { Text = "PLAYABLE RACE BUNDLE", FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold },
             Status("Clones the complete WotLK character-creation surface for one source race: race identity, playable classes, appearances, barber/hair/facial options, outfits, names, vocal/emote data, faction reputation masks, skills, talents, and recognized SQL starting/stat rows. Nothing is applied live."),
             raceForm, new WrapPanel { Children = { connectRace, racePlan, raceBuild, cancelRace } }, _raceStatus,
             Status("Blank display fields reuse the source race. With an appearance source folder, both display fields identify source-layer records and Crucible promotes their complete dependencies together. Optional Customization source race replaces baseline CharSections, hair geosets/textures, facial-hair, and barber rows with that source race's exact surface; physical IDs are collision-remapped while generated-key rows remain append-only. A processed library packages the exact same-provenance model and CharSections texture closure.")
         } } };
-        var raceEvidence = new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 7, Margin = new Thickness(12), Children = { new TextBlock { Text = "Dependency evidence", FontSize = 17, FontWeight = FontWeight.SemiBold }, WithRow(_raceDetails, 1) } };
+        var raceEvidence = new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 7, Margin = new Thickness(12), Children = { new TextBlock { Text = "Dependency evidence", FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold }, WithRow(_raceDetails, 1) } };
         var raceBody = new ResponsiveSplitGrid(raceConfiguration, raceEvidence);
         var tabs = new TabControl { ItemsSource = new[]
         {
@@ -410,7 +410,7 @@ internal sealed class ProjectWorkspaceView : UserControl, IDisposable
     private static string? EmptyNull(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     private static string Range(IReadOnlyList<uint> values) => values.Count == 0 ? "none" : values.Count == 1 ? values[0].ToString("N0") : $"{values.Min():N0}–{values.Max():N0}";
     private static Button Accent(string text) { var button = new Button { Content = text }; button.Classes.Add("accent"); return button; }
-    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") };
+    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private static Grid Form(params (string Label, Control Field)[] rows) { var grid = new Grid { ColumnDefinitions = new("Auto,*"), RowDefinitions = new(string.Join(',', Enumerable.Repeat("Auto", rows.Length))), RowSpacing = 5, ColumnSpacing = 8 }; for (var index = 0; index < rows.Length; index++) { var label = new TextBlock { Text = rows[index].Label, VerticalAlignment = VerticalAlignment.Center }; Grid.SetRow(label, index); grid.Children.Add(label); Grid.SetRow(rows[index].Field, index); Grid.SetColumn(rows[index].Field, 1); grid.Children.Add(rows[index].Field); } return grid; }
     private static Grid Row(Control field, Control action) { var grid = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 7, Children = { field, WithColumn(action, 1) } }; return grid; }
     private async Task PickFolderAsync(TextBox target, string title) { var storage = TopLevel.GetTopLevel(this)?.StorageProvider ?? throw new InvalidOperationException("The project workspace is not attached to the main window."); var result = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = title, AllowMultiple = false }); var path = result.FirstOrDefault()?.TryGetLocalPath(); if (path is not null) target.Text = path; }

@@ -82,7 +82,7 @@ internal sealed class ModelBrowserTextures : UserControl
                 new TextBlock { Text = choice?.ToString() ?? "", TextTrimming = TextTrimming.CharacterEllipsis }
             }};
             if (choice?.Path is { } path)
-                row.Children.Add(new TextBlock { Text = Path.GetDirectoryName(path), FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis });
+                row.Children.Add(new TextBlock { Text = Path.GetDirectoryName(path), FontSize = UiTheme.FontCaption, TextTrimming = TextTrimming.CharacterEllipsis });
             ToolTip.SetTip(row, choice?.Path); return row;
         });
         picker.SelectionChanged += async (_, _) =>
@@ -107,7 +107,7 @@ internal sealed class ModelBrowserTextures : UserControl
         };
         var controls = new Grid { ColumnDefinitions = new("*,Auto,Auto"), ColumnSpacing = 4, Children = { picker, browse, clear } };
         Grid.SetColumn(browse, 1); Grid.SetColumn(clear, 2);
-        var usage = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap };
+        var usage = new TextBlock { FontSize = UiTheme.FontCaption, TextWrapping = TextWrapping.Wrap };
         var panel = new StackPanel { Spacing = 3, Children = { title, controls, usage } };
         _rows[slot.Index] = new(panel, picker, usage); _materials.Children.Add(panel);
     }

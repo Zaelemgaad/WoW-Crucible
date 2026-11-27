@@ -1,4 +1,5 @@
 using Avalonia.Platform.Storage;
+using WoWCrucible.Core;
 using WoWCrucible.Desktop.Controls;
 
 namespace WoWCrucible.Desktop;
@@ -9,42 +10,31 @@ public partial class MainWindow
 
     internal void OpenClassStudio()
     {
-        if (_classStudio is null)
-        {
-            var session = new ClassStudioSession(file => _tableSchemas.Resolve(file).Schema,
-                PickClassStudioFolderAsync, ExportClassStudioAsync, _workspaceSession);
-            _classStudio = new ClassStudioView(Path.Combine(AppContext.BaseDirectory, "ClassStudio"), session);
-            _classStudio.ShellKeyRequested += (_, e) => OnKeyDown(e);
-            // Native child windows cannot be covered by Avalonia's in-window overlays.
-            DialogOverlayHost.PropertyChanged += UpdateClassStudioOcclusion;
-            CommandPaletteHost.PropertyChanged += UpdateClassStudioOcclusion;
-            Closed += (_, _) => _classStudio.Dispose();
-        }
-        OpenFeatureWorkspace(_classStudio, "Class Studio");
+        // Drafts live in Config\ClassStudio; the first open brings along the earlier web Class Studio's drafts.
+        _classStudio ??= new ClassStudioView(new ClassStudioSession(ClassDesignStore.Default, Path.Combine(CruciblePaths.SettingsDirectory, "class-studio.json")),
+            _workspaceSession, PickClassStudioFolderAsync, PickClassStudioFileAsync, PickClassStudioSaveAsync);
+        OpenFeatureWorkspace(_classStudio, "Classes & talents");
     }
 
-    private void UpdateClassStudioOcclusion(object? sender, Avalonia.AvaloniaPropertyChangedEventArgs e)
+    private async Task<string?> PickClassStudioFolderAsync(string title)
     {
-        if (e.Property == Avalonia.Controls.Control.IsVisibleProperty)
-            _classStudio?.SetOccluded(DialogOverlayHost.IsVisible || CommandPaletteHost.IsVisible);
-    }
-
-    private async Task<string?> PickClassStudioFolderAsync(string kind)
-    {
-        var picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
-        { Title = kind switch { "client" => "Select client root, Data or extracted DBC folder", "core" => "Select CoA core source checkout", _ => "Select server root, data or DBC folder" }, AllowMultiple = false });
+        var picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = title, AllowMultiple = false });
         return picked.FirstOrDefault()?.TryGetLocalPath();
     }
 
-    private async Task<bool> ExportClassStudioAsync(string name, string text)
+    private async Task<string?> PickClassStudioFileAsync(string title)
     {
-        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-        { Title = "Export Class Studio", SuggestedFileName = name, ShowOverwritePrompt = true });
-        if (file is null) return false;
-        await using var stream = await file.OpenWriteAsync();
-        stream.SetLength(0);
-        await using var writer = new StreamWriter(stream);
-        await writer.WriteAsync(text);
-        return true;
+        var picked = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = title, AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType("Class designs and talent files") { Patterns = ["*.json"] }, FilePickerFileTypes.All]
+        });
+        return picked.FirstOrDefault()?.TryGetLocalPath();
+    }
+
+    private async Task<string?> PickClassStudioSaveAsync(string title, string suggestedName)
+    {
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions { Title = title, SuggestedFileName = suggestedName, ShowOverwritePrompt = true, DefaultExtension = "json" });
+        return file?.TryGetLocalPath();
     }
 }

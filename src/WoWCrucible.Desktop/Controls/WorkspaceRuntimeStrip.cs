@@ -18,7 +18,7 @@ internal sealed class WorkspaceRuntimeStrip : UserControl, IDisposable
     private readonly Button _auth;
     private readonly Button _world;
     private readonly Button _refresh = new() { Content = "↻" };
-    private readonly TextBlock _message = new() { FontSize = 10, Foreground = new SolidColorBrush(Color.Parse("#8995A9")), VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock _message = new() { FontSize = UiTheme.FontCaption, Foreground = UiTheme.TextMuted, VerticalAlignment = VerticalAlignment.Center };
     private readonly Grid _operationStatus = new() { ColumnDefinitions = new("*,Auto"), IsVisible = false, Margin = new Thickness(8, 2) };
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(5) };
     private DesktopWorkspaceSession? _session;
@@ -64,32 +64,44 @@ internal sealed class WorkspaceRuntimeStrip : UserControl, IDisposable
             HorizontalAlignment = HorizontalAlignment.Right,
             Children = { _sql, _auth, _world, _refresh }
         };
+        _workspace.HorizontalAlignment = HorizontalAlignment.Left;
         _context = new Grid
         {
             ColumnDefinitions = new("*,Auto"),
             ColumnSpacing = 8,
-            Margin = new Thickness(8, 2),
             Children = { _workspace, AtColumn(runtime, 1) }
         };
         _applicationMenu = BuildApplicationMenu();
+        // One row: the application menu, the workspace in use and the server controls.
         Content = new Border
         {
-            Background = new SolidColorBrush(Color.Parse("#090D13")),
-            BorderBrush = new SolidColorBrush(Color.Parse("#273044")),
+            Background = UiTheme.Sunken,
+            BorderBrush = UiTheme.Border,
             BorderThickness = new Thickness(0, 0, 0, 1),
+            Padding = new Thickness(4, 3, 8, 3),
             Child = new Grid
             {
-                RowDefinitions = new("Auto,Auto,Auto"),
+                RowDefinitions = new("Auto,Auto"),
+                ColumnDefinitions = new("Auto,*"),
+                ColumnSpacing = 12,
                 Children =
                 {
                     _applicationMenu,
-                    AtRow(_context, 1),
-                    AtRow(_operationStatus, 2)
+                    AtColumn(_context, 1),
+                    AtRow(AtColumnSpan(_operationStatus, 2), 1)
                 }
             }
         };
     }
 
+    /// <summary>The View menu; the main window fills it with appearance and layout commands.</summary>
+    public MenuItem ViewMenu { get; } = new() { Header = "View" };
+
+    private static T AtColumnSpan<T>(T control, int span) where T : Control
+    {
+        Grid.SetColumnSpan(control, span);
+        return control;
+    }
     private Menu BuildApplicationMenu()
     {
         var editors = new MenuItem { Header = "Editors" };
@@ -110,6 +122,7 @@ internal sealed class WorkspaceRuntimeStrip : UserControl, IDisposable
                     ("Save current table as…", "action.save-as")),
                 workspaceMenu,
                 editors,
+                ViewMenu,
                 DomainMenu("Navigate",
                     ("Previous workspace · Alt+Left", "action.back"),
                     ("Find a command · Ctrl+K", "ui.commands")),
@@ -160,7 +173,7 @@ internal sealed class WorkspaceRuntimeStrip : UserControl, IDisposable
         _context.IsVisible = runtime;
         // Keep an operation result's state for restoration, but collapse its row too.
         var container = (Grid)((Border)Content!).Child!;
-        container.RowDefinitions[2].Height = runtime ? GridLength.Auto : new GridLength(0);
+        container.RowDefinitions[1].Height = runtime ? GridLength.Auto : new GridLength(0);
         _operationStatus.ClipToBounds = true;
     }
 
@@ -185,7 +198,7 @@ internal sealed class WorkspaceRuntimeStrip : UserControl, IDisposable
             _status = result.Status; ShowStatus(result.Status);
             _message.Text = $"{result.Action} ready";
             _operationStatus.IsVisible = true;
-            _message.Foreground = new SolidColorBrush(Color.Parse("#54D68B"));
+            _message.Foreground = UiTheme.Success;
             ToolTip.SetTip(_message, result.Detail);
             DesktopCrashLogger.Debug("SERVER", "runtime-strip-action", ("action", result.Action), ("detail", result.Detail));
         }
@@ -196,7 +209,7 @@ internal sealed class WorkspaceRuntimeStrip : UserControl, IDisposable
             ToolTip.SetTip(ComponentButton(component), exception.Message);
             _message.Text = $"{component.ToString().ToUpperInvariant()} failed · hover for details";
             _operationStatus.IsVisible = true;
-            _message.Foreground = new SolidColorBrush(Color.Parse("#E15A64"));
+            _message.Foreground = UiTheme.Danger;
             ToolTip.SetTip(_message, exception.Message);
         }
         finally { SetBusy(false); await RefreshAsync(); }
@@ -274,9 +287,9 @@ internal sealed class WorkspaceRuntimeStrip : UserControl, IDisposable
     private Button ComponentButton(Component component) => component switch { Component.Sql => _sql, Component.Auth => _auth, _ => _world };
     private static Button ComponentButton(string label, TextBlock light) => new()
     {
-        Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { light, new TextBlock { Text = label, FontSize = 10, FontWeight = FontWeight.SemiBold } } }
+        Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { light, new TextBlock { Text = label, FontSize = UiTheme.FontCaption, FontWeight = FontWeight.SemiBold } } }
     };
-    private static TextBlock Light() => new() { Text = "●", FontSize = 10, VerticalAlignment = VerticalAlignment.Center };
+    private static TextBlock Light() => new() { Text = "●", FontSize = UiTheme.FontCaption, VerticalAlignment = VerticalAlignment.Center };
     private static T AtColumn<T>(T control, int column) where T : Control
     {
         Grid.SetColumn(control, column);
@@ -287,7 +300,7 @@ internal sealed class WorkspaceRuntimeStrip : UserControl, IDisposable
         Grid.SetRow(control, row);
         return control;
     }
-    private static void Paint(TextBlock light, bool? running) => light.Foreground = new SolidColorBrush(Color.Parse(running switch { true => "#54D68B", false => "#E15A64", null => "#677287" }));
+    private static void Paint(TextBlock light, bool? running) => light.Foreground = UiTheme.Pick((running switch { true => "#54D68B", false => "#E15A64", null => "#677287" }));
     private enum Component { Sql, Auth, World }
 
     public void Dispose()

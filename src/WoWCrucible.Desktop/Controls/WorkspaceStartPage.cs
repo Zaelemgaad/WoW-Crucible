@@ -17,28 +17,36 @@ internal sealed class WorkspaceStartPage : UserControl
         setup.Click += (_, _) => CommandRequested?.Invoke(this, "workspace.setup");
         var header = new StackPanel { Spacing = 10, Margin = new Thickness(10, 8, 10, 18), Children =
         {
-            new TextBlock { Text = "What do you want to work on?", FontSize = 24, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap },
-            new TextBlock { Text = "Choose an editor. Open work stays in tabs above; the tool browser stays beside you.", Foreground = Brush.Parse("#AEB8C9"), TextWrapping = TextWrapping.Wrap },
+            new TextBlock { Text = "What do you want to work on?", FontSize = UiTheme.FontHero, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap },
+            new TextBlock { Text = "Pick a tool. Everything you open stays in a tab above, and the tool list stays on the left.", Foreground = UiTheme.TextMuted, TextWrapping = TextWrapping.Wrap },
             setup
         } };
-        foreach (var group in WorkspaceNavigation.Groups.Take(4))
+        foreach (var group in WorkspaceNavigation.Groups)
         {
-            var list = new StackPanel { Spacing = 3, Margin = new Thickness(14) };
-            list.Children.Add(new TextBlock { Text = group.Title, FontSize = 17, FontWeight = FontWeight.SemiBold, Margin = new Thickness(4, 0, 4, 10) });
+            var list = new StackPanel { Spacing = 2, Margin = new Thickness(12) };
+            list.Children.Add(new TextBlock { Text = group.Title, Classes = { "h2" }, Margin = new Thickness(8, 0, 8, 8) });
             foreach (var id in group.Commands)
             {
                 var command = WorkspaceNavigation.Command(id);
-                var button = new Button { Content = new TextBlock { Text = WorkspaceNavigation.Label(id), TextWrapping = TextWrapping.Wrap },
-                    Background = Brushes.Transparent, BorderThickness = new Thickness(0), HorizontalContentAlignment = HorizontalAlignment.Left };
+                var summary = command.Description.Split(". ", 2)[0].TrimEnd('.');
+                var button = new Button
+                {
+                    Content = new StackPanel { Spacing = 2, Children =
+                    {
+                        new TextBlock { Text = WorkspaceNavigation.Label(id), FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap },
+                        new TextBlock { Text = summary, Classes = { "caption" }, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis }
+                    } },
+                    Classes = { "subtle" }, Padding = new Thickness(8, 6), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left
+                };
                 ToolTip.SetTip(button, command.Description);
                 button.Click += (_, _) => CommandRequested?.Invoke(this, id);
                 list.Children.Add(button);
             }
-            _groups.Children.Add(new Border { Margin = new Thickness(8), Child = list, Background = Brush.Parse("#121A27"),
-                BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6) });
+            _groups.Children.Add(new Border { Margin = new Thickness(8), Child = list, Background = UiTheme.Surface,
+                BorderBrush = UiTheme.Border, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6) });
         }
         Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             Content = new StackPanel { Margin = new Thickness(14), Children = { header, _groups } } };
-        SizeChanged += (_, args) => _groups.Columns = args.NewSize.Width >= 750 ? 2 : 1;
+        SizeChanged += (_, args) => _groups.Columns = args.NewSize.Width >= 1250 ? 3 : args.NewSize.Width >= 750 ? 2 : 1;
     }
 }

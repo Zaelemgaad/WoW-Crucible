@@ -23,7 +23,7 @@ internal sealed class ItemWorkbenchView : UserControl, IDisposable, IFeatureWork
     private readonly TextBox _user = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly TextBox _password = new() { PasswordChar = '●', HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly TextBox _database = new() { Text = "acore_world", HorizontalAlignment = HorizontalAlignment.Stretch };
-    private readonly TextBlock _status = new() { Text = "Ready", Foreground = new SolidColorBrush(Color.Parse("#99A5B8")) };
+    private readonly TextBlock _status = new() { Text = "Ready", Foreground = UiTheme.TextMuted };
     private readonly Button _connectionToggle = new() { Content = "Database ▾" };
     private readonly Popup _connectionPopup = new()
     {
@@ -50,7 +50,7 @@ internal sealed class ItemWorkbenchView : UserControl, IDisposable, IFeatureWork
     private readonly TextBox _favoriteMpq = new() { PlaceholderText = "Optional related MPQ path saved with favorites…" };
     private readonly ListBox _items = new();
     private readonly TextBlock _auditSummary = new() { TextWrapping = TextWrapping.Wrap };
-    private readonly TextBlock _inspection = new() { TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#AEB8C8")) };
+    private readonly TextBlock _inspection = new() { TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private ItemAcquisitionAudit? _audit;
     private IReadOnlyDictionary<string, object?>? _loadedSqlRow;
     private IReadOnlyDictionary<uint, ItemCatalogEntry> _auditById = new Dictionary<uint, ItemCatalogEntry>();
@@ -72,9 +72,9 @@ internal sealed class ItemWorkbenchView : UserControl, IDisposable, IFeatureWork
     // can only have one visual parent, so each tab needs its own path editor even
     // though both start from the same configured schema path.
     private readonly TextBox _clientItemSchemaPath = new() { PlaceholderText = "WotLK schema XML" };
-    private readonly TextBlock _clientItemSummary = new() { TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#AEB8C8")) };
+    private readonly TextBlock _clientItemSummary = new() { TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private readonly ListBox _clientItemRows = new();
-    private readonly Border _clientItemConfirmation = new() { IsVisible = false, BorderBrush = new SolidColorBrush(Color.Parse("#6E5426")), BorderThickness = new Thickness(1), Padding = new Thickness(10) };
+    private readonly Border _clientItemConfirmation = new() { IsVisible = false, BorderBrush = UiTheme.AccentSoft, BorderThickness = new Thickness(1), Padding = new Thickness(10) };
     private ItemClientSyncPlan? _pendingClientItemPlan;
     private sealed record ClientItemReviewRow(uint Id, string State, string Detail);
 
@@ -103,18 +103,18 @@ internal sealed class ItemWorkbenchView : UserControl, IDisposable, IFeatureWork
                     new TextBlock
                     {
                         Text = item.HasKnownAcquisitionPath ? "KNOWN ACQUISITION PATH" : "NO KNOWN ACQUISITION PATH",
-                        FontSize = 10,
+                        FontSize = UiTheme.FontCaption,
                         FontWeight = FontWeight.Bold,
-                        Foreground = new SolidColorBrush(Color.Parse(item.HasKnownAcquisitionPath ? "#79B58A" : "#E0A55B"))
+                        Foreground = UiTheme.Pick((item.HasKnownAcquisitionPath ? "#79B58A" : "#E0A55B"))
                     },
                     new TextBlock { Text = item.Name, TextWrapping = TextWrapping.Wrap },
-                    new TextBlock { Text = PresenceName(item), FontSize = 10, Foreground = new SolidColorBrush(Color.Parse(item.Presence == ItemCatalogPresence.ClientOnly ? "#D4A45F" : "#8190A6")) }
+                    new TextBlock { Text = PresenceName(item), FontSize = UiTheme.FontCaption, Foreground = UiTheme.Pick((item.Presence == ItemCatalogPresence.ClientOnly ? "#D4A45F" : "#8190A6")) }
                 }
             };
             var explanation = item.HasKnownAcquisitionPath
                 ? $"Known path · {string.Join("; ", item.AcquisitionSources.Take(2))}"
                 : $"{ReviewGroupName(item.ReviewGroup)} · {item.NoPathReview.FirstOrDefault() ?? "No accepted acquisition evidence found."}";
-            identity.Children.Add(new TextBlock { Text = explanation, TextWrapping = TextWrapping.Wrap, FontSize = 10, Foreground = new SolidColorBrush(Color.Parse(item.HasKnownAcquisitionPath ? "#79B58A" : "#D4A45F")) });
+            identity.Children.Add(new TextBlock { Text = explanation, TextWrapping = TextWrapping.Wrap, FontSize = UiTheme.FontCaption, Foreground = UiTheme.Pick((item.HasKnownAcquisitionPath ? "#79B58A" : "#D4A45F")) });
             Grid.SetColumn(identity, 1); panel.Children.Add(identity);
             AddCell(panel, QualityName(item.Quality), 2); AddCell(panel, $"iLvl {item.ItemLevel}", 3); AddCell(panel, item.ItemSetId == 0 ? "No set" : $"Set {item.ItemSetId}", 4); return panel;
         });
@@ -155,8 +155,8 @@ internal sealed class ItemWorkbenchView : UserControl, IDisposable, IFeatureWork
         _reviewGroup.SelectionChanged += (_, _) => ApplyAuditFilter();
         _clientItemRows.ItemTemplate = new FuncDataTemplate<ClientItemReviewRow>((row, _) => row is null ? new Border() : new Border
         {
-            BorderBrush = new SolidColorBrush(Color.Parse("#293347")), BorderThickness = new Thickness(1), Padding = new Thickness(8), Margin = new Thickness(0, 0, 0, 6),
-            Child = new StackPanel { Spacing = 3, Children = { new TextBlock { Text = $"{row.Id:N0} · {row.State}", FontWeight = FontWeight.SemiBold }, new TextBlock { Text = row.Detail, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#9AA5B7")) } } }
+            BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Padding = new Thickness(8), Margin = new Thickness(0, 0, 0, 6),
+            Child = new StackPanel { Spacing = 3, Children = { new TextBlock { Text = $"{row.Id:N0} · {row.State}", FontWeight = FontWeight.SemiBold }, new TextBlock { Text = row.Detail, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted } } }
         });
 
         var root = new Grid { RowDefinitions = new("*,Auto") };
@@ -181,7 +181,7 @@ internal sealed class ItemWorkbenchView : UserControl, IDisposable, IFeatureWork
             {
                 new Border
                 {
-                    BorderBrush = new SolidColorBrush(Color.Parse("#2B3445")), BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(8, 4),
+                    BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(8, 4),
                     Child = new WrapPanel
                     {
                         Children =
@@ -208,7 +208,7 @@ internal sealed class ItemWorkbenchView : UserControl, IDisposable, IFeatureWork
         _acquisitionDbc.TextChanged += (_, _) => InvalidateAuditIfTargetChanged();
         _coreSource.TextChanged += (_, _) => InvalidateAuditIfTargetChanged();
         root.Children.Add(_tabs);
-        var statusBorder = new Border { BorderBrush = new SolidColorBrush(Color.Parse("#2B3445")), BorderThickness = new Thickness(0,1,0,0), Padding = new Thickness(14,7), Child = _status };
+        var statusBorder = new Border { BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0,1,0,0), Padding = new Thickness(14,7), Child = _status };
         Grid.SetRow(statusBorder, 1); root.Children.Add(statusBorder); Content = root;
     }
 
@@ -231,8 +231,8 @@ internal sealed class ItemWorkbenchView : UserControl, IDisposable, IFeatureWork
     private void ConfigureConnectionPopup()
     {
         var connect = AccentButton("Connect & share with SQL Studio"); connect.Click += async (_, _) => await ConnectDatabaseAsync(false);
-        var heading = new TextBlock { Text = "LIVE WORLD DATABASE", FontSize = 10, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(Color.Parse("#C58A2B")), VerticalAlignment = VerticalAlignment.Center };
-        var privacy = new TextBlock { Text = "Password remains in memory only.", Foreground = new SolidColorBrush(Color.Parse("#78859A")), FontSize = 10, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+        var heading = new TextBlock { Text = "LIVE WORLD DATABASE", FontSize = UiTheme.FontCaption, FontWeight = FontWeight.Bold, Foreground = UiTheme.Accent, VerticalAlignment = VerticalAlignment.Center };
+        var privacy = new TextBlock { Text = "Password remains in memory only.", Foreground = UiTheme.TextFaint, FontSize = UiTheme.FontCaption, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         connect.HorizontalAlignment = HorizontalAlignment.Stretch;
         var fields = new Grid { ColumnDefinitions = new("Auto,*"), RowDefinitions = new("Auto,Auto,Auto,Auto,Auto"), ColumnSpacing = 7, RowSpacing = 5 };
         AddConnectionField(fields, 0, "Host", _host);
@@ -243,8 +243,8 @@ internal sealed class ItemWorkbenchView : UserControl, IDisposable, IFeatureWork
         _connectionPopup.PlacementTarget = _connectionToggle;
         _connectionPopup.Child = new Border
         {
-            Background = new SolidColorBrush(Color.Parse("#111722")),
-            BorderBrush = new SolidColorBrush(Color.Parse("#39465E")),
+            Background = UiTheme.Surface,
+            BorderBrush = UiTheme.Border,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(7),
             Padding = new Thickness(12),
@@ -273,8 +273,10 @@ internal sealed class ItemWorkbenchView : UserControl, IDisposable, IFeatureWork
         var header = new StackPanel { Spacing = 7, Margin = new Thickness(0,0,0,8), Children = { new WrapPanel { Children = { audit, reset, _auditSummary } }, exactRow, _search, classificationRow, groupRow } };
         var rowActions = new WrapPanel { Children = { inspect, edit, fullSql, favorite, recoverClient } };
         var paths = new Grid { ColumnDefinitions = new("*,Auto"), RowDefinitions = new("Auto,Auto,Auto"), ColumnSpacing = 8, RowSpacing = 6, Margin = new Thickness(0,0,0,8), Children = { _acquisitionDbc, WithColumn(browseDbc, 1), WithRow(_coreSource, 1), WithRow(WithColumn(browseCore, 1), 1), WithRow(_favoriteMpq, 2), WithRow(WithColumn(browseMpq, 1), 2) } };
-        var note = new TextBlock { Text = "This is an acquisition audit, not a short hand-picked cut-item list. The complete stock/custom world can legitimately contain thousands of no-path rows: player candidates, NPC equipment, deprecated content, tests, developer cheats, and client-only Item.dbc identities. Type 17, 17802, or a numeric batch into either search field to pin exact IDs above every classification/review filter; text searches remain broad. A client-only row is not treated as a usable item: Crucible preserves its eight proven client fields and opens an INSERT draft, but requires deliberate server name/stats/spells/behavior authoring. SQL-backed rows can be favorited with optional DBC/DB2 and MPQ paths, opened in the decoded editor, or handed to the complete SQL row editor. Proven SmartAI player grants and reachable spell-script create-item commands are included. Core-source calls show exact class/callback/loader/file/line evidence. Only a clean Git revision matching the running core plus source registration, live SQL binding, and a proven trigger may change classification; currently that admits reachable ItemScript.OnExpire chains while conditional spell/aura, creature, OutdoorPvP, dirty, and mismatched-source calls remain review-only.", TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#8995A9")), Margin = new Thickness(0,0,0,10) };
-        return new Grid { RowDefinitions = new("Auto,Auto,Auto,Auto,Auto,*"), Margin = new Thickness(4), Children = { header, WithRow(rowActions, 1), WithRow(paths, 2), WithRow(note, 3), WithRow(_inspection, 4), WithRow(new Border { BorderBrush = new SolidColorBrush(Color.Parse("#293347")), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Child = _items }, 5) } };
+        var note = new TextBlock { Text = "This is an acquisition audit, not a short hand-picked cut-item list. The complete stock/custom world can legitimately contain thousands of no-path rows: player candidates, NPC equipment, deprecated content, tests, developer cheats, and client-only Item.dbc identities. Type 17, 17802, or a numeric batch into either search field to pin exact IDs above every classification/review filter; text searches remain broad. A client-only row is not treated as a usable item: Crucible preserves its eight proven client fields and opens an INSERT draft, but requires deliberate server name/stats/spells/behavior authoring. SQL-backed rows can be favorited with optional DBC/DB2 and MPQ paths, opened in the decoded editor, or handed to the complete SQL row editor. Proven SmartAI player grants and reachable spell-script create-item commands are included. Core-source calls show exact class/callback/loader/file/line evidence. Only a clean Git revision matching the running core plus source registration, live SQL binding, and a proven trigger may change classification; currently that admits reachable ItemScript.OnExpire chains while conditional spell/aura, creature, OutdoorPvP, dirty, and mismatched-source calls remain review-only.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted, Margin = new Thickness(0,0,0,10) };
+        // The filters and the explanation scroll on their own above the item list, which always keeps the rest of the page.
+        return new Controls.ControlsAboveContent(new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Content = new StackPanel { Children = { header, rowActions, paths, note, _inspection } } },
+            new Border { BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Child = _items }) { Margin = new Thickness(4), MaxControlsShare = 0.55 };
     }
 
     private Control ClientItemSyncPage()
@@ -297,8 +299,8 @@ internal sealed class ItemWorkbenchView : UserControl, IDisposable, IFeatureWork
                     Spacing = 7,
                     Children =
                     {
-                        new TextBlock { Text = "Safe item_template → Item.dbc synchronization", FontSize = 18, FontWeight = FontWeight.SemiBold },
-                        new TextBlock { Text = "Unlike the legacy ClientItem workflow, Crucible never regenerates Item.dbc from SQL and therefore never deletes client-only/NPC equipment records. Existing rows are preserved, SQL-backed rows are added or updated field-by-field, and every display ID must exist in ItemDisplayInfo.dbc. Planning and bundle creation do not write to SQL or the configured DBC folder.", TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#9AA5B7")) },
+                        new TextBlock { Text = "Safe item_template → Item.dbc synchronization", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold },
+                        new TextBlock { Text = "Unlike the legacy ClientItem workflow, Crucible never regenerates Item.dbc from SQL and therefore never deletes client-only/NPC equipment records. Existing rows are preserved, SQL-backed rows are added or updated field-by-field, and every display ID must exist in ItemDisplayInfo.dbc. Planning and bundle creation do not write to SQL or the configured DBC folder.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted },
                         paths,
                         new WrapPanel { Children = { inspect, export, build } },
                         _clientItemSummary
@@ -379,7 +381,7 @@ internal sealed class ItemWorkbenchView : UserControl, IDisposable, IFeatureWork
         var reserve = AccentButton("Reserve verified item ID"); reserve.Click += async (_, _) => await ReserveItemIdAsync();
         var projects = new Button { Content = "Projects & shared IDs" }; projects.Click += (_, _) => ProjectWorkspaceRequested?.Invoke(this, EventArgs.Empty);
         var form = Form(("Source item ID", _cloneSource), ("New item ID", _cloneDestination), ("Name suffix", _cloneSuffix), ("New item-set ID (optional)", _cloneSet));
-        return new ScrollViewer { Content = new StackPanel { Spacing = 14, Margin = new Thickness(20), HorizontalAlignment = HorizontalAlignment.Stretch, Children = { new TextBlock { Text = "Full item copying", FontSize = 22, FontWeight = FontWeight.SemiBold }, new TextBlock { Text = "Copies every writable item_template column exposed by the current core—including unknown/custom columns—and matching locale rows. Existing destination IDs are refused rather than replaced. An active Crucible project can allocate the destination against both live item_template and Item.dbc before the copy.", TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#9AA5B7")) }, form, new WrapPanel { Children = { reserve, projects, clone } }, new Border { Padding = new Thickness(14), CornerRadius = new CornerRadius(6), BorderBrush = new SolidColorBrush(Color.Parse("#2B3548")), BorderThickness = new Thickness(1), Child = _cloneResult } } } };
+        return new ScrollViewer { Content = new StackPanel { Spacing = 14, Margin = new Thickness(20), HorizontalAlignment = HorizontalAlignment.Stretch, Children = { new TextBlock { Text = "Full item copying", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold }, new TextBlock { Text = "Copies every writable item_template column exposed by the current core—including unknown/custom columns—and matching locale rows. Existing destination IDs are refused rather than replaced. An active Crucible project can allocate the destination against both live item_template and Item.dbc before the copy.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted }, form, new WrapPanel { Children = { reserve, projects, clone } }, new Border { Padding = new Thickness(14), CornerRadius = new CornerRadius(6), BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = _cloneResult } } } };
     }
 
     private Control ItemSetPage()
@@ -396,7 +398,7 @@ internal sealed class ItemWorkbenchView : UserControl, IDisposable, IFeatureWork
         var applyEffects = AccentButton("Write set effects to output"); applyEffects.Click += async (_, _) => await ApplyEffectsAsync();
         var browseEffects = new Button { Content = "Output…" }; browseEffects.Click += async (_, _) => await PickOutputAsync(_effectsOutput, "ItemSet-effects.dbc");
         var effectsGrid = Form(("Bonuses", _effects), ("Output", Row(_effectsOutput, browseEffects)));
-        var content = new StackPanel { Spacing = 13, Margin = new Thickness(14), Children = { paths, new Border { Padding = new Thickness(10), BorderBrush = new SolidColorBrush(Color.Parse("#293347")), BorderThickness = new Thickness(1), Child = new ScrollViewer { Content = _setOutput } }, new TextBlock { Text = "Clone membership", FontSize = 17, FontWeight = FontWeight.SemiBold }, cloneGrid, clone, new TextBlock { Text = "Edit up to eight set bonuses", FontSize = 17, FontWeight = FontWeight.SemiBold }, effectsGrid, applyEffects } };
+        var content = new StackPanel { Spacing = 13, Margin = new Thickness(14), Children = { paths, new Border { Padding = new Thickness(10), BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = _setOutput }, new TextBlock { Text = "Clone membership", FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold }, cloneGrid, clone, new TextBlock { Text = "Edit up to eight set bonuses", FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold }, effectsGrid, applyEffects } };
         return new ScrollViewer { Content = content };
     }
 
@@ -763,7 +765,7 @@ internal sealed class ItemWorkbenchView : UserControl, IDisposable, IFeatureWork
     private static Grid Row(Control first, Control second) { var grid = new Grid { ColumnDefinitions = new("*,Auto") }; grid.Children.Add(first); Grid.SetColumn(second,1); second.Margin = new Thickness(6,0,0,0); grid.Children.Add(second); return grid; }
     private static void AddConnectionField(Grid fields, int row, string label, Control input)
     {
-        var caption = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, FontSize = 11 };
+        var caption = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, FontSize = UiTheme.FontCaption };
         Grid.SetRow(caption, row);
         Grid.SetRow(input, row);
         Grid.SetColumn(input, 1);

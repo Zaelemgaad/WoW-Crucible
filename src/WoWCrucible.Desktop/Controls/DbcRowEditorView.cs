@@ -65,9 +65,9 @@ internal sealed class DbcRowEditorView : UserControl
                 .Concat(Enumerable.Range(1, 10).SelectMany(index => new[] { document.Schema.Columns[index], document.Schema.Columns[index + 10] }));
         foreach (var column in columns)
         {
-            var label = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = Brush.Parse("#BBC1C8") };
+            var label = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = UiTheme.FontCaption, Foreground = UiTheme.TextMuted };
             ToolTip.SetTip(label, $"{column.Name}\n{column.Type}");
-            var value = new TextBox { FontSize = 13 };
+            var value = new TextBox { FontSize = UiTheme.FontSmall };
             AutomationProperties.SetAutomationId(value, $"DbcRowField_{column.Index}");
             AutomationProperties.SetName(value, column.Name);
             var choice = new ComboBox
@@ -77,8 +77,8 @@ internal sealed class DbcRowEditorView : UserControl
             };
             AutomationProperties.SetAutomationId(choice, $"DbcRowChoice_{column.Index}");
             AutomationProperties.SetName(choice, $"{column.Name} named value");
-            var meaning = new TextBlock { FontSize = 11, Foreground = Brush.Parse("#93B6D7"), TextWrapping = TextWrapping.Wrap };
-            var error = new TextBlock { IsVisible = false, FontSize = 12, Foreground = Brush.Parse("#F18F88"), TextWrapping = TextWrapping.Wrap };
+            var meaning = new TextBlock { FontSize = UiTheme.FontCaption, Foreground = UiTheme.Info, TextWrapping = TextWrapping.Wrap };
+            var error = new TextBlock { IsVisible = false, FontSize = UiTheme.FontCaption, Foreground = UiTheme.Danger, TextWrapping = TextWrapping.Wrap };
             var field = new Field(column, label, value, choice, meaning, error);
             _fields.Add(field);
             var controls = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 6, Children = { value, choice } };

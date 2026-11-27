@@ -28,7 +28,7 @@ internal sealed class ToolInventoryView : UserControl
         var browse = new Button { Content = "Workspace…" }; browse.Click += async (_, _) => await ChooseWorkspaceAsync();
         var refresh = new Button { Content = "Rescan" }; refresh.Click += async (_, _) => await LoadAsync();
         var reveal = new Button { Content = "Reveal selected" }; reveal.Click += (_, _) => RevealSelected();
-        var heading = new WrapPanel { Children = { back, new TextBlock { Text = "TOOL CONSOLIDATION INVENTORY", FontSize = 18, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0) } } };
+        var heading = new WrapPanel { Children = { back, new TextBlock { Text = "TOOL CONSOLIDATION INVENTORY", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0) } } };
         var path = new Grid { ColumnDefinitions = new("*,Auto,Auto"), ColumnSpacing = 8, Children = { _workspace, WithColumn(browse, 1), WithColumn(refresh, 2) } };
         var filters = new Grid { ColumnDefinitions = new("*,Auto,Auto"), ColumnSpacing = 8, Children = { _search, WithColumn(_statusFilter, 1), WithColumn(reveal, 2) } };
         _entries.ItemTemplate = new FuncDataTemplate<ToolInventoryEntry>((entry, _) => entry is null ? new Grid() : BuildEntry(entry));
@@ -38,7 +38,7 @@ internal sealed class ToolInventoryView : UserControl
         {
             RowDefinitions = new("Auto,Auto,Auto,Auto,*,Auto"), Margin = new Thickness(12), RowSpacing = 8, Children =
             {
-                heading, WithRow(path, 1), WithRow(filters, 2), WithRow(_summary, 3), WithRow(new Border { BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1), Child = _entries }, 4), WithRow(_selection, 5)
+                heading, WithRow(path, 1), WithRow(filters, 2), WithRow(_summary, 3), WithRow(new Border { BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = _entries }, 4), WithRow(_selection, 5)
             }
         };
     }
@@ -89,19 +89,19 @@ internal sealed class ToolInventoryView : UserControl
         var color = entry.Status switch { ToolInventoryStatus.Unassigned => "#E98472", ToolInventoryStatus.Missing => "#D2A95F", _ => "#79D7A8" };
         return new Border
         {
-            BorderBrush = Brush.Parse("#273044"), BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(8, 6), Child = new StackPanel
+            BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(8, 6), Child = new StackPanel
             {
                 Spacing = 3, Children =
                 {
-                    new WrapPanel { Children = { new TextBlock { Text = entry.Status == ToolInventoryStatus.Unassigned ? "NEW UNASSIGNED" : entry.Status.ToString().ToUpperInvariant(), Foreground = Brush.Parse(color), FontWeight = FontWeight.Bold, FontSize = 10, Margin = new Thickness(0,0,8,0) }, new TextBlock { Text = entry.RelativePath, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap }, new TextBlock { Text = $" · {entry.Scope}", Foreground = Brush.Parse("#7F8A9F") } } },
-                    new TextBlock { Text = entry.Capability, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#AAB3C2") },
-                    new TextBlock { Text = $"→ {entry.CrucibleDestination}", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8793A7") }
+                    new WrapPanel { Children = { new TextBlock { Text = entry.Status == ToolInventoryStatus.Unassigned ? "NEW UNASSIGNED" : entry.Status.ToString().ToUpperInvariant(), Foreground = UiTheme.Pick(color), FontWeight = FontWeight.Bold, FontSize = UiTheme.FontCaption, Margin = new Thickness(0,0,8,0) }, new TextBlock { Text = entry.RelativePath, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap }, new TextBlock { Text = $" · {entry.Scope}", Foreground = UiTheme.TextFaint } } },
+                    new TextBlock { Text = entry.Capability, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted },
+                    new TextBlock { Text = $"→ {entry.CrucibleDestination}", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted }
                 }
             }
         };
     }
 
-    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#99A5B8") };
+    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private static T WithRow<T>(T control, int row) where T : Control { Grid.SetRow(control, row); return control; }
     private static T WithColumn<T>(T control, int column) where T : Control { Grid.SetColumn(control, column); return control; }
 }

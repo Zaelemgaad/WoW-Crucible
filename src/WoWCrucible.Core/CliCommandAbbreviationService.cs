@@ -36,6 +36,7 @@ public static class CliCommandAbbreviationService
             ["casc"] = Words("list tree extract extract-folder"),
             ["manifest"] = Words("create list validate build"),
             ["data"] = Words("export build verify"),
+            ["class"] = Words("list import import-file validate export compare"),
             ["db"] = Words("draft-template schemas inspect favorites rows pet-curve pet-compare pet-preview pet-graph table-admin table-design process-list user-list account join index query export import dependency-snapshot content-plan snapshot snapshot-inspect recovery-audit recovery-inspect reference-search item-audit item-inspect item-clone spell-inspect object-compose objects object-show object-dependencies object-export object-drop object-set object-rollback view-set event-state sync-bridge sync-bridge-inspect sync-plan sync-inspect sync-apply sync-rollback"),
             ["dbc"] =
             [
@@ -51,7 +52,10 @@ public static class CliCommandAbbreviationService
             ["database"] = "db",
             ["assets"] = "asset",
             ["projects"] = "project",
-            ["work"] = "workspace"
+            ["work"] = "workspace",
+            // Exact only, so that "cl" stays the established shorthand for client.
+            ["class"] = "class",
+            ["classes"] = "class"
         };
 
     private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> OperationAliases =

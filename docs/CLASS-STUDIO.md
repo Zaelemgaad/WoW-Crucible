@@ -1,232 +1,175 @@
-# Class Studio
+# Class Studio (Classes & talents)
 
-Open **Game content → Class Studio**, search for it in **Commands**, or run
-`"WoW Crucible.exe" --class-studio`. The editor opens in a retained Crucible
-workspace tab. It reads the packaged frontend directly from disk and calls
-Crucible's data readers through native WebView2 messages. There is no HTTP
-listener, localhost port, external browser launch, or separate service to start.
-Switching or closing the tab keeps its loaded records and in-progress controls
-available for reopening during the session.
+Open **Classes & talents** in the tool list, or run `"WoW Crucible.exe" --class-studio`.
+Class Studio creates classes, edits and merges their talent trees, previews them like
+the in-game talent frame, checks them and exports them to the standard 3.3.5 tables
+and AzerothCore SQL. It is part of the app itself; it needs no browser component.
 
-There is one frontend, in `src/WoWCrucible.ClassStudio`, packaged by the desktop
-project. The embedded display uses the Microsoft.Web.WebView2 Core SDK pinned in
-`build/WebView2.props`; its loaders ship with the desktop build. The Windows
-WebView2 Runtime must be installed (144.0.3719.104 was present on the verified PC).
-No additional machine-wide software was installed for this integration. See
-[Microsoft's runtime distribution documentation](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution)
-for another PC that lacks the runtime.
+## Drafts, undo and game data
 
-The existing local `E:\wowps\3.3.5 WOTLK\site\app` directory is a junction to this
-source directory. Its original file URL remains usable for offline talent planning.
-To transfer existing browser designs to the Crucible session, use **Export entire
-workspace** in the old page, then **Restore workspace** in Class Studio. Individual
-talent JSON files still use **Import JSON**. Restore replaces the current editor
-workspace; export it first if both designs matter.
+- **Your classes** on the left lists your drafts. Each draft is one JSON file in
+  `Config\ClassStudio`, written after **every** change, so closing the app or a crash
+  never loses work. **Save a copy…** writes the design to a file you choose.
+- **Undo / Redo** (Ctrl+Z / Ctrl+Y) step back and forward through every change of the
+  open class, with the change named in the tooltip.
+- **Game data…** chooses the DBC folder Class Studio reads (a `dbc`, `data\dbc` or
+  `DBFilesClient` folder, or a server/client folder holding one). It starts with the
+  server DBC folder from Client & server setup. With game data, spell names, spell
+  text and icons are shown, existing classes can be copied, and the checks cover
+  missing spells and icons.
+- The first time Class Studio opens, it brings along the class drafts of the earlier
+  web Class Studio from `Config\class-studio.json` (`twc.class.*` and realm drafts).
+  That file is left as it was.
 
-## Realm selection and restoring data
+## 1. Create a class
 
-The small **gear** at the upper right toggles editor settings, modes, import/export
-and source controls. It opens an overlay, so showing it does not resize boards or
-consume canvas height. Escape closes it; its visibility is remembered.
+**New class** starts an empty class with three empty trees, a free class ID (12 and
+up), every race, and cloth and leather. **Start from a class** copies a class from the
+game data (with its trees, talents, requirements, spells, proficiencies and races) or
+one of the ten bundled stock Wrath classes. **Import file…** opens a Class Studio
+design, a talent file exported by the earlier web Class Studio, or its
+`class-studio.json`.
 
-**Realm / data** inside the gear lists installed world configurations, using
-realm names from the shared login database. Opening the editor restores your last
-selection, including the bundled reference or manually selected sources. A new
-session starts with the bundled reference instead of choosing CoA for you. The CoA installation exposes Conquest Of Azeroth, Area 52,
-Dawnrise, Bronzebeard and WoW Remix. Each uses its own world database and the same
-configured client. Reading them does not start or restart a server.
+The **Class** page holds the identity: name, class token (ChrClasses file name, such as
+`TEMPLAR`), class ID (1–31, because class masks are 32 bits; the page says whether the
+ID is free or which class it changes), the class to copy new rows from, the power type,
+the races that can play it, and armour and weapon proficiencies.
 
-The native **Workspace → Realm** menu and the item browser use the same discovered
-realm catalog. Selecting a realm connects its world database for SQL tools without
-starting or restarting servers. Class Studio remembers its selected dataset separately.
+The **Spells** page lists the abilities the class learns outside its talents: spell,
+level, and whether new characters start with it. **Copy spells from a class** adds a
+game-data class's spells.
 
-Class buttons and talent icons read actual textures from the configured client,
-using its class tokens, advancement/spell icon names and effective MPQ patch order.
+## 2. Edit talent trees
 
-CoA shows its 21 custom classes. The classless realms show Hero; Bronzebeard shows
-its ten classes; Remix follows the core policy, excluding Priest and separating
-imported advancement entries from the original Bronzebeard entries. Remix's client
-hooks supply its Templar name and Divine/Aegis/Judgement spec names. CoA boards use
-ChrSpecs display names and graph coordinates; Bronzebeard/Remix use their actual
-advancement grid positions. Original IDs and packed rows remain attached to talents.
-Choices sharing a position have a selector. Hero trees remain separated by class.
+The **Talents** page shows every tree side by side, drawn like the in-game frame (four
+columns, eleven rows, the tree's background, rank counters and requirement arrows).
+The trees shrink to fit the pane, so nothing scrolls.
 
-**Restore Original Data** restores the selected source's class content and points.
-It preserves board positions, sizes, stacking and scrolling, plus canvas settings.
-Geometry is stored separately and existing layouts migrate when read. **Restore
-workspace** is the distinct action that deliberately restores an entire backup.
+- Click a talent to edit it on the right: name, icon, number of ranks, row and column,
+  the talent it requires and at what rank, the Talent.dbc ID, and for each rank its
+  spell and text. A spell from the game data fills in its text and icon; the panel
+  shows the text as the game renders it.
+- Drag a talent to another cell to move it; dropping it on a talent swaps the two.
+- Double-click an empty cell, or select it and press **+ Talent**, to add a talent.
+  Delete removes the selected talent and any requirements on it.
+- Click a tree's name to rename it, set its icon, background, TalentTab ID and
+  spellbook skill line, move it left or right, or remove it. **+ Tree** adds one.
+- A rank without a spell is fine while designing: the export creates a passive
+  placeholder spell for it.
 
-Class edits and staged table changes are saved separately per realm. Free Mode
-remains a shared design workspace. **Bundled Wrath reference** opens the original
-offline reference and pre-existing reference-class drafts; it is explicitly labeled
-and does not masquerade as connected server content. **Choose source folders**
-allows loading another dataset. Existing custom classes remain available.
+## 3. Merge and overhaul
 
-## Canvas and windows
+The **Merge talents** page takes talents from another of your classes, a game-data
+class or a stock Wrath class, into one tree of this class (or a new tree):
 
-- Each spec and the sideboard has a grip at the upper left and a resize handle at
-  the lower right. The **⋯** menu holds **Fit**, copy and other board actions.
-  **Fit** sizes the window to its content and available height. The header keeps
-  the same height when switching Edit Mode, so fitted windows stay fitted.
-  Focus either handle and use arrow keys; Shift uses one-pixel steps.
-- **Grid** toggles the canvas background. **Grid spacing** accepts 1–64 pixels.
-  **Snap** aligns board centers to grid lines and aligns edges/centers to nearby
-  boards and viewport boundaries. Zoom changes the canvas scale.
-- New boards find unoccupied space. Moving an existing board never rearranges the
-  others. Positions, sizes, stacking, inner scrolling and canvas settings persist.
-- Normal classes and Free Mode both start with a 12-column, 40-row sideboard.
-  Widening or enlarging the window adds available columns/rows up to 64 in either
-  direction. Existing talents outside those dimensions are always retained.
-- **Layout → Hide editor toolbars** collapses the editor's top bars and returns
-  their space to the canvas. The same menu independently controls the application
-  menu, server status, workspace tabs and tool browser. **F6** hides surrounding
-  controls together; press it again or use **Restore controls** to return.
-- The page fits the viewport; only a canvas extending beyond it and individual
-  window contents scroll. Resizing deliberately below content width permits an
-  inner horizontal scrollbar. Default board sizes fit their columns.
-- The help strip has a corner X. Dismissal persists; **?** brings it back.
-  Talent dialogs and the spell window can be moved by their titles and resized.
-- Free Mode supports independent spec copies without creating fake classes.
-  **Drag → Move everywhere** removes the source after a successful transfer;
-  **Copy everywhere** retains it. Replacement cancellation leaves both unchanged.
+1. Choose where to take talents from and select them (Select all takes a whole class).
+2. Choose the tree to put them into.
+3. Choose what happens when the class already has the same talent: keep the existing
+   one, replace it with the incoming one, or keep both.
 
-## CoA sources and spellbooks
+The same talent means the same spell, the same spell under another ID or rank (same
+spell name in the game data), or the same talent name. Talents whose cell is taken move
+to the nearest free cell in the same row, then lower rows. A requirement comes along
+when the required talent does; otherwise it is removed and reported. **Preview** shows
+the result without changing anything; **Merge selected talents** applies it as one
+undoable change. Each merged talent remembers where it came from.
 
-Open **Spells & sources** and choose the server data/DBC directory, client root/Data
-directory, and CoA core source checkout. These initially use Crucible's configured
-workspace paths. Select **CoA / Ascension** as the client loader for the CoA client.
-The standard Wrath resolver remains available and retains its ambiguity checks.
+Rebalance afterwards on the Talents page: change ranks, move talents between rows,
+and use the preview and checks below.
 
-CoA's ascending, case-insensitive `patch-*.MPQ` filename precedence follows the
-installed checkout's `tools/New-CoAArchiveList.ps1` and
-`tools/Build-CoAPantyhoseItems.py`. Indexing caches archive identities; it does not
-copy the client or hash every large archive. Only required tables are extracted.
-Every loaded table identifies its archive/file and SHA-256. Server and client
-layers remain independently selectable. `customs/` is exposed separately rather
-than assuming a particular core's overlay semantics.
+## 4. Preview
 
-The editor reads Spell, ChrClasses, Talent, TalentTab, SkillLineAbility,
-SkillRaceClassInfo, SkillLine, SpellIcon, SpellDuration and SpellRadius with exact schemas. For CoA it also
-reads the verified fields of CharacterAdvancement, CharacterAdvancementClassTypes,
-CharacterAdvancementTabTypes, ChrSpecs, SpellRank and NPCTrainer. The packed advancement layout is checked as
-179 fields / 692 bytes; byte flags, unaligned fields and IDs above 65535 retain
-their actual values. Unknown packed fields are not guessed.
+**Preview points** on the Talents page turns the trees into the in-game frame: left
+click spends a point, right click takes one back. A row unlocks after 5 points in the
+rows above it, requirements must be met first, and a point cannot come back while a
+talent below still depends on it. Borders show what can be learned (green) and what is
+complete (gold).
 
-From the selected CoA core it reads the current `ClassSpells`, progression `Ranks`
-and `TaughtAbilities` arrays. These are source definitions, not proof of which
-binary is running. Additional compiled hooks may grant spells beyond these lists.
+## 5. Check
 
-For a selected realm, **Include connected world SQL** reads that realm’s configured
-world database. For manual folders it uses the connection from Workspace setup.
-Enable the option and refresh to include inspected starting, trainer, quest,
-rank, prerequisite, learned-spell and `spell_dbc` rows. Credentials never enter the
-browser. This uses read-only SELECTs. No server restart or game-file write occurs.
-Missing tables and missing connections are listed under source coverage; the editor
-does not claim a complete runtime learn list when a source is unavailable.
+The **Check** page (its tab shows the error count) lists:
 
-The class view follows class masks, exclusions, skills, talent ranks, CoA class
-groups, known core lists and transitive learn/rank relationships. Profession recipes
-remain in **All spells** instead of appearing as class abilities. Disabled CoA
-advancement entries remain editable in source tables; the displayed talent boards
-apply the selected realm's availability and client visibility rules.
-SQL-only spells appear in the catalog; matching SQL overrides are identified and
-have an **Open server SQL override** action. Large catalogs are paged.
+- errors, which stop an export: two talents in one cell, cells outside the frame, rank
+  counts outside 1–9, duplicate Talent IDs or TalentTab IDs, one spell used by two
+  talents or two ranks, spells that are not in the game data, requirements on missing
+  talents, on talents in another tree, below the talent, above the required talent's
+  rank count, or in a loop, and an invalid class token or ID;
+- warnings: rank gaps (ranks without spells), unreachable rows (fewer points above a
+  row than it needs), missing icons, more than three trees, empty trees, and class
+  spells that are also talent ranks.
 
-Select a row to edit its complete schema fields. **Clone as new** requires a new
-key; **New row** creates a blank record. **Learning rules / tables** exposes the
-actual relationship rows for additions, changes and removals. Numeric validation
-rejects invalid 32-bit values; SQL bigint/decimal text retains exact precision.
-Refresh keeps staged edits and reports changed source fingerprints.
+Double-click an issue to see its talent in the tree.
 
-**Use class talents** imports a selected class into the working editor. Stock
-Talent/TalentTab coordinates are retained. CoA uses ChrSpecs root relationships,
-real spec names, graph positions and connections. Bronzebeard/Remix map spec tokens
-to CharacterAdvancementTabTypes and retain column/row positions. All source records
-and requirements remain attached for export. The point-allocation preview remains
-an editor aid, not a complete emulator of every realm learning rule.
+## 6. Export
 
-Tooltip previews resolve spell fields, references and common client formatting.
-Character-dependent values appear as readable formulas. Unsupported instructions
-or absent data receive explicit unavailable-value notices; editable fields and
-exports retain the exact original template. See the [source and tooltip audit](class-studio-source-and-tooltip-audit.md)
-for all reviewed paths, tested counts and preview limits.
+The **Export** page starts from a DBC folder, which it only reads, and writes the
+tables that change into another folder:
 
-## Exports and persistence
+| Table | What is written |
+| --- | --- |
+| `ChrClasses.dbc` | Name, token and power type; a new class copies its template class's row. |
+| `TalentTab.dbc` | One tab per tree: name, icon, class mask, order and background. The class's own tabs are reused; tabs it no longer uses lose the class (a tab left with no class is removed). The tabs are put in tree order, because the client lists them in file order. |
+| `Talent.dbc` | Every talent: tab, row, column, the spell of each rank, requirement and rank, and the original flags. Each tree's rows stay together. |
+| `Spell.dbc` | A passive placeholder spell (copying a passive talent spell's attributes, with one dummy aura) for each rank without a spell, with the talent's name, rank and text and icon; edited names, text and icons of existing talent spells (option). A description that renders to the same text as the stored template is left as the template. |
+| `SpellIcon.dbc` | An entry for an icon that is not there yet. |
+| `SkillLineAbility.dbc` | Spellbook rows for new spells and class spells; talent spells the class no longer has lose the class. |
+| `SkillRaceClassInfo.dbc` | The armour and weapon proficiencies. |
+| `CharBaseInfo.dbc` | The race/class pairs of the character screen. |
 
-- **Export entire workspace**: all editor state, boards, layouts, settings and
-  staged spell/table changes as a restorable JSON file.
-- **Export changes JSON**: versioned implementation plan with source paths,
-  fingerprints, table/format, exact before/after values, and verified byte offsets
-  where applicable. A null `after` means deletion; a null `before` means insertion.
-- **Export table CSV**: added/edited rows from the selected table. Schema-resolved
-  DBC exports use the same names and `$recordKey` convention as Crucible's existing
-  structured DBC importer. Use **Import structured DBC rows** to preview those
-  changes against the corresponding table; append must be enabled for new IDs.
-- SQL CSV contains actual inspected column names. CoA packed-table and compiled
-  core-list CSVs are labelled implementation plans, not stock DBC import files.
-  They require the corresponding core/client change. Deletions remain in the JSON
-  plan; CSV never silently pretends to perform them.
-- Talent JSON and the existing talent-reference CSV remain available per class.
-  They describe a design; they do not automatically implement new spell behavior.
+The SQL script for an AzerothCore world database copies starting positions, action
+bars and base stats from the template class for a new class, sets the starting spells
+(`playercreateinfo_spell_custom`) and, with a trainer ID, the class trainer's spells
+(`trainer_spell`, each rank requiring the previous one). Talents need no SQL: the server
+reads the same `Talent.dbc` and `TalentTab.dbc` as the client, so copy the exported DBC
+files to the server's `data\dbc` folder and into a client patch.
 
-Desktop editor state remains at `Config/class-studio.json`, using the existing
-`twc.*` dictionary format. Existing desktop saves need no conversion. Changes
-are saved atomically, and closing Crucible captures edits still inside the
-short autosave delay. A failed restore stops editor initialization instead of
-overwriting the saved design. Browser-only designs still use the export/restore
-handoff described above; the app does not read another browser's private profile.
+With **Keep the IDs**, the talent, tab and spell IDs an export allocates are stored in
+the design, so the next export writes the same rows. Exporting an unchanged class
+writes no table.
 
-Folder selection and CSV/JSON export use Crucible's native file dialogs. The
-embedded page is restricted to packaged local assets and its own native message
-handler; unrelated page/frame navigation is blocked. Workspace requests retain
-the 32 MiB limit; full-table exports are not constrained by that workspace limit.
-The SDK's virtual asset address is resolved from disk, not DNS or a web server.
+## Command line
 
-This integration preserves the current editor UI. It is not the completed
-application-wide modular-panel redesign. The accepted direction is independent
-panels and reusable layout presets, including a class-authoring preset; see
-[the editor UX requirements](UX-PRINCIPLES.md#reusable-panels-and-layout-presets).
-
-## Validation
-
-Core reader/import checks:
-
-```powershell
-dotnet run --project tests/WoWCrucible.Core.Tests -- --class-studio
-dotnet run --project tests/WoWCrucible.Desktop.Tests
-dotnet run --project tests/WoWCrucible.Desktop.Tests -- --embedded-studio
-node tests/class-studio/data.cjs
-```
-
-The optional CoA corpus check takes server DBC, test-output, client and core paths:
+The same model is available without the app:
 
 ```text
-dotnet run --project tests/WoWCrucible.Core.Tests -- --class-studio <server-dbc> <output> <client-root-or-Data> <core-checkout>
+"WoW Crucible.exe" class list <dbc>
+"WoW Crucible.exe" class import <dbc> <class-id> --out=<design.json>
+"WoW Crucible.exe" class import-file <talents.json|class-studio.json> --out=<folder-or-design.json>
+"WoW Crucible.exe" class validate <design.json> [--dbc=<dbc>]
+"WoW Crucible.exe" class export <design.json> --dbc=<dbc> --out=<folder> [--trainer=<id>] [--keep-ids]
+"WoW Crucible.exe" class compare <dbc-a> <dbc-b> --class=<id> [--by-position]
 ```
 
-It reads live data and writes generated test fixtures only to the output directory.
-Browser fixtures use `.local/class-studio-test` and an already installed Playwright:
+`compare` lists the differences in one class's ChrClasses, TalentTab, Talent and talent
+spell rows between two DBC folders; `--by-position` matches talents by tree and
+position, compares what the talent frame shows, and lists ID-only differences last.
 
-```text
-node tests/class-studio/canvas.cjs <path-to-playwright>
-node tests/class-studio/free-mode.cjs <path-to-playwright>
-node tests/class-studio/spellbook.cjs <path-to-playwright>
-```
+## Verified
 
-The spellbook test produces a CSV; rerunning the corpus check verifies that CSV
-through Crucible's real DBC import preview, without modifying the source.
-Checks cover canvas sizing/snapping, ten-board copy/move and cancellation,
-workspace persistence, native HTTP boundaries, source schemas, packed CoA fields,
-class filters, full spell editing, cloning, source talent import, and exports.
-They do not deploy changes or substitute for gameplay validation of a finished spec.
+- All ten stock 3.3.5 classes (the Ac-Web stock DBC folder) import and export with no
+  table change.
+- The Remix Templar deployed in the Tempest client (class 2, 71 talents in Divine,
+  Aegis and Judgment) imports and exports with no table change.
+- Re-created from the talent file it was designed with (`talents-v6.json`), with the
+  same decisions as its build script (class 2, its three tab IDs, the eight active
+  spells, and the Divine Guardian requirement removed, which the check flags as an
+  error on its own), all 71 positions, names, ranks, requirements, icons and spell names
+  match the deployed client. The differences are the four descriptions its build script
+  rewrote by hand, the allocated IDs of new talents and placeholder spells, and stock
+  spell descriptions it replaced with rendered text where Class Studio keeps the
+  template.
 
-17 October 2026 integration validation: the real WebView2 control loaded the
-packaged editor in an unshown native test window, restored state, exchanged folder,
-source and full-record requests, exported CSV through the native callback, retained
-the page across tab detach/reattach, flushed an immediate last edit, and restored it
-in a new view. External navigation was blocked. The optional `--embedded-studio
---coa` pass read the configured CoA client/server/core: 210,795 server spells,
-209,568 client spells, and all 29 returned source tables reached the embedded page.
-The full catalog was transferred; this was not a reduced-data transport fixture.
-No live SQL connection or in-game application was tested. Native file-dialog mouse
-interaction and focused keyboard traversal remain manual checks.
+Checks: `dotnet run --project tests/WoWCrucible.Core.Tests -- --class-studio` (model,
+import, checks, merge, undo, drafts, export) and
+`dotnet run --project tests/WoWCrucible.Desktop.Tests -- --embedded-studio` (the page
+in the app, headless).
+
+## The earlier web Class Studio
+
+The earlier editor in `src/WoWCrucible.ClassStudio` (an HTML page shown through
+WebView2) is no longer part of the app. Its files stay in the repository for the
+offline talent planner that uses them directly; the app uses only its bundled Wrath
+talent reference, icons and tree backgrounds, built into the exe. Its realm and CoA
+advancement readers remain in the core library (`ClassStudioDataService`,
+`CoAClassStudioSource`) and are covered by the core tests; full spell rows are edited in
+**Client data tables** (Spell editor).

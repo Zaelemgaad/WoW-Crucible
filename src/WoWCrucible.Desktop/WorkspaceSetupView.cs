@@ -25,14 +25,14 @@ internal sealed class WorkspaceSetupView : UserControl
     private readonly ComboBox _savedWorkspaces = new() { PlaceholderText = "Select a saved workspace…" };
     private readonly ComboBox _serverChoice = new() { PlaceholderText = "Choose the server for this workspace…" };
     private readonly ComboBox _clientChoice = new() { PlaceholderText = "Choose the client for this workspace…" };
-    private readonly Border _pairingPanel = new() { IsVisible = false, BorderBrush = new SolidColorBrush(Color.Parse("#4A5A76")), BorderThickness = new Thickness(1), Padding = new Thickness(12) };
+    private readonly Border _pairingPanel = new() { IsVisible = false, BorderBrush = UiTheme.BorderStrong, BorderThickness = new Thickness(1), Padding = new Thickness(12) };
     private readonly CheckBox _backupsEnabled = new() { Content = "Keep safety backups before replacing files" };
     private readonly NumericUpDown _backupRetention = new() { Minimum = 1, Maximum = 100, Increment = 1 };
     private readonly NumericUpDown _backupStorageLimit = new() { Minimum = 1, Maximum = 1024, Increment = 1 };
     private readonly TextBox _backupRoot = new() { PlaceholderText = "Default: Backups folder beside WoWCrucible.exe" };
     private readonly Dictionary<string, TextBox> _paths = new(StringComparer.Ordinal);
-    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#99A5B8")) };
-    private readonly TextBlock _summary = new() { TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#C8D0DE")) };
+    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
+    private readonly TextBlock _summary = new() { TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.Info };
     private IReadOnlyList<string> _findings = [];
     private CrucibleWorkspaceLayout? _discovered;
     private CrucibleWorkspaceDiscovery? _discovery;
@@ -102,8 +102,8 @@ internal sealed class WorkspaceSetupView : UserControl
             {
                 new Border
                 {
-                    BorderBrush = new SolidColorBrush(Color.Parse("#2B3445")), BorderThickness = new Thickness(0,0,0,1), Padding = new Thickness(12,8),
-                    Child = new Grid { ColumnDefinitions = new("Auto,*"), Children = { back, AtColumn(new TextBlock { Text = "WORKSPACE SETUP", FontSize = 18, FontWeight = FontWeight.SemiBold, Margin = new Thickness(12,0), VerticalAlignment = VerticalAlignment.Center }, 1) } }
+                    BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0,0,0,1), Padding = new Thickness(12,8),
+                    Child = new Grid { ColumnDefinitions = new("Auto,*"), Children = { back, AtColumn(new TextBlock { Text = "WORKSPACE SETUP", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold, Margin = new Thickness(12,0), VerticalAlignment = VerticalAlignment.Center }, 1) } }
                 },
                 AtRow(new ScrollViewer
                 {
@@ -113,13 +113,13 @@ internal sealed class WorkspaceSetupView : UserControl
                         Margin = new Thickness(18), Spacing = 12,
                         Children =
                         {
-                            new TextBlock { Text = "Choose the one folder that contains your WoW project. Crucible will locate the client, server, database configuration, game tables, and editor support files by itself—and remember them. You should not need to choose another path afterward.", TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#A5B0C1")) },
+                            new TextBlock { Text = "Choose the one folder that contains your WoW project. Crucible will locate the client, server, database configuration, game tables, and editor support files by itself—and remember them. You should not need to choose another path afterward.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted },
                             new TextBlock { Text = "Saved workspaces", FontWeight = FontWeight.SemiBold },
                             _savedWorkspaces,
                             new TextBlock { Text = "Add or rescan a workspace", FontWeight = FontWeight.SemiBold },
                             rootRow,
                             _pairingPanel,
-                            new Border { BorderBrush = new SolidColorBrush(Color.Parse("#293347")), BorderThickness = new Thickness(1), Padding = new Thickness(12), Child = _summary },
+                            new Border { BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Padding = new Thickness(12), Child = _summary },
                             backupSettings,
                             new Expander { Header = "Windows Explorer", IsVisible = OperatingSystem.IsWindows(), Content = new ExplorerIntegrationSettings() },
                             advanced,

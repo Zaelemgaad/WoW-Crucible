@@ -21,7 +21,7 @@ internal sealed class BehaviorWorkspaceView : UserControl, IDisposable
     private readonly Button _commit = AccentButton("Insert into connected world database");
     private readonly Button _petCurve = new() { Content = "Bulk level curve…", IsVisible = false };
     private readonly Button _petGraph = new() { Content = "Talent & ability graph…", IsVisible = false };
-    private readonly Border _confirmation = new() { IsVisible = false, BorderBrush = Brush.Parse("#6E5426"), BorderThickness = new Thickness(1), Padding = new Thickness(10) };
+    private readonly Border _confirmation = new() { IsVisible = false, BorderBrush = UiTheme.AccentSoft, BorderThickness = new Thickness(1), Padding = new Thickness(10) };
     private IReadOnlyDictionary<string, object?>? _initialValues;
     private IReadOnlyDictionary<string, object?>? _loadedKey;
     private WorldContentWritePlan? _pendingPlan;
@@ -35,11 +35,11 @@ internal sealed class BehaviorWorkspaceView : UserControl, IDisposable
     {
         _session = session; _session.Changed += SessionChanged; _domain.SelectedItem = BehaviorDomainCatalog.All[0]; _domain.SelectionChanged += (_, _) => { if (_syncing) return; ResetNew(); };
         var back = new Button { Content = "← Editor" }; back.Click += (_, _) => BackRequested?.Invoke(this, EventArgs.Empty); var create = new Button { Content = "New row" }; create.Click += (_, _) => ResetNew(); _petCurve.Click += (_, _) => PetCurveRequested?.Invoke(this, EventArgs.Empty); _petGraph.Click += (_, _) => PetAbilityGraphRequested?.Invoke(this, EventArgs.Empty);
-        var heading = new WrapPanel { Margin = new Thickness(12, 8), Children = { back, new TextBlock { Text = "WORLD DATA EDITORS", FontSize = 18, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }, _domain, _petCurve, _petGraph, create } };
-        var preview = new TabControl { Items = { new TabItem { Header = "Decoded summary", Content = new ScrollViewer { Content = new Border { Padding = new Thickness(16), BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1), Child = _summary } } }, new TabItem { Header = "SQL change plan", Content = _sql } } };
+        var heading = new WrapPanel { Margin = new Thickness(12, 8), Children = { back, new TextBlock { Text = "WORLD DATA EDITORS", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }, _domain, _petCurve, _petGraph, create } };
+        var preview = new TabControl { Items = { new TabItem { Header = "Decoded summary", Content = new ScrollViewer { Content = new Border { Padding = new Thickness(16), BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = _summary } } }, new TabItem { Header = "SQL change plan", Content = _sql } } };
         var workspace = new ResponsiveSplitGrid(_fieldTabs, preview, 3, 2);
         var import = new Button { Content = "Open portable draft…" }; import.Click += async (_, _) => await ImportDraftAsync(); var exportDraft = new Button { Content = "Export portable draft…" }; exportDraft.Click += async (_, _) => await ExportDraftAsync(); var exportSql = new Button { Content = "Export SQL…" }; exportSql.Click += async (_, _) => await ExportSqlAsync(); _commit.Click += (_, _) => PrepareCommit();
-        Content = new Grid { RowDefinitions = new("Auto,*,Auto,Auto"), Children = { new Border { Classes = { "workspace-toolbar" }, BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 0, 0, 1), Child = heading }, WithRow(workspace, 1), WithRow(new WrapPanel { Children = { import, exportDraft, exportSql, _commit, _status } }, 2), WithRow(_confirmation, 3) } };
+        Content = new Grid { RowDefinitions = new("Auto,*,Auto,Auto"), Children = { new Border { Classes = { "workspace-toolbar" }, BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 0, 0, 1), Child = heading }, WithRow(workspace, 1), WithRow(new WrapPanel { Children = { import, exportDraft, exportSql, _commit, _status } }, 2), WithRow(_confirmation, 3) } };
         RebuildFields(); RefreshSchemaStatus();
     }
 
@@ -66,8 +66,8 @@ internal sealed class BehaviorWorkspaceView : UserControl, IDisposable
                 var value = Value(initial, column.Name); var isText = IsText(column); var text = new TextBox { Text = CellText(value), AcceptsReturn = isText, TextWrapping = isText ? TextWrapping.Wrap : TextWrapping.NoWrap, IsReadOnly = column.Extra.Contains("GENERATED", StringComparison.OrdinalIgnoreCase) || column.Extra.Contains("auto_increment", StringComparison.OrdinalIgnoreCase) };
                 var nullBox = new CheckBox { Content = "NULL", IsChecked = value is null, IsEnabled = column.Nullable && !text.IsReadOnly }; text.IsEnabled = value is not null; nullBox.IsCheckedChanged += (_, _) => { text.IsEnabled = nullBox.IsChecked != true; RefreshPreview(); };
                 var choices = BehaviorSemanticCatalog.Choices(table.Name, column.Name); ComboBox? decoded = null; if (choices.Count > 0) { decoded = new ComboBox { ItemsSource = choices, SelectedItem = Choice(choices, value) }; var captured = decoded; captured.SelectionChanged += (_, _) => { if (_syncing || captured.SelectedItem is not SemanticValue choice) return; _syncing = true; text.Text = choice.Value.ToString(CultureInfo.InvariantCulture); _syncing = false; RefreshPreview(); }; }
-                var description = BehaviorSemanticCatalog.Describe(table.Name, column.Name); var label = new TextBlock { Text = $"{column.Name} · {column.ColumnType}{(column.Key.Equals("PRI", StringComparison.OrdinalIgnoreCase) ? " · PRIMARY KEY" : string.Empty)}{(description.Length == 0 ? string.Empty : $"\n{description}")}", TextWrapping = TextWrapping.Wrap, Foreground = description.Length == 0 ? null : Brush.Parse("#B7C2D5") };
-                var decodedControl = (Control?)decoded ?? new TextBlock { Text = "raw", Foreground = Brush.Parse("#667085"), VerticalAlignment = VerticalAlignment.Center };
+                var description = BehaviorSemanticCatalog.Describe(table.Name, column.Name); var label = new TextBlock { Text = $"{column.Name} · {column.ColumnType}{(column.Key.Equals("PRI", StringComparison.OrdinalIgnoreCase) ? " · PRIMARY KEY" : string.Empty)}{(description.Length == 0 ? string.Empty : $"\n{description}")}", TextWrapping = TextWrapping.Wrap, Foreground = description.Length == 0 ? null : UiTheme.Info };
+                var decodedControl = (Control?)decoded ?? new TextBlock { Text = "raw", Foreground = UiTheme.TextFaint, VerticalAlignment = VerticalAlignment.Center };
                 var decodedAndLookup = new WrapPanel { Children = { decodedControl } }; var reference = ReferenceFor(table.Name, column.Name);
                 if (reference is not null)
                 {
@@ -161,7 +161,7 @@ internal sealed class BehaviorWorkspaceView : UserControl, IDisposable
     private static string CellText(object? value) => value switch { null => string.Empty, byte[] bytes => "0x" + Convert.ToHexString(bytes), DateTime date => date.ToString("yyyy-MM-dd HH:mm:ss.ffffff", CultureInfo.InvariantCulture), IFormattable format => format.ToString(null, CultureInfo.InvariantCulture), _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty };
     private static bool IsText(DatabaseColumnCapability column) => column.DataType.Contains("text", StringComparison.OrdinalIgnoreCase) || column.DataType.Contains("char", StringComparison.OrdinalIgnoreCase);
     private static object? Value(IReadOnlyDictionary<string, object?> row, string name) => row.FirstOrDefault(pair => pair.Key.Equals(name, StringComparison.OrdinalIgnoreCase)).Value;
-    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#99A5B8") };
+    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private static Button AccentButton(string text) { var button = new Button { Content = text }; button.Classes.Add("accent"); return button; }
     private static T WithColumn<T>(T control, int column) where T : Control { Grid.SetColumn(control, column); return control; }
     private static T WithRow<T>(T control, int row) where T : Control { Grid.SetRow(control, row); return control; }

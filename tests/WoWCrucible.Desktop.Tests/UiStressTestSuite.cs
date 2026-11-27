@@ -79,11 +79,6 @@ internal static class UiStressTestSuite
                 await Task.Delay(1);
             }
             var studio = (ClassStudioView)identities["class studio"];
-            await studio.Ready.WaitAsync(TimeSpan.FromSeconds(30));
-            var browser = studio.Browser!;
-            await browser.ExecuteScriptAsync("window.stressErrors=[]; addEventListener('error',e=>stressErrors.push(e.message)); addEventListener('unhandledrejection',e=>stressErrors.push(String(e.reason))); StudioBridge.ready.then(()=>window.stressReady=true);");
-            for (var i = 0; i < 300 && await browser.ExecuteScriptAsync("window.stressReady===true") != "true"; i++) await Task.Delay(10);
-            Require(await browser.ExecuteScriptAsync("window.stressReady===true") == "true", "Embedded editor did not restore.");
             report.Samples.Add(Sample(0));
             for (var index = 0; index < steps; index++)
             {
@@ -135,8 +130,11 @@ internal static class UiStressTestSuite
                         break;
                     case 9:
                         window.OpenClassStudio(); Arrange();
-                        var clicks = await browser.ExecuteScriptAsync("(() => { const ids=['spellbookBtn','closeSpellbook','showHelp','dismissHint','freeModeBtn','freeModeBtn','splitViewBtn','splitViewBtn','editModeBtn','editModeBtn']; for(const id of ids)document.getElementById(id).click(); return ids.length; })()");
-                        report.EmbeddedClicks += JsonSerializer.Deserialize<int>(clicks);
+                        var studioTabs = Field<TabControl>(studio, "_tabs");
+                        studioTabs.SelectedIndex = (studioTabs.SelectedIndex + 1) % studioTabs.ItemCount;
+                        var preview = Field<Avalonia.Controls.Primitives.ToggleButton>(studio, "_preview");
+                        preview.IsChecked = preview.IsChecked != true;
+                        report.EmbeddedClicks += 2;
                         break;
                 }
                 Arrange();
@@ -145,14 +143,12 @@ internal static class UiStressTestSuite
                 Require(tabs.Tabs.Any(t => t.Id == tabs.SelectedId), "Selection points to a closed workspace.");
                 Require(tabs.Tabs.Select(t => t.Id).Distinct().Count() == tabs.Tabs.Count, "Duplicate workspace tabs accumulated.");
                 Require(tabs.Tabs.Count <= open.Length + 2, "Reopening leaked workspace tabs.");
-                Require(ReferenceEquals(browser, studio.Browser), "Navigating recreated the embedded editor.");
                 timings.Add(clock.Elapsed.TotalMilliseconds);
                 report.Completed = index + 1;
                 report.Kinds[kind] = report.Kinds.GetValueOrDefault(kind) + 1;
                 if ((index + 1) % 250 == 0)
                 {
                     report.Samples.Add(Sample(index + 1));
-                    Require(await browser.ExecuteScriptAsync("JSON.stringify(stressErrors)") == "\"[]\"", "Embedded JavaScript failed: " + await browser.ExecuteScriptAsync("JSON.stringify(stressErrors)"));
                     Console.WriteLine($"seed {seed}: {index + 1}/{steps}");
                 }
             }
@@ -258,13 +254,11 @@ internal static class UiStressTestSuite
             {
                 typeof(MainWindow).GetMethod(command, Private)!.Invoke(window, [null, new RoutedEventArgs()]); Arrange();
             }
-            await studio.FlushAsync(); await Task.Delay(250);
-            Require(await browser.ExecuteScriptAsync("JSON.stringify(stressErrors)") == "\"[]\"", "Embedded JavaScript errors remained.");
+            await Task.Delay(250);
             GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
             report.Samples.Add(Sample(steps));
             timings.Sort(); report.P95ActionMs = timings[(int)((timings.Count - 1) * .95)]; report.MaxActionMs = timings[^1];
             window.Close(); await Task.Delay(100);
-            Require(studio.Browser is null, "Closing the app left its embedded controller alive.");
         }
         finally { window.Close(); }
 

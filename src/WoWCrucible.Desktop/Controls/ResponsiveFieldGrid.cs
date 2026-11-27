@@ -25,7 +25,7 @@ internal sealed class ResponsiveFieldGrid : Grid
         var rows = (int)Math.Ceiling(_fields.Count / (double)columns); for (var row = 0; row < rows; row++) RowDefinitions.Add(new RowDefinition(GridLength.Auto));
         for (var index = 0; index < _fields.Count; index++)
         {
-            var row = index / columns; var column = index % columns * 2; var label = new TextBlock { Text = _fields[index].Label, FontSize = 10, FontWeight = FontWeight.Bold, Foreground = Brush.Parse("#7F8A9F"), VerticalAlignment = VerticalAlignment.Center };
+            var row = index / columns; var column = index % columns * 2; var label = new TextBlock { Text = _fields[index].Label, FontSize = UiTheme.FontCaption, FontWeight = FontWeight.Bold, Foreground = UiTheme.TextFaint, VerticalAlignment = VerticalAlignment.Center };
             Grid.SetRow(label, row); Grid.SetColumn(label, column); Children.Add(label); Grid.SetRow(_fields[index].Field, row); Grid.SetColumn(_fields[index].Field, column + 1); Children.Add(_fields[index].Field);
         }
     }

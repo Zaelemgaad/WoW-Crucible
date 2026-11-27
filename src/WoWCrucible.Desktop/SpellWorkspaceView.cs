@@ -26,8 +26,8 @@ internal sealed class SpellWorkspaceView : UserControl
     private readonly DesktopWorkspaceSession _session;
     private readonly Action<IReadOnlyList<SpellFieldChange>> _apply;
     private readonly List<FieldBinding> _bindings = [];
-    private readonly TextBlock _heading = new() { FontSize = 20, FontWeight = FontWeight.SemiBold };
-    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#99A5B8") };
+    private readonly TextBlock _heading = new() { FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold };
+    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private readonly TextBlock _sqlSummary = new() { TextWrapping = TextWrapping.Wrap };
     private readonly StackPanel _sqlResults = new() { Spacing = 8 };
     private readonly Button _refreshSql = AccentButton("Inspect live SQL precedence");
@@ -70,7 +70,7 @@ internal sealed class SpellWorkspaceView : UserControl
                         {
                             Text = "Guided WotLK 3.3.5a spell editing · all changes remain in the staged DBC and use its normal undo/save workflow.",
                             TextWrapping = TextWrapping.Wrap,
-                            Foreground = Brush.Parse("#8E99AD")
+                            Foreground = UiTheme.TextMuted
                         }
                     }
                 }, 1),
@@ -95,7 +95,7 @@ internal sealed class SpellWorkspaceView : UserControl
         };
         var footer = new Border
         {
-            BorderBrush = Brush.Parse("#2B3445"),
+            BorderBrush = UiTheme.Border,
             BorderThickness = new Thickness(0, 1, 0, 0),
             Padding = new Thickness(12, 7),
             Child = _status
@@ -115,12 +115,12 @@ internal sealed class SpellWorkspaceView : UserControl
 
     public void ReportProjectClone(string message, bool success)
     {
-        _status.Text = message; _status.Foreground = Brush.Parse(success ? "#79B58A" : "#D96C68");
+        _status.Text = message; _status.Foreground = UiTheme.Pick(success ? "#79B58A" : "#D96C68");
     }
 
     private void RequestProjectClone(ContentIdDomain domain)
     {
-        _status.Foreground = Brush.Parse("#99A5B8");
+        _status.Foreground = UiTheme.TextMuted;
         _status.Text = domain == ContentIdDomain.Mount
             ? "Reserving the shared Spell/Mount namespace and cloning this row as a mount-spell draft…"
             : "Scanning staged Spell.dbc and live spell_dbc identities before cloning…";
@@ -133,7 +133,7 @@ internal sealed class SpellWorkspaceView : UserControl
         {
             Text = "AzerothCore loads Spell.dbc, then a matching spell_dbc row replaces the complete server-side record. Other spell SQL tables add proc, script, trainer, item, quest, creature, SmartAI, condition, and relationship behavior. This audit compares only fields consumed by AzerothCore's exact SpellEntryfmt; ignored SQL/DBC cells do not create false differences.",
             TextWrapping = TextWrapping.Wrap,
-            Foreground = Brush.Parse("#8E99AD")
+            Foreground = UiTheme.TextMuted
         };
         var heading = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 10, Children = { _sqlSummary, WithColumn(_refreshSql, 1) } };
         return new ScrollViewer
@@ -177,7 +177,7 @@ internal sealed class SpellWorkspaceView : UserControl
         _sqlSummary.Text = audit.HasFullOverride
             ? $"SERVER EFFECTIVE SOURCE: spell_dbc fully replaces Spell.dbc for ID {audit.SpellId:N0}. {audit.OverrideDifferences.Count:N0} consumed field difference(s); {audit.RelatedRows.Count:N0} related SQL row(s)."
             : $"SERVER EFFECTIVE SOURCE: file Spell.dbc for ID {audit.SpellId:N0}. No spell_dbc replacement exists; {audit.RelatedRows.Count:N0} related SQL row(s) still add or reference behavior.";
-        _sqlSummary.Foreground = Brush.Parse(audit.HasFullOverride ? "#FFB454" : "#72D6A0");
+        _sqlSummary.Foreground = UiTheme.Pick(audit.HasFullOverride ? "#FFB454" : "#72D6A0");
 
         if (audit.FullOverride is { } full)
         {
@@ -196,10 +196,10 @@ internal sealed class SpellWorkspaceView : UserControl
                         ColumnDefinitions = new("Auto,2*,2*,2*"), ColumnSpacing = 8,
                         Children =
                         {
-                            new TextBlock { Text = $"#{difference.FieldIndex}", Foreground = Brush.Parse("#78869C") },
+                            new TextBlock { Text = $"#{difference.FieldIndex}", Foreground = UiTheme.TextFaint },
                             WithColumn(new TextBlock { Text = $"{difference.DbcField} / {difference.SqlColumn}", TextWrapping = TextWrapping.Wrap }, 1),
-                            WithColumn(new TextBlock { Text = $"DBC: {DisplayValue(difference.DbcValue)}", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8FC7FF") }, 2),
-                            WithColumn(new TextBlock { Text = $"SQL: {DisplayValue(difference.SqlValue)}", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#FFB454") }, 3)
+                            WithColumn(new TextBlock { Text = $"DBC: {DisplayValue(difference.DbcValue)}", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.Info }, 2),
+                            WithColumn(new TextBlock { Text = $"SQL: {DisplayValue(difference.SqlValue)}", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.Accent }, 3)
                         }
                     });
                 _sqlResults.Children.Add(new Expander { Header = $"{audit.OverrideDifferences.Count:N0} effective field difference(s)", IsExpanded = true, Content = differencePanel });
@@ -235,17 +235,17 @@ internal sealed class SpellWorkspaceView : UserControl
             Text = string.Join(Environment.NewLine, row.Values.Select(pair => $"{pair.Key} = {DisplayValue(pair.Value)}")),
             TextWrapping = TextWrapping.NoWrap,
             FontFamily = new FontFamily("Cascadia Mono,Consolas"),
-            Foreground = Brush.Parse("#AAB5C7")
+            Foreground = UiTheme.TextMuted
         };
         return new Border
         {
-            BorderBrush = Brush.Parse("#2B3548"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(10),
+            BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(10),
             Child = new StackPanel { Spacing = 7, Children = { new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 8, Children = { summary, WithColumn(open, 1) } }, new Expander { Header = $"All {row.Values.Count:N0} column values", Content = new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Content = values } } } }
         };
     }
 
-    private static TextBlock SectionHeading(string text) => new() { Text = text, FontSize = 17, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 5, 0, 0) };
-    private static TextBlock Notice(string text, string color) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse(color) };
+    private static TextBlock SectionHeading(string text) => new() { Text = text, FontSize = UiTheme.FontSubtitle, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 5, 0, 0) };
+    private static TextBlock Notice(string text, string color) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.Pick(color) };
     private static string DisplayValue(object? value) => value switch { null => "NULL", byte[] bytes => $"0x{Convert.ToHexString(bytes)}", _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty };
 
     private static FieldDefinition[] GeneralFields() =>
@@ -355,7 +355,7 @@ internal sealed class SpellWorkspaceView : UserControl
         {
             Text = string.IsNullOrWhiteSpace(text) ? column.Type.ToString() : text,
             TextWrapping = TextWrapping.Wrap,
-            Foreground = Brush.Parse("#7F8A9F"),
+            Foreground = UiTheme.TextFaint,
             VerticalAlignment = VerticalAlignment.Center
         };
     }

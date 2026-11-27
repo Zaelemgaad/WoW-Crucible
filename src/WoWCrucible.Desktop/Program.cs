@@ -1,4 +1,4 @@
-﻿using Avalonia;
+using Avalonia;
 
 using System.Runtime.InteropServices;
 using System.Text.Json;
@@ -50,7 +50,35 @@ class Program
             }
         }
         DesktopCrashLogger.Initialize(args);
+        Task.Run(RemoveStaleExtractions);
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+    }
+
+    /// <summary>
+    /// The one exe unpacks only its native libraries, to %TEMP%\.net\WoW Crucible\&lt;build hash&gt;. Each new build has a
+    /// new hash, so the folders of older builds are removed here; one in use by a running older copy stays.
+    /// Images and documents are embedded resources, so only these few native libraries are ever unpacked.
+    /// </summary>
+    private static void RemoveStaleExtractions()
+    {
+        if (!string.IsNullOrEmpty(typeof(Program).Assembly.Location)) return;
+        if (AppContext.GetData("NATIVE_DLL_SEARCH_DIRECTORIES") is not string directories) return;
+        var current = directories.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+            .Select(directory => directory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
+            .FirstOrDefault(directory => Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(directory))) == ".net");
+        if (current is null || Path.GetDirectoryName(current) is not { } parent) return;
+        foreach (var stale in Directory.EnumerateDirectories(parent).Where(directory => !directory.Equals(current, StringComparison.OrdinalIgnoreCase)))
+        {
+            // Windows refuses to rename a folder while a running copy has files in it open, so a folder that can be
+            // renamed is not in use and can go entirely; one that cannot stays untouched.
+            try
+            {
+                var removing = stale + ".removing";
+                Directory.Move(stale, removing);
+                Directory.Delete(removing, true);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+        }
     }
 
     public static AppBuilder BuildAvaloniaApp()

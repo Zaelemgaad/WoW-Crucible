@@ -17,7 +17,7 @@ internal sealed class DbcImportWorkspaceView : UserControl, IDisposable
     private readonly CheckBox _rawStrings = new() { Content = "Values are raw string-table offsets" };
     private readonly TextBox _preview = new() { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, FontFamily = new FontFamily("Cascadia Mono,Consolas") };
     private readonly TextBlock _status = Status("Select a structured row file, then build a non-mutating preview.");
-    private readonly Border _confirmation = new() { IsVisible = false, BorderBrush = Brush.Parse("#6E5426"), BorderThickness = new Thickness(1), Padding = new Thickness(10) };
+    private readonly Border _confirmation = new() { IsVisible = false, BorderBrush = UiTheme.AccentSoft, BorderThickness = new Thickness(1), Padding = new Thickness(10) };
     private CancellationTokenSource? _operation;
     private DbcRowImportPlan? _plan;
 
@@ -32,13 +32,13 @@ internal sealed class DbcImportWorkspaceView : UserControl, IDisposable
         var preview = Accent("Build import preview"); preview.Click += async (_, _) => await PreviewAsync();
         var review = new Button { Content = "Review apply to open table" }; review.Click += (_, _) => ReviewApply();
         var cancel = new Button { Content = "Cancel operation" }; cancel.Click += (_, _) => _operation?.Cancel();
-        var header = new Grid { ColumnDefinitions = new("Auto,*"), ColumnSpacing = 10, Margin = new Thickness(12, 8), Children = { back, WithColumn(new StackPanel { Children = { new TextBlock { Text = $"IMPORT ROWS · {Path.GetFileName(document.File.SourcePath)}", FontSize = 18, FontWeight = FontWeight.SemiBold }, new TextBlock { Text = "Preview-first keyed updates; appends are explicit; no row is ever deleted.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") } } }, 1) } };
+        var header = new Grid { ColumnDefinitions = new("Auto,*"), ColumnSpacing = 10, Margin = new Thickness(12, 8), Children = { back, WithColumn(new StackPanel { Children = { new TextBlock { Text = $"IMPORT ROWS · {Path.GetFileName(document.File.SourcePath)}", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold }, new TextBlock { Text = "Preview-first keyed updates; appends are explicit; no row is ever deleted.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted } } }, 1) } };
         var fileRow = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 7, Children = { _input, WithColumn(browse, 1) } };
         var controls = new WrapPanel { Children = { _format, _append, _rawStrings, preview, review, cancel } };
         var settings = new StackPanel { Spacing = 8, Margin = new Thickness(12, 8), Children = { fileRow, controls,
-            new TextBlock { Text = "CSV blank numeric cells and JSON nulls mean ‘leave unchanged’; a blank decoded string intentionally clears that string. Unknown columns, duplicate targets, key changes, non-contiguous virtual appends, and stale previews are blocked. Applying is one structural batch, clears cell-level undo history, marks the open client table dirty, and still requires the normal Save or Save As action.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8995A9") } } };
-        var previewBorder = new Border { BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1), Margin = new Thickness(12, 0), Child = _preview };
-        Content = new Grid { RowDefinitions = new("Auto,Auto,*,Auto,Auto"), Children = { new Border { Classes = { "workspace-toolbar" }, BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 0, 0, 1), Child = header }, WithRow(settings, 1), WithRow(previewBorder, 2), WithRow(_confirmation, 3), WithRow(new Border { BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(12, 6), Child = _status }, 4) } };
+            new TextBlock { Text = "CSV blank numeric cells and JSON nulls mean ‘leave unchanged’; a blank decoded string intentionally clears that string. Unknown columns, duplicate targets, key changes, non-contiguous virtual appends, and stale previews are blocked. Applying is one structural batch, clears cell-level undo history, marks the open client table dirty, and still requires the normal Save or Save As action.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted } } };
+        var previewBorder = new Border { BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Margin = new Thickness(12, 0), Child = _preview };
+        Content = new Grid { RowDefinitions = new("Auto,Auto,*,Auto,Auto"), Children = { new Border { Classes = { "workspace-toolbar" }, BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 0, 0, 1), Child = header }, WithRow(settings, 1), WithRow(previewBorder, 2), WithRow(_confirmation, 3), WithRow(new Border { BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(12, 6), Child = _status }, 4) } };
         _input.TextChanged += (_, _) => InvalidatePlan(); _format.SelectionChanged += (_, _) => InvalidatePlan(); _append.IsCheckedChanged += (_, _) => InvalidatePlan(); _rawStrings.IsCheckedChanged += (_, _) => InvalidatePlan();
     }
 
@@ -109,7 +109,7 @@ internal sealed class DbcImportWorkspaceView : UserControl, IDisposable
     private void End(CancellationTokenSource operation) { if (ReferenceEquals(_operation, operation)) _operation = null; operation.Dispose(); }
     private IStorageProvider Storage() => TopLevel.GetTopLevel(this)?.StorageProvider ?? throw new InvalidOperationException("The DBC import workspace is not attached to the main window.");
     private static Button Accent(string text) { var button = new Button { Content = text }; button.Classes.Add("accent"); return button; }
-    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#9AA5B7") };
+    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private static T WithRow<T>(T control, int row) where T : Control { Grid.SetRow(control, row); return control; }
     private static T WithColumn<T>(T control, int column) where T : Control { Grid.SetColumn(control, column); return control; }
     public void Dispose() { _operation?.Cancel(); _operation = null; }

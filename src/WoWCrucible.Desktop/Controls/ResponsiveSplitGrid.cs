@@ -41,7 +41,7 @@ internal sealed class ResponsiveSplitGrid : Grid
         _first = first; _second = second; _firstWeight = firstWeight; _secondWeight = secondWeight; _wideAspect = wideAspect;
         _compactFirstWeight = compactFirstWeight ?? firstWeight; _compactSecondWeight = compactSecondWeight ?? secondWeight;
         _layout = DefaultLayout();
-        _splitter = new GridSplitter { Background = Brush.Parse("#39465E"), Focusable = true };
+        _splitter = new GridSplitter { Background = UiTheme.Border, Focusable = true };
         AutomationProperties.SetName(_splitter, "Resize editor panes");
         ToolTip.SetTip(_splitter, "Drag to resize · right-click for pane layout · double-click to restore");
         Add("Show both panes", () => _layout.FocusedPane = 0);

@@ -18,7 +18,7 @@ internal sealed class DbcStagingWorkspaceView : UserControl
     private readonly TextBox _sql = new() { AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, FontFamily = new FontFamily("Cascadia Mono,Consolas") };
     private readonly TextBox _bindings = new() { AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, PlaceholderText = "Optional, one name=value per line", FontFamily = new FontFamily("Cascadia Mono,Consolas") };
     private readonly TextBox _output = new() { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, FontFamily = new FontFamily("Cascadia Mono,Consolas") };
-    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#98A5BA") };
+    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private readonly CheckBox _replace = new() { Content = "Replace the existing staging database" };
     private readonly CheckBox _confirmMutation = new() { Content = "I reviewed this exact mutation preview", IsVisible = false };
     private readonly CheckBox _confirmPublish = new() { Content = "I reviewed this exact DBC publication preview", IsVisible = false };
@@ -55,7 +55,7 @@ internal sealed class DbcStagingWorkspaceView : UserControl
             Children =
             {
                 back,
-                Column(new StackPanel { Spacing = 2, Children = { new TextBlock { Text = $"{Path.GetFileName(document.File.SourcePath)} · PROJECT STAGING DATABASE", FontSize = 19, FontWeight = FontWeight.SemiBold }, new TextBlock { Text = "Bulk named-field editing in project-local SQLite; DBC remains authoritative and publication uses Crucible's stale-safe importer.", TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#8794A9") } } }, 1),
+                Column(new StackPanel { Spacing = 2, Children = { new TextBlock { Text = $"{Path.GetFileName(document.File.SourcePath)} · PROJECT STAGING DATABASE", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold }, new TextBlock { Text = "Bulk named-field editing in project-local SQLite; DBC remains authoritative and publication uses Crucible's stale-safe importer.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted } } }, 1),
                 Column(projects, 2)
             }
         };
@@ -82,8 +82,8 @@ internal sealed class DbcStagingWorkspaceView : UserControl
             }
         };
         var body = new ResponsiveSplitGrid(
-            new Border { BorderBrush = Brush.Parse("#293246"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(7), Margin = new Thickness(10, 4, 4, 10), Child = left },
-            new Border { BorderBrush = Brush.Parse("#293246"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(7), Margin = new Thickness(4, 4, 10, 10), Child = right },
+            new Border { BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(7), Margin = new Thickness(10, 4, 4, 10), Child = left },
+            new Border { BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(7), Margin = new Thickness(4, 4, 10, 10), Child = right },
             1, 1, compactFirstWeight: 1.2, compactSecondWeight: 1);
         header.Classes.Add("workspace-toolbar");
         Content = new Grid { RowDefinitions = new("Auto,*"), Children = { header, Row(body, 1) } };
@@ -182,13 +182,13 @@ internal sealed class DbcStagingWorkspaceView : UserControl
     private void ResetMutationReview() { _reviewedMutation = null; _confirmMutation.IsChecked = false; _confirmMutation.IsVisible = false; _applyMutation.IsEnabled = false; }
     private void ResetPublicationReview() { _reviewedPublication = null; _confirmPublish.IsChecked = false; _confirmPublish.IsVisible = false; _applyPublish.IsEnabled = false; }
     private void SetBusy(bool busy, string? message = null) { foreach (var button in new[] { _create, _query, _previewMutation, _refresh, _previewPublish }) button.IsEnabled = !busy; if (busy) { _applyMutation.IsEnabled = false; _applyPublish.IsEnabled = false; if (message is not null) _status.Text = message; } else { _applyMutation.IsEnabled = _confirmMutation.IsChecked == true && _reviewedMutation is not null; _applyPublish.IsEnabled = _confirmPublish.IsChecked == true && _reviewedPublication is not null; } }
-    private void Succeed(string message) { _status.Text = message; _status.Foreground = Brush.Parse("#76C89A"); }
-    private void Fail(string message) { _status.Text = message; _status.Foreground = Brush.Parse("#E17A76"); }
+    private void Succeed(string message) { _status.Text = message; _status.Foreground = UiTheme.Success; }
+    private void Fail(string message) { _status.Text = message; _status.Foreground = UiTheme.Danger; }
     private static string RenderQuery(DbcStagingQueryResult result) { var text = new StringBuilder(); text.AppendLine(string.Join('\t', result.Columns)); foreach (var row in result.Rows) text.AppendLine(string.Join('\t', row.Select(Display))); if (result.Truncated) text.AppendLine("… truncated …"); return text.ToString(); }
     private static string RenderDiff(DbcStagingDiff diff) { var text = new StringBuilder($"UPDATED {diff.UpdatedRows:N0} · APPENDED {diff.AppendedRows:N0} · DELETED {diff.DeletedRows:N0} · CELLS {diff.ChangedCells:N0} · APPLYABLE {diff.CanApply}\n"); foreach (var finding in diff.Findings) text.AppendLine("BLOCK · " + finding); foreach (var change in diff.Changes) text.AppendLine($"{(change.Appended ? "APPEND" : "UPDATE")} · key {change.RecordKey?.ToString() ?? "-"} · {change.Column}\n  {change.Before}\n→ {change.After}"); if (diff.DetailsTruncated) text.AppendLine("… additional changed cells omitted from this view …"); return text.ToString(); }
     private static string Display(object? value) => value switch { null => "NULL", byte[] bytes => "0x" + Convert.ToHexString(bytes), IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture) ?? string.Empty, _ => value.ToString() ?? string.Empty };
     private static string Quote(string name) => '"' + name.Replace("\"", "\"\"") + '"';
-    private static TextBlock Label(string text) => new() { Text = text, Foreground = Brush.Parse("#8390A5"), FontSize = 11 };
+    private static TextBlock Label(string text) => new() { Text = text, Foreground = UiTheme.TextMuted, FontSize = UiTheme.FontCaption };
     private static T Row<T>(T control, int row) where T : Control { Grid.SetRow(control, row); return control; }
     private static T Column<T>(T control, int column) where T : Control { Grid.SetColumn(control, column); return control; }
 }

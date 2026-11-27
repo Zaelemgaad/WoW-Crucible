@@ -39,16 +39,16 @@ internal sealed class LayeredDbcWorkspaceView : UserControl, IDisposable
         ConfigureTemplates();
 
         var back = new Button { Content = "← Editor" }; back.Click += (_, _) => BackRequested?.Invoke(this, EventArgs.Empty);
-        var heading = new Grid { ColumnDefinitions = new("Auto,*"), Margin = new Thickness(12, 8), Children = { back, WithColumn(new TextBlock { Text = "DBC LAYERS & PROMOTION", FontSize = 18, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0) }, 1) } };
+        var heading = new Grid { ColumnDefinitions = new("Auto,*"), Margin = new Thickness(12, 8), Children = { back, WithColumn(new TextBlock { Text = "DBC LAYERS & PROMOTION", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0) }, 1) } };
         Content = new Grid
         {
             RowDefinitions = new("Auto,Auto,*,Auto"),
             Children =
             {
-                new Border { Classes = { "workspace-toolbar" }, BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 0, 0, 1), Child = heading },
+                new Border { Classes = { "workspace-toolbar" }, BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 0, 0, 1), Child = heading },
                 WithRow(PathAndActionArea(), 1),
                 WithRow(ComparisonArea(), 2),
-                WithRow(new Border { BorderBrush = Brush.Parse("#2B3445"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(12, 7), Child = _status }, 3)
+                WithRow(new Border { BorderBrush = UiTheme.Border, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(12, 7), Child = _status }, 3)
             }
         };
     }
@@ -222,11 +222,11 @@ internal sealed class LayeredDbcWorkspaceView : UserControl, IDisposable
     private async Task<string?> PickFileAsync(string title, IReadOnlyList<string> patterns) { var values = await Storage().OpenFilePickerAsync(new FilePickerOpenOptions { Title = title, AllowMultiple = false, FileTypeFilter = [new FilePickerFileType(title) { Patterns = patterns }] }); return values.FirstOrDefault()?.TryGetLocalPath(); }
     public void Dispose() { _operation?.Cancel(); _operation?.Dispose(); }
 
-    private static Border Card(Control content) => new() { Padding = new Thickness(10), BorderBrush = Brush.Parse("#293347"), BorderThickness = new Thickness(1), Child = content };
-    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#99A5B8") };
+    private static Border Card(Control content) => new() { Padding = new Thickness(10), BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = content };
+    private static TextBlock Status(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted };
     private static Button AccentButton(string text) { var button = new Button { Content = text }; button.Classes.Add("accent"); return button; }
     private static string FormatBytes(long bytes) => bytes < 1024 ? $"{bytes:N0} B" : bytes < 1024 * 1024 ? $"{bytes / 1024d:0.#} KiB" : $"{bytes / (1024d * 1024):0.#} MiB";
-    private static IBrush LayerBrush(DbcLayerStatus status) => status switch { DbcLayerStatus.Identical => Brush.Parse("#78859A"), DbcLayerStatus.Overridden => Brush.Parse("#E5B75A"), DbcLayerStatus.OverrideOnly => Brush.Parse("#67C587"), _ => Brush.Parse("#B8C4D8") };
+    private static IBrush LayerBrush(DbcLayerStatus status) => status switch { DbcLayerStatus.Identical => UiTheme.TextFaint, DbcLayerStatus.Overridden => UiTheme.Warning, DbcLayerStatus.OverrideOnly => UiTheme.Success, _ => UiTheme.Info };
     private static void AddPath(Grid grid, int row, string label, Control input, Control button) { var text = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center }; Grid.SetRow(text, row); grid.Children.Add(text); Grid.SetRow(input, row); Grid.SetColumn(input, 1); grid.Children.Add(input); Grid.SetRow(button, row); Grid.SetColumn(button, 2); grid.Children.Add(button); }
     private static T WithColumn<T>(T control, int column) where T : Control { Grid.SetColumn(control, column); return control; }
     private static T WithRow<T>(T control, int row) where T : Control { Grid.SetRow(control, row); return control; }
