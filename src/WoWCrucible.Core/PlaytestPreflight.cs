@@ -122,6 +122,12 @@ public sealed class PlaytestPreflight
     private static string ProcessStatus(string path)
     {
         if (!File.Exists(path)) return $"Missing executable    {path}";
+        var pids = MatchingProcesses(path);
+        return $"{path}    " + (pids.Count == 0 ? "Stopped" : $"PID {string.Join(", ", pids)}");
+    }
+
+    internal static List<int> MatchingProcesses(string path)
+    {
         var pids = new List<int>();
         foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(path)))
         {
@@ -135,6 +141,6 @@ public sealed class PlaytestPreflight
                 catch (InvalidOperationException) when (process.HasExited) { continue; }
             }
         }
-        return $"{path}    " + (pids.Count == 0 ? "Stopped" : $"PID {string.Join(", ", pids)}");
+        return pids;
     }
 }

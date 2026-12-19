@@ -132,7 +132,18 @@ public static class ClassDesignExporter
         {
             var classes = T("ChrClasses"); var changed = false;
             var row = RowOf(classes, design.ClassId);
-            if (row < 0)
+            if (row < 0 && design.TemplateClassId == 0)
+            {
+                row = classes.File.AddBlankRow();
+                _newClass = changed = true;
+                SetRaw(classes, row, "ID", design.ClassId, ref changed);
+                SetRaw(classes, row, "SpellClassSet", design.SpellClassSet, ref changed);
+                SetRaw(classes, row, "Flags", design.ClassFlags, ref changed);
+                SetRaw(classes, row, "CinematicSequenceID", design.CinematicSequenceId, ref changed);
+                SetRaw(classes, row, "Required_Expansion", design.RequiredExpansion, ref changed);
+                Notes.Add("Blank ChrClasses row. Server starting positions, actions and base stats still require explicit authoring.");
+            }
+            else if (row < 0)
             {
                 var template = RowOf(classes, design.TemplateClassId);
                 if (template < 0) throw new InvalidDataException($"ChrClasses has neither class {design.ClassId} nor template class {design.TemplateClassId}.");
@@ -269,11 +280,19 @@ public static class ClassDesignExporter
         private uint NewSpell(TalentDesign talent, int rank, TalentTreeDesign tree, Dictionary<uint, int> spellRows)
         {
             var spell = T("Spell");
-            var template = TemplateSpell(spellRows);
+            var blank = design.TemplateClassId == 0 && options.PlaceholderTemplateSpellId == 0;
             if (_nextSpell == 0) _nextSpell = Math.Max(options.FirstNewSpellId, spellRows.Keys.DefaultIfEmpty(0u).Max() + 1);
             while (spellRows.ContainsKey(_nextSpell)) _nextSpell++;
             var id = _nextSpell++;
-            var row = spell.File.CloneRowWithId(template, spell.Column("ID"), id);
+            int row;
+            if (blank)
+            {
+                row = spell.File.AddBlankRow();
+                spell.File.SetRaw(row, spell.Column("ID"), id);
+                spell.File.SetRaw(row, spell.Column("Attributes"), SpellAttributePassive);
+                spell.File.SetRaw(row, spell.Column("SpellClassSet"), design.SpellClassSet);
+            }
+            else row = spell.File.CloneRowWithId(TemplateSpell(spellRows), spell.Column("ID"), id);
             spellRows[id] = row;
             for (var effect = 0; effect < 3; effect++)
                 foreach (var name in new[] { "Effect", "EffectDieSides", "EffectBasePoints", "EffectMechanic", "ImplicitTargetA", "ImplicitTargetB", "EffectRadiusIndex",
@@ -412,7 +431,9 @@ public static class ClassDesignExporter
             sql.AppendLine("-- Talents and talent trees live in Talent.dbc and TalentTab.dbc; give the server the same DBC files as the client.");
             sql.AppendLine();
             var races = design.Races.Count > 0 ? string.Join(", ", design.Races) : null;
-            if (_newClass && races is not null)
+            if (_newClass && design.TemplateClassId == 0)
+                sql.AppendLine("-- Incomplete for play. Author starting positions, actions and stats explicitly before deployment.");
+            else if (_newClass && races is not null)
             {
                 sql.AppendLine($"-- New class: copy starting positions, action bars and base stats from class {design.TemplateClassId}.");
                 foreach (var (table, filter) in new[] { ("playercreateinfo", $"`class` = {design.TemplateClassId} AND `race` IN ({races})"),

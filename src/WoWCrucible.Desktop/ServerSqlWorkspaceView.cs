@@ -170,6 +170,8 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
         _activated = true; _ = DetectAsync();
     }
 
+    private PlaytestSession? _playtest;
+
     private Control PlaytestPage()
     {
         var settings = _session.Settings;
@@ -205,17 +207,47 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
         var list = PathField("Ordered archive list", PlaytestPreflight.FindManifest(settings.WorkspaceRootPath, settings.CoreDbcPath), false);
         var inspect = AccentButton("Check session");
         var result = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap, Text = "Supply one MPQ path per line, lowest priority first." };
+        var watch = new Button { Content = "Watch running pair" };
         inspect.Click += async (_, _) =>
         {
             var paths = new[] { server, list, data, client }.Select(box => box.Text?.Trim() ?? "").ToArray();
             if (paths.Any(string.IsNullOrWhiteSpace)) { result.Text = "Select all four paths first."; return; }
-            fields.IsEnabled = inspect.IsEnabled = false;
+            watch.IsEnabled = fields.IsEnabled = inspect.IsEnabled = false;
             result.Text = "Reading client archives and server tables…";
             try { result.Text = await Task.Run(() => PlaytestPreflight.Inspect(paths[0], paths[1], paths[2], paths[3])); }
             catch (Exception ex) { result.Text = $"Check failed. {ex.Message}"; }
-            finally { fields.IsEnabled = inspect.IsEnabled = true; }
+            finally { watch.IsEnabled = fields.IsEnabled = inspect.IsEnabled = true; }
+        };
+        var timeline = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap };
+        watch.Click += (_, _) =>
+        {
+            if (_playtest != null)
+            {
+                _playtest.Dispose();
+                _playtest = null;
+                fields.IsEnabled = inspect.IsEnabled = true;
+                watch.Content = "Watch running pair";
+                timeline.Text += "Detached. Both processes remain independent.\n";
+                return;
+            }
+            timeline.Text = "";
+            try
+            {
+                PlaytestSession? session = null;
+                session = new PlaytestSession(server.Text?.Trim() ?? "", client.Text?.Trim() ?? "", message =>
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                    {
+                        if (session != null && session == _playtest) timeline.Text += message + Environment.NewLine;
+                    }));
+                _playtest = session;
+                fields.IsEnabled = inspect.IsEnabled = false;
+                watch.Content = "Detach";
+            }
+            catch (Exception ex) { timeline.Text = ex.Message; }
         };
         body.Children.Add(inspect);
+        body.Children.Add(watch);
+        body.Children.Add(timeline);
         body.Children.Add(result);
         return new ScrollViewer { Content = body };
     }
@@ -1477,7 +1509,7 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
         _summary.Text = $"Core family\t{server.CoreFamily}\nServer root\t{server.RootPath}\nConfiguration\t{server.ConfigLocation}\nLayout\t{(server.UsesWsl ? $"Windows + WSL ({server.WslDistribution})" : "Native/local")}\nServer DBCs\t{(string.IsNullOrWhiteSpace(server.DbcPath) ? "Not found" : server.DbcPath)}\nWorld database\t{server.WorldDatabase.Database} on {server.WorldDatabase.Host}:{server.WorldDatabase.Port}\nDatabase user\t{server.WorldDatabase.User}\nConnection\t{(capabilities is null ? "Not tested" : $"Verified · MySQL {capabilities.ServerVersion}")}\nTransport\t{_session.DatabaseTransportDescription}\nRecognized tables\t{capabilities?.Tables.Count ?? 0:N0}\nDBC overlay tables\t{capabilities?.DbcOverlayTables.Count ?? 0:N0}";
     }
 
-    public void Dispose() { _session.Changed -= SessionChanged; _operation?.Cancel(); _operation?.Dispose(); }
+    public void Dispose() { _playtest?.Dispose(); _playtest = null; _session.Changed -= SessionChanged; _operation?.Cancel(); _operation?.Dispose(); }
 
     private static Grid Form(params (string Label, Control Input)[] rows)
     {

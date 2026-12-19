@@ -116,6 +116,24 @@ internal static class ClassDesignTestSuite
             Require(ClassDataLibrary.ReadCharBaseInfo(Path.Combine(root, "new")).Contains((1u, 12u)), "Race/class pairs were not written.");
             Require(created.TabIds.Values.All(id => id > 11) && created.TalentIds.Values.All(id => id > 1001), "A new class reused another class's IDs.");
 
+            var blank = new ClassDesign { Name = "Independent", Token = "INDEPENDENT", ClassId = 12, Races = [1],
+                SpellClassSet = 77, ClassFlags = 12, CinematicSequenceId = 5, RequiredExpansion = 1,
+                Trees = [new() { Name = "First", Talents = [new() { Name = "Independent talent", Ranks = [new()] }] }] };
+            var fresh = ClassDesignExporter.Export(blank, new() { SourceDbcDirectory = dbc, OutputDirectory = Path.Combine(root, "blank") });
+            var rows = ClassDataLibrary.LoadTable(Path.Combine(root, "blank", "ChrClasses.dbc"));
+            var index = rows.Rows.Single(i => rows.Raw(i, "ID") == 12);
+            Require(rows.Raw(index, "SpellClassSet") == 77 && rows.Raw(index, "Flags") == 12 &&
+                rows.Raw(index, "CinematicSequenceID") == 5 && rows.Raw(index, "Required_Expansion") == 1 &&
+                rows.Text(index, "Filename") == "INDEPENDENT" && rows.Raw(index, "PetNameToken") == 0 &&
+                !File.ReadAllText(fresh.Files.Single(f => f.EndsWith(".sql"))).Contains("class_studio_copy"), "Blank class inherited a template.");
+            var spells = ClassDataLibrary.LoadTable(Path.Combine(root, "blank", "Spell.dbc"));
+            var generated = spells.Rows.Single(i => spells.Raw(i, "ID") == fresh.TalentSpells.Values.Single().Single());
+            Require(spells.Raw(generated, "SpellClassSet") == 77 && spells.Raw(generated, "Attributes") == 0x40,
+                "The blank talent did not use the authored spell family.");
+            blank.ClassId = 2;
+            Require(ClassDesignValidator.Validate(blank, library).Any(i => i.Severity == ClassDesignSeverity.Error && i.Message.Contains("occupied")),
+                "A blank class could replace an existing class.");
+
             // Checks.
             var broken = edited.Clone();
             broken.Trees[0].Talents[0].Row = 1; broken.Trees[0].Talents[0].Column = 1;

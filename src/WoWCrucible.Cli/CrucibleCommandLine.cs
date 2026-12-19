@@ -2589,6 +2589,14 @@ static int ClientHelp(int code = 0) => GroupHelp("Usage:\n  wowcrucible client a
 static async Task<int> Server(string[] args)
 {
     if (args.Length == 0 || args[0] is "help" or "--help" or "-h") return ServerHelp();
+    if (args is ["playtest", "watch", var watchRoot, var watchClient, var duration])
+    {
+        if (!int.TryParse(duration, out var seconds) || seconds < 1 || seconds > 86400)
+            throw new ArgumentException("Watch duration must be between 1 and 86400 seconds.");
+        using var session = new PlaytestSession(watchRoot, watchClient, Console.WriteLine);
+        await Task.Delay(TimeSpan.FromSeconds(seconds));
+        return 0;
+    }
     if (args is ["playtest", var rootPath, var archiveList, var clientData, var clientExe])
     {
         Console.WriteLine(PlaytestPreflight.Inspect(rootPath, archiveList, clientData, clientExe));
@@ -2706,7 +2714,7 @@ static async Task<int> Server(string[] args)
 
 static int ServerHelp(int code = 0)
 {
-    var text = "Usage:\n  wowcrucible server playtest <server-root> <ordered-archive-list> <client-data> <client-exe>\n  wowcrucible server detect <installed-server-folder>\n  wowcrucible server inspect <installed-server-folder>\n  wowcrucible server bindings <installed-server-folder> [--source=core-source]\n  wowcrucible server dbc-audit <installed-server-folder> <dbc-file-or-name> <schema.xml> [--source=core-source] [--all|--summary] [--migration=output.sql] [--bundle=folder]\n  wowcrucible server dbc-apply <installed-server-folder> <bundle-folder>\n  wowcrucible server dbc-rollback <installed-server-folder> <deployment-receipt.json>\n  wowcrucible server dbc-module-export <bundle-folder> <module-root>\n  wowcrucible server client-plan <installed-server-folder> <extracted-dbc-root> --profile=<target-profile-id> [--source=core-source] [--output=plan.json] [--stage=review-folder]";
+    var text = "Usage:\n  wowcrucible server playtest watch <server-root> <client-exe> <seconds>\n  wowcrucible server playtest <server-root> <ordered-archive-list> <client-data> <client-exe>\n  wowcrucible server detect <installed-server-folder>\n  wowcrucible server inspect <installed-server-folder>\n  wowcrucible server bindings <installed-server-folder> [--source=core-source]\n  wowcrucible server dbc-audit <installed-server-folder> <dbc-file-or-name> <schema.xml> [--source=core-source] [--all|--summary] [--migration=output.sql] [--bundle=folder]\n  wowcrucible server dbc-apply <installed-server-folder> <bundle-folder>\n  wowcrucible server dbc-rollback <installed-server-folder> <deployment-receipt.json>\n  wowcrucible server dbc-module-export <bundle-folder> <module-root>\n  wowcrucible server client-plan <installed-server-folder> <extracted-dbc-root> --profile=<target-profile-id> [--source=core-source] [--output=plan.json] [--stage=review-folder]";
     if (code == 0) Console.WriteLine(text); else Console.Error.WriteLine(text); return code;
 }
 

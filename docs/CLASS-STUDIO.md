@@ -23,8 +23,7 @@ and AzerothCore SQL. It is part of the app itself; it needs no browser component
 
 ## 1. Create a class
 
-**New class** starts an empty class with three empty trees, a free class ID (12 and
-up), every race, and cloth and leather. **Start from a class** copies a class from the
+**New class** starts with three empty trees and suggests an unused ID from 12 through 31 when available. Choose a unique token, races and proficiencies explicitly. Blank is the default source. It rejects occupied IDs and starts without copied class data. The source selector allows intentional template copies. **Start from a class** copies a class from the
 game data (with its trees, talents, requirements, spells, proficiencies and races) or
 one of the ten bundled stock Wrath classes. **Import file…** opens a Class Studio
 design, a talent file exported by the earlier web Class Studio, or its
@@ -107,17 +106,16 @@ tables that change into another folder:
 
 | Table | What is written |
 | --- | --- |
-| `ChrClasses.dbc` | Name, token and power type; a new class copies its template class's row. |
+| `ChrClasses.dbc` | Blank rows start at zero. The editor sets ID, three English names, token, power, spell class set, flags, cinematic sequence and expansion. Field01, pet token, other locales and locale flags stay zero. |
 | `TalentTab.dbc` | One tab per tree: name, icon, class mask, order and background. The class's own tabs are reused; tabs it no longer uses lose the class (a tab left with no class is removed). The tabs are put in tree order, because the client lists them in file order. |
 | `Talent.dbc` | Every talent: tab, row, column, the spell of each rank, requirement and rank, and the original flags. Each tree's rows stay together. |
-| `Spell.dbc` | A passive placeholder spell (copying a passive talent spell's attributes, with one dummy aura) for each rank without a spell, with the talent's name, rank and text and icon; edited names, text and icons of existing talent spells (option). A description that renders to the same text as the stored template is left as the template. |
+| `Spell.dbc` | A passive placeholder with a dummy aura (blank designs use the authored spell class set unless a spell template is explicitly requested) for each rank without a spell, with the talent's name, rank and text and icon; edited names, text and icons of existing talent spells (option). A description that renders to the same text as the stored template is left as the template. |
 | `SpellIcon.dbc` | An entry for an icon that is not there yet. |
 | `SkillLineAbility.dbc` | Spellbook rows for new spells and class spells; talent spells the class no longer has lose the class. |
 | `SkillRaceClassInfo.dbc` | The armour and weapon proficiencies. |
 | `CharBaseInfo.dbc` | The race/class pairs of the character screen. |
 
-The SQL script for an AzerothCore world database copies starting positions, action
-bars and base stats from the template class for a new class, sets the starting spells
+Blank exports are drafts. They have no inherited starting positions, action bars or base stats. Supply those server records before attempting character creation. Only an explicitly selected template copies these rows for a new class. The SQL script sets the starting spells
 (`playercreateinfo_spell_custom`) and, with a trainer ID, the class trainer's spells
 (`trainer_spell`, each rank requiring the previous one). Talents need no SQL: the server
 reads the same `Talent.dbc` and `TalentTab.dbc` as the client, so copy the exported DBC

@@ -20,7 +20,12 @@ public sealed class ClassDesign
     /// <summary>The ChrClasses ID this design is exported as (1–31, because class masks are 32 bits). 0 = not chosen yet.</summary>
     public uint ClassId { get; set; }
     /// <summary>For a class that does not exist yet: the class whose ChrClasses, starting and stat rows are copied.</summary>
-    public uint TemplateClassId { get; set; } = 1;
+    public uint TemplateClassId { get; set; }
+    // Zero means an explicitly blank row. Other IDs opt into copying existing data.
+    public uint SpellClassSet { get; set; }
+    public uint ClassFlags { get; set; }
+    public uint CinematicSequenceId { get; set; }
+    public uint RequiredExpansion { get; set; }
     public ClassPowerType Power { get; set; } = ClassPowerType.Mana;
     /// <summary>Race IDs that can create this class.</summary>
     public List<uint> Races { get; set; } = [];

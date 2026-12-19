@@ -22,7 +22,16 @@ public static class ClassDesignValidator
         if (design.ClassId is 0) Warn("No class ID is chosen yet; choose one on the Class page before exporting.");
         else if (design.ClassId > 31) Error($"Class ID {design.ClassId} is above 31; 3.3.5 class masks are 32 bits.");
         if (!Enum.IsDefined(design.Power)) Error($"Power type {(uint)design.Power} is not a 3.3.5 power type.");
-        if (library is not null && design.ClassId != 0 && library.Classes.All(c => c.Id != design.ClassId) && library.Classes.All(c => c.Id != design.TemplateClassId))
+        if (design.TemplateClassId == 0)
+        {
+            if (library?.Classes.Any(c => c.Id == design.ClassId) == true)
+                Error($"Blank class ID {design.ClassId} is occupied. Import that class to edit it or choose a free ID.");
+            if (design.Token == "NEWCLASS") Error("Choose a distinct class token before exporting.");
+            Warn("Blank classes require explicit server starting positions, actions and stats before they can be played.");
+        }
+        if (library?.Classes.Any(c => c.Id != design.ClassId && string.Equals(c.Token, design.Token, StringComparison.OrdinalIgnoreCase)) == true)
+            Error($"Another class already uses token {design.Token}.");
+        if (design.TemplateClassId != 0 && library is not null && design.ClassId != 0 && library.Classes.All(c => c.Id != design.ClassId) && library.Classes.All(c => c.Id != design.TemplateClassId))
             Error($"Class {design.ClassId} is new, and template class {design.TemplateClassId} does not exist to copy its rows from.");
         if (design.Trees.Count == 0) Warn("The class has no talent trees.");
         if (design.Trees.Count > 3) Warn($"The class has {design.Trees.Count} trees; the stock 3.3.5 talent frame shows three tabs.");

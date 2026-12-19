@@ -146,10 +146,8 @@ internal sealed class ClassStudioView : UserControl
     {
         var used = _session.Library?.Classes.Select(c => c.Id).ToHashSet() ?? [];
         var id = (uint)Enumerable.Range(12, 20).FirstOrDefault(candidate => !used.Contains((uint)candidate) && _session.Designs.All(d => d.ClassId != candidate));
-        var design = new ClassDesign { Name = "New class", Token = "NEWCLASS", ClassId = id, TemplateClassId = 2, Origin = "New" };
+        var design = new ClassDesign { Name = "New class", Token = "NEWCLASS", ClassId = id, Origin = "New" };
         foreach (var name in new[] { "First tree", "Second tree", "Third tree" }) design.Trees.Add(new TalentTreeDesign { Name = name });
-        design.Races.AddRange(ClassSkillCatalog.Races.Select(r => r.Id));
-        design.Skills.AddRange([415, 414]);
         return design;
     }
 
@@ -337,6 +335,20 @@ internal sealed class ClassStudioView : UserControl
     // ---------- Class page ----------
 
     private readonly TextBox _name = new(), _token = new(), _notes = new() { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinLines = 3 };
+    private readonly StackPanel _blankFields = new() { Spacing = 8 };
+    private readonly List<(NumericUpDown Input, Func<ClassDesign, uint> Read)> _identityInputs = [];
+
+    private void IdentityField(string label, Func<ClassDesign, uint> read, Action<ClassDesign, uint> write)
+    {
+        var input = new NumericUpDown { Minimum = 0, Maximum = uint.MaxValue, Increment = 1, FormatString = "0", Width = 160, HorizontalAlignment = HorizontalAlignment.Left };
+        input.ValueChanged += (_, _) =>
+        {
+            if (input.Value is { } value) Change("Change " + label, d => write(d, (uint)value));
+        };
+        _identityInputs.Add((input, read));
+        _blankFields.Children.Add(Field(label, input, null));
+    }
+
     private readonly NumericUpDown _classId = new() { Minimum = 1, Maximum = 31, Increment = 1, FormatString = "0", Width = 140, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly ComboBox _template = new() { Width = 260 }, _power = new() { Width = 200 };
     private readonly WrapPanel _races = new() { ItemSpacing = 14, LineSpacing = 6 }, _armor = new() { ItemSpacing = 14, LineSpacing = 6 }, _weapons = new() { ItemSpacing = 14, LineSpacing = 6 };
@@ -351,6 +363,10 @@ internal sealed class ClassStudioView : UserControl
         Commit(_notes, value => Change("Edit notes", d => d.Notes = value));
         _classId.ValueChanged += (_, _) => { if (_classId.Value is { } value) Change("Change the class ID", d => d.ClassId = (uint)value); };
         _power.SelectionChanged += (_, _) => { if (_power.SelectedItem is ClassPowerType power) Change("Change the power type", d => d.Power = power); };
+        IdentityField("Spell class set", d => d.SpellClassSet, (d, v) => d.SpellClassSet = v);
+        IdentityField("Class flags", d => d.ClassFlags, (d, v) => d.ClassFlags = v);
+        IdentityField("Cinematic sequence ID", d => d.CinematicSequenceId, (d, v) => d.CinematicSequenceId = v);
+        IdentityField("Required expansion", d => d.RequiredExpansion, (d, v) => d.RequiredExpansion = v);
         _template.SelectionChanged += (_, _) => { if (_template.SelectedItem is LibraryClass info) Change("Change the template class", d => d.TemplateClassId = info.Id); };
         foreach (var (id, name) in ClassSkillCatalog.Races) _races.Children.Add(Toggle(name, id, d => d.Races));
         foreach (var (id, name) in ClassSkillCatalog.Armor) _armor.Children.Add(Toggle(name, id, d => d.Skills));
@@ -364,7 +380,8 @@ internal sealed class ClassStudioView : UserControl
                 Field("Name", _name, "Shown on the character screen and in the talent frame."),
                 Field("Class token", _token, "ChrClasses file name in capitals, such as PALADIN. The client uses it for class colours, icons and scripts."),
                 Field("Class ID", new StackPanel { Spacing = 4, Children = { _classId, _classIdHint } }, null),
-                Field("Copy new rows from", _template, "For a class that does not exist yet: its starting positions, stats and character-screen rows are copied from this class."),
+                Field("New class source", _template, "Blank starts with no inherited rows. Choose a class only to copy its identity defaults, starting positions, actions and stats."),
+                _blankFields,
                 Field("Power type", _power, "The resource bar the class uses."),
                 new TextBlock { Text = "Who can play it", Classes = { "h2" }, Margin = new Thickness(0, 10, 0, 0) },
                 Field("Races", _races, "Race and class pairs for the character screen (CharBaseInfo.dbc) and starting positions."),
@@ -396,13 +413,17 @@ internal sealed class ClassStudioView : UserControl
         _name.Text = design.Name; _token.Text = design.Token; _notes.Text = design.Notes;
         _classId.Value = design.ClassId is >= 1 and <= 31 ? design.ClassId : null;
         _power.SelectedItem = design.Power;
+        _blankFields.IsVisible = design.TemplateClassId == 0;
+        foreach (var (input, read) in _identityInputs) input.Value = read(design);
         var classes = _session.Library?.Classes.ToArray() ?? [];
-        _template.ItemsSource = classes;
+        var choices = classes.Prepend(new LibraryClass(0, "Blank", "", ClassPowerType.Mana)).ToArray();
+        _template.ItemsSource = choices;
         _template.ItemTemplate = new FuncDataTemplate<LibraryClass>((info, _) => new TextBlock { Text = info is null ? "" : $"{info.Name} ({info.Id})" });
-        _template.SelectedItem = classes.FirstOrDefault(c => c.Id == design.TemplateClassId);
+        _template.SelectedItem = choices.FirstOrDefault(c => c.Id == design.TemplateClassId);
         _template.PlaceholderText = classes.Length == 0 ? $"Class {design.TemplateClassId} (choose game data to pick by name)" : null;
         var existing = classes.FirstOrDefault(c => c.Id == design.ClassId);
         _classIdHint.Text = design.ClassId == 0 ? "Choose 1–31. 3.3.5 class masks have 32 bits."
+            : existing is not null && design.TemplateClassId == 0 ? $"ID {design.ClassId} belongs to {existing.Name}. Choose a free ID for a blank class."
             : existing is not null ? $"Class {design.ClassId} is {existing.Name} in the game data; exporting changes that class."
             : _session.Library is null ? "Choose game data to see which IDs are taken." : $"Class {design.ClassId} is free; exporting adds it as a new class.";
         foreach (var panel in new[] { _races, _armor, _weapons })

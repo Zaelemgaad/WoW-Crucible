@@ -47,6 +47,7 @@ review changes before applying them to a live server or client.
 ## More detail
 
 - [Extended README](README-EXTENDED.md) — full feature list, commands and build details
+- [Playtest, class identity and in-game editing roadmap](docs/PLAYTEST.md)
 - [Class Studio guide](docs/CLASS-STUDIO.md)
 - [Opening files and editing items / quests](docs/EDITOR-FIELDS.md)
 - [UI test results and known coverage gaps](docs/GUI-AUDIT.md)

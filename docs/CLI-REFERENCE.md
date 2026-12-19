@@ -645,6 +645,7 @@ Launch the same-window desktop directly in this workspace with `"WoW Crucible.ex
 ```text
 wowcrucible server detect <installed-server-folder>
 wowcrucible server inspect <installed-server-folder>
+wowcrucible server playtest watch <server-root> <client-exe> <seconds>
 wowcrucible server playtest <server-root> <ordered-archive-list> <client-data> <client-exe>
 wowcrucible server bindings <installed-server-folder> [--source=core-source]
 wowcrucible server dbc-audit <installed-server-folder> <dbc-file-or-name> <schema.xml> [--source=core-source] [--all] [--summary] [--migration=sync.sql] [--bundle=folder]
