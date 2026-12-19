@@ -15,6 +15,18 @@ In **Server & SQL → Playtest**, select the installed server, client Data direc
 3. **Class authoring.** Complete the field map below. Require a fresh character and a relog on the test realm before publishing. Validate stock classes with the same native ID separately.
 4. **In-game world editing.** Start with selection and read-only tile, placement and collision inspection. Then add bounded height brushes, doodad placement, move, rotate and delete, and collision visualization and edits. Reuse Crucible ADT tools and selection IDs. Keep edits in a session change set with undo, redo and review. Rebuild affected terrain, collision and navigation data, including neighbor seams, before testing movement, line of sight and pathfinding. Reject stale tile revisions. Explicit promotion only. Leave full map creation and large-scale workflows in Noggit.
 
+## Benilla diagnostic client candidate
+
+The Onixaz stock build tested by the owner on December 19, 2026 matches the Linux buildbox Windows release byte for byte. The buildbox worktree and local Onixaz checkout both point at [3183c5a1](https://github.com/Onixaz/benilla-wotlk/tree/3183c5a18c7983f98efd1e98c002c1d354e874d9). The SHA-256 of the executable is `c18ff30dc6cb7c01ed526a1d75cc8b7dca9cc0096c2551d287a2f2a5ab244f7a`. This line targets 3.3.5a build 12340 exclusively. Keep the stock install unchanged for comparison. Faster loading remains an observation. Compare cold and warm runs on the same account, map, addon set and asset stack before attributing it to the engine.
+
+Use this checkout for the first diagnostic-client feasibility tests. The triangle picker in `crates/benilla-world/src/interact/pick.rs` and retained geometry support in `static_gx/pick.rs` are starting points for selecting world objects. Confirm placement IDs, collision queries and terrain streaming before adding edits. The existing CoA fork contains custom creation and Lua bindings absent from this stock build. Port those deliberately, verify class identity and packet support against Convergence, then compare stock and custom behavior. Do not copy the old engine over the new baseline.
+
+## Dedicated Empty class
+
+Convergence reserves logical slot 42 (curriculum 7, native classless transport slot 10). Ordinary Hero stays at 10. Only an explicit tagged selection may create Empty. Keep this choice separate from the generic New class action. Stock DBC export cannot represent logical slot 42. Never export it as class 10.
+
+The server starts Empty at level 2 on Inevitable Future (map 967, teleport 113). It picks eight unique direct attacks from a twelve-spell pool once and persists them. This permanent ghost has no dead-casting exception. Reject cross-map movement and resurrection, and restore ghost state and map restrictions before entering the world. Test initial creation, the actual login map and class packet, failed revival and teleport, a second login and an unchanged spell set. Test a normal Hero separately.
+
 ## Class contract
 
 | Layer | Authoring and verification |
