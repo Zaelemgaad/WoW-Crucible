@@ -30,7 +30,7 @@ public static class CliCommandAbbreviationService
             ["knowledge"] = Words("search show"),
             ["cache"] = Words("info rows export server-plan server-apply server-rollback"),
             ["client"] = Words("addon-audit install-patch clear-cache publisher-key release-create release-sign release-verify release-plan release-apply release-rollback index corpus extract show fusion fusion-dbc-plan fusion-dbc-apply fusion-dbc-remap-plan fusion-dbc-remap-apply fusion-stage"),
-            ["server"] = Words("detect inspect bindings dbc-audit dbc-apply dbc-rollback dbc-module-export client-plan"),
+            ["server"] = Words("detect inspect playtest bindings dbc-audit dbc-apply dbc-rollback dbc-module-export client-plan"),
             ["project"] = Words("create status run-create artifact-register cleanup reserve-ids occupancy reserve-live class-plan class-build race-plan race-build"),
             ["mpq"] = Words("list tree extract extract-folder create update put merge"),
             ["casc"] = Words("list tree extract extract-folder"),

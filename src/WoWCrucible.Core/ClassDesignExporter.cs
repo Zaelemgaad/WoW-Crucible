@@ -11,6 +11,8 @@ public sealed class ClassExportOptions
     public string OutputDirectory { get; set; } = string.Empty;
     /// <summary>First ID for new placeholder spells; 0 = after the highest Spell.dbc ID.</summary>
     public uint FirstNewSpellId { get; set; }
+    public string? ClientArchiveList { get; set; }
+    public string? ClientDataPath { get; set; }
     /// <summary>Spell to copy for placeholder talent spells; 0 = a passive talent spell of the class.</summary>
     public uint PlaceholderTemplateSpellId { get; set; }
     /// <summary>Write edited talent names, descriptions and icons into their Spell.dbc rows.</summary>
@@ -47,6 +49,20 @@ public static class ClassDesignExporter
         if (errors.Length > 0) throw new InvalidDataException("Fix these before exporting:\n" + string.Join("\n", errors.Select(e => "• " + e.Message)));
         var run = new Run(design, options, library, source);
         run.Classes(); run.Tabs(); run.Talents(); run.SkillLines(); run.Proficiencies(); run.CharacterCreation();
+        var manifest = options.ClientArchiveList ?? PlaytestPreflight.FindManifest("", source);
+        if (manifest != null)
+        {
+            var stack = new PlaytestPreflight(manifest, options.ClientDataPath);
+            var names = run.Changed.Keys.ToList();
+            if (run.CharBaseInfo != null) names.Add("CharBaseInfo");
+            foreach (var name in names)
+            {
+                var coverage = stack.Compare(source, name);
+                if (coverage.ClientOnly.Length != 0)
+                    throw new InvalidDataException("Export stopped before writing. The source lacks client records. " +
+                        "Start from the effective client table and merge server changes.\n" + coverage.Summary);
+            }
+        }
         Directory.CreateDirectory(output);
         var files = new List<string>();
         foreach (var (name, table) in run.Changed)

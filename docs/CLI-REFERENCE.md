@@ -58,7 +58,7 @@ wowcrucible class list <dbc>
 wowcrucible class import <dbc> <class-id> --out=<design.json>
 wowcrucible class import-file <talents.json|class-studio.json> --out=<folder-or-design.json>
 wowcrucible class validate <design.json> [--dbc=<dbc>]
-wowcrucible class export <design.json> --dbc=<dbc> --out=<folder> [--trainer=<id>] [--first-spell=<id>] [--template-spell=<id>] [--no-sql] [--no-spell-text] [--keep-ids]
+wowcrucible class export <design.json> --dbc=<dbc> --out=<folder> [--trainer=<id>] [--first-spell=<id>] [--template-spell=<id>] [--archives=<ordered-archive-list>] [--no-sql] [--no-spell-text] [--keep-ids]
 wowcrucible class compare <dbc-a> <dbc-b> --class=<id> [--by-position]
 ```
 
@@ -645,6 +645,7 @@ Launch the same-window desktop directly in this workspace with `"WoW Crucible.ex
 ```text
 wowcrucible server detect <installed-server-folder>
 wowcrucible server inspect <installed-server-folder>
+wowcrucible server playtest <server-root> <ordered-archive-list> <client-data> <client-exe>
 wowcrucible server bindings <installed-server-folder> [--source=core-source]
 wowcrucible server dbc-audit <installed-server-folder> <dbc-file-or-name> <schema.xml> [--source=core-source] [--all] [--summary] [--migration=sync.sql] [--bundle=folder]
 wowcrucible server dbc-apply <installed-server-folder> <bundle-folder>
@@ -708,6 +709,10 @@ wowcrucible db object-compose acore_world trigger trim_item_name trigger-body.sq
 wowcrucible db object-compose acore_world function item_score function-body.sql --parameters=function-parameters.txt --returns="DECIMAL(10,2)" --deterministic --data-access=reads-sql-data --security=invoker --output=item-score.sql
 wowcrucible db object-compose acore_world event daily_cleanup event-body.sql --every=1 --unit=day --starts="2026-07-21 04:00:00" --disabled --output=daily-cleanup.sql
 ```
+
+The desktop Playtest tab and `server playtest` run a read-only check. They show the configured world database, matching process IDs and ID differences for eight client and server tables. The check does not connect to SQL, launch processes or compare individual field values.
+
+Supply one MPQ path per line in load order, with the last provider winning. Relative paths resolve beside the list. Class Studio can discover `var/extractors/client-archives.txt` above the source DBC folder or use `--archives` explicitly. With a list, export stops before writing if a changed table's source lacks client IDs. Merge changes into a complete source first. Without a list, standalone exports have no client coverage check.
 
 Server detection reads the live `worldserver.conf`; it does not accept `.dist` templates. `server inspect` verifies the declared world database directly first. If a split WSL server declares a loopback target that Windows cannot reach, it creates an operating-system-assigned, process-owned relay bound only to that distribution's current host-facing interface, prints the effective transport and original direct-connection finding, and destroys the relay before returning. The declared host remains unchanged in settings and portable artifacts; no MySQL, firewall, portproxy, or server configuration is mutated. Database passwords should be passed through an environment variable so they do not enter command history. DBC audits report the effective runtime value when the core applies an SQL overlay and can export an idempotent migration without applying it.
 

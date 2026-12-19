@@ -6,6 +6,31 @@ internal static class ClassDesignTestSuite
 {
     private static readonly DbcSchemaCatalog Schemas = DbcSchemaCatalog.CreateBuiltIn12340();
 
+    private static void CheckClientCoverage()
+    {
+        static MemoryStream Table(params uint[] ids)
+        {
+            var data = new MemoryStream();
+            using var writer = new BinaryWriter(data, Encoding.UTF8, leaveOpen: true);
+            writer.Write(0x43424457); writer.Write(ids.Length); writer.Write(1); writer.Write(4); writer.Write(1);
+            foreach (var id in ids) writer.Write(id);
+            writer.Write((byte)0);
+            data.Position = 0;
+            return data;
+        }
+
+        using var client = Table(1, 42, uint.MaxValue);
+        using var source = Table(42, 1, 9);
+        var result = PlaytestPreflight.Compare("Spell.dbc", "patch-test.MPQ", client, source);
+        Require(result.ClientOnly.SequenceEqual(new[] { uint.MaxValue }) && result.SourceOnly.SequenceEqual(new uint[] { 9 }),
+            "Equal row counts hid a missing client ID.");
+        using var duplicate = Table(1, 1);
+        client.Position = 0;
+        try { PlaytestPreflight.Compare("Spell.dbc", "patch-test.MPQ", client, duplicate); }
+        catch (InvalidDataException) { return; }
+        throw new InvalidOperationException("Duplicate IDs must stop an export check.");
+    }
+
     public static void Run()
     {
         var root = Path.Combine(Path.GetTempPath(), "Crucible-ClassDesign-" + Guid.NewGuid().ToString("N")[..8]);
@@ -13,6 +38,7 @@ internal static class ClassDesignTestSuite
         {
             var dbc = Path.Combine(root, "dbc"); Directory.CreateDirectory(dbc);
             WriteFixture(dbc);
+            CheckClientCoverage();
             var library = ClassDataLibrary.Load(dbc);
             var paladin = library.ImportClass(2);
             Require(paladin.Name == "Paladin" && paladin.Token == "PALADIN" && paladin.Power == ClassPowerType.Mana, "Class identity was not read.");
@@ -50,6 +76,23 @@ internal static class ClassDesignTestSuite
             var merged = Path.Combine(root, "merged"); Directory.CreateDirectory(merged);
             foreach (var file in Directory.GetFiles(dbc)) File.Copy(file, Path.Combine(merged, Path.GetFileName(file)));
             foreach (var file in Directory.GetFiles(output, "*.dbc")) File.Copy(file, Path.Combine(merged, Path.GetFileName(file)), true);
+            // The last patch adds IDs missing from the server. A new export must not overwrite them.
+            var archive = new PatchArchiveService();
+            var list = Path.Combine(root, "archives.txt");
+            foreach (var folder in new[] { dbc, merged })
+                archive.Create(folder + ".MPQ", Directory.GetFiles(folder, "*.dbc")
+                    .Select(file => new PatchEntry(file, @"DBFilesClient\" + Path.GetFileName(file))));
+            File.WriteAllLines(list, [dbc + ".MPQ", merged + ".MPQ"]);
+            var blocked = Path.Combine(root, "blocked");
+            try
+            {
+                ClassDesignExporter.Export(edited, new() { SourceDbcDirectory = dbc, OutputDirectory = blocked, ClientArchiveList = list });
+                throw new InvalidOperationException("An incomplete export was allowed.");
+            }
+            catch (InvalidDataException ex) when (ex.Message.Contains("source lacks client records") && ex.Message.Contains("merged.MPQ"))
+            {
+                Require(!Directory.Exists(blocked), "Rejected export left partial files.");
+            }
             var reread = ClassDataLibrary.Load(merged).ImportClass(2);
             var zeal = reread.Trees[1].Talents.Single(t => t.Name == "Holy Zeal");
             Require(reread.Trees[0].Name == "Light" && zeal.MaxRank == 2 && zeal.Ranks.All(r => r.SpellId >= 105) && zeal.Requires is not null, "The exported tables did not read back as the design.");

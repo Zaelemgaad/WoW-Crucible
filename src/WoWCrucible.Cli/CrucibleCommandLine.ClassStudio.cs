@@ -9,7 +9,7 @@ public static partial class CrucibleCommandLine
           wowcrucible class import-file <talents.json|class-studio.json> --out=<folder-or-design.json>
           wowcrucible class validate <design.json> [--dbc=<dbc>]
           wowcrucible class export <design.json> --dbc=<dbc> --out=<folder> [--trainer=<id>] [--first-spell=<id>]
-              [--template-spell=<id>] [--no-sql] [--no-spell-text] [--keep-ids]
+              [--template-spell=<id>] [--archives=<ordered-archive-list>] [--no-sql] [--no-spell-text] [--keep-ids]
           wowcrucible class compare <dbc-a> <dbc-b> --class=<id> [--by-position]
 
         Class Studio designs from the command line. <dbc> is a DBC folder, or a server/client folder that holds one
@@ -81,6 +81,7 @@ public static partial class CrucibleCommandLine
                 var design = ClassDesign.FromJson(File.ReadAllText(positional[0]));
                 var result = ClassDesignExporter.Export(design, new()
                 {
+                    ClientArchiveList = Option("archives"),
                     SourceDbcDirectory = dbc, OutputDirectory = output, TrainerId = Number("trainer"), FirstNewSpellId = Number("first-spell"),
                     PlaceholderTemplateSpellId = Number("template-spell"), WriteSql = !options.ContainsKey("no-sql"), UpdateSpellText = !options.ContainsKey("no-spell-text")
                 });

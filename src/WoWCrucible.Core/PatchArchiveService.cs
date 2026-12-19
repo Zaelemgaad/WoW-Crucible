@@ -230,6 +230,32 @@ public sealed class PatchArchiveService
         }
     }
 
+    // Snapshot one named table in memory. An unreadable provider must not fall through
+    // to a lower priority archive, since that would invalidate the coverage check.
+    internal MemoryStream? OpenMemberSnapshot(string archivePath, string internalPath)
+    {
+        var archive = OpenArchiveWithRetry(Path.GetFullPath(archivePath), "read the client table");
+        try
+        {
+            return WithLocale<MemoryStream?>(0, () =>
+            {
+                if (!Native.SFileHasFile(archive, internalPath)) return null;
+                if (!Native.SFileOpenFileEx(archive, internalPath, 0, out var file)) ThrowNative($"open {internalPath}");
+                try
+                {
+                    var length = Native.SFileGetFileSize(file, out var high);
+                    if (high != 0 || length > Array.MaxLength) throw new InvalidDataException($"Invalid size for {internalPath}.");
+                    var bytes = new byte[length];
+                    if (!Native.SFileReadFile(file, bytes, length, out var read, IntPtr.Zero) || read != length)
+                        throw new IOException($"Incomplete {internalPath} in {archivePath}.");
+                    return new MemoryStream(bytes, writable: false);
+                }
+                finally { Native.SFileCloseFile(file); }
+            });
+        }
+        finally { Native.SFileCloseArchive(archive); }
+    }
+
     public bool Contains(string archivePath, string internalPath, uint locale = 0)
     {
         var archive = OpenArchiveWithRetry(Path.GetFullPath(archivePath), "open the MPQ archive");

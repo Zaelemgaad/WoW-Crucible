@@ -151,6 +151,7 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
                 new TabItem { Header = "Manual SQL", Content = manual },
                 new TabItem { Header = "Server controls", Content = LifecyclePage() },
                 new TabItem { Header = "Session overview", Content = SummaryCard() },
+                new TabItem { Header = "Playtest", Content = PlaytestPage() },
                 new TabItem { Header = "DBC + SQL deployment", Content = DbcSqlDeploymentPage() },
                 new TabItem { Header = "Recover legacy SQL edits", Content = LegacyRecoveryPage() }
             }
@@ -167,6 +168,56 @@ internal sealed class ServerSqlWorkspaceView : UserControl, IDisposable
         if (_session.Server is not null) _ = RefreshLifecycleAsync();
         if (_activated || _session.DatabaseTested || string.IsNullOrWhiteSpace(_serverRoot.Text) || !Directory.Exists(_serverRoot.Text)) return;
         _activated = true; _ = DetectAsync();
+    }
+
+    private Control PlaytestPage()
+    {
+        var settings = _session.Settings;
+        var body = new StackPanel { Margin = new Thickness(16), Spacing = 10 };
+        body.Children.Add(new TextBlock { Text = "Check a playtest session", FontSize = UiTheme.FontTitle, FontWeight = FontWeight.SemiBold });
+        body.Children.Add(new TextBlock { Text = "Compare the server with the client before testing. This read-only check does not start processes, change your workspace or connect to SQL.", TextWrapping = TextWrapping.Wrap, Foreground = UiTheme.TextMuted });
+        var fields = new StackPanel { Spacing = 6 };
+        body.Children.Add(fields);
+
+        TextBox PathField(string label, string? path, bool folder)
+        {
+            var row = new Grid { ColumnDefinitions = new("155,*,Auto"), ColumnSpacing = 8 };
+            var input = new TextBox { Text = path ?? "" };
+            var browse = new Button { Content = "Browse…" };
+            browse.Click += async (_, _) =>
+            {
+                if (TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage) return;
+                IStorageItem? selected = folder
+                    ? (await storage.OpenFolderPickerAsync(new() { Title = label })).FirstOrDefault()
+                    : (await storage.OpenFilePickerAsync(new() { Title = label })).FirstOrDefault();
+                if (selected?.TryGetLocalPath() is { } local) input.Text = local;
+            };
+            row.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(input); Grid.SetColumn(input, 1);
+            row.Children.Add(browse); Grid.SetColumn(browse, 2);
+            fields.Children.Add(row);
+            return input;
+        }
+
+        var server = PathField("Server folder", settings.ServerRootPath, true);
+        var data = PathField("Client Data", settings.ClientDataPath, true);
+        var client = PathField("Client executable", settings.ClientExecutablePath, false);
+        var list = PathField("Ordered archive list", PlaytestPreflight.FindManifest(settings.WorkspaceRootPath, settings.CoreDbcPath), false);
+        var inspect = AccentButton("Check session");
+        var result = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap, Text = "Supply one MPQ path per line, lowest priority first." };
+        inspect.Click += async (_, _) =>
+        {
+            var paths = new[] { server, list, data, client }.Select(box => box.Text?.Trim() ?? "").ToArray();
+            if (paths.Any(string.IsNullOrWhiteSpace)) { result.Text = "Select all four paths first."; return; }
+            fields.IsEnabled = inspect.IsEnabled = false;
+            result.Text = "Reading client archives and server tables…";
+            try { result.Text = await Task.Run(() => PlaytestPreflight.Inspect(paths[0], paths[1], paths[2], paths[3])); }
+            catch (Exception ex) { result.Text = $"Check failed. {ex.Message}"; }
+            finally { fields.IsEnabled = inspect.IsEnabled = true; }
+        };
+        body.Children.Add(inspect);
+        body.Children.Add(result);
+        return new ScrollViewer { Content = body };
     }
 
     private Border SummaryCard() => new() { Padding = new Thickness(12), BorderBrush = UiTheme.Selected, BorderThickness = new Thickness(1), Child = new ScrollViewer { Content = _summary } };

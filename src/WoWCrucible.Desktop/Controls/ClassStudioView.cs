@@ -1008,6 +1008,8 @@ internal sealed class ClassStudioView : UserControl
         if (string.IsNullOrWhiteSpace(_exportSource.Text) || string.IsNullOrWhiteSpace(_exportOutput.Text)) { _exportResult.Text = "Choose both folders first."; return; }
         var options = new ClassExportOptions
         {
+            ClientArchiveList = PlaytestPreflight.FindManifest(_workspace.Settings.WorkspaceRootPath, _workspace.Settings.CoreDbcPath),
+            ClientDataPath = _workspace.Settings.ClientDataPath,
             SourceDbcDirectory = _exportSource.Text, OutputDirectory = _exportOutput.Text, WriteSql = _writeSql.IsChecked == true, UpdateSpellText = _spellText.IsChecked == true,
             TrainerId = uint.TryParse(_trainer.Text, out var trainer) ? trainer : 0, FirstNewSpellId = uint.TryParse(_firstSpell.Text, out var first) ? first : 0
         };
