@@ -38,6 +38,12 @@ The server starts Empty at level 2 on Inevitable Future (map 967, teleport 113).
 | Presentation | One identity resolver per unit for creation, roster, paper doll, portraits, targets, tooltips, spellbook, class colors and resources. Verify the icon asset and texture coordinates on each surface. |
 | Regression | Test a fresh blank class, an intentionally copied class, a normal Mage and Wizard in the same session. Inspect persisted identity, packet data, UI labels and combat behavior independently. |
 
+## Benilla model preview feasibility
+
+The Onixaz client builds an equipped character independently of the live player in crates/benilla-app/src/portrait/dressup.rs. The portrait module already provides an off-screen camera and lighting. Its entity assembly and materials are internal Rust and Bevy components. Crucible currently uses its own M2 preview.
+
+For a prototype, extract a shared render interface that accepts a resolved client asset source, display IDs, race, sex, equipment slots, pose and camera settings. Return an off-screen image to the editor. Keep patch order consistent with the linked client and verify hand attachments, geosets, materials and animations against in-game screenshots before replacing the viewer. Preserve single-executable distribution and keep game assets local.
+
 ## Open Convergence regression
 
 Wizard uses logical ID 40 and native Mage slot 8. The reported character has Wizard abilities and starter gear, with Mage labels and icons. The native UnitClass adapter only changes the name for the literal player unit and retains the native token. Check the deployed class adapter, character state arrival and each consuming UI path. Preserve real Mage behavior.

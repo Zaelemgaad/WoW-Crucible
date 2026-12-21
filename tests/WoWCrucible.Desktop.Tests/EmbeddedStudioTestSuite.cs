@@ -57,6 +57,12 @@ internal static class EmbeddedStudioTestSuite
             BlpTextureService.WritePng(icon, new RgbaTexture(2, 2, Enumerable.Repeat((byte)255, 16).ToArray()));
             Require(session.Artwork.Import(client, ["spell_holy_power"], false, []) == 1, "A saved icon required client access.");
             session = new ClassStudioSession(store);
+            Require((await session.AvailableIconsAsync()).Contains("spell_holy_power"), "The offline picker lost saved artwork.");
+            var wide = new TalentTreeDesign { Talents = [new TalentDesign { Column = 10 }] };
+            var board = new TalentTreeView(session, new ClassDesign(), wide, 0);
+            Require(board.Width >= TalentTreeView.CellRect(0, 10).Right, "CoA advancement columns were clipped.");
+            board.Update(new ClassDesign(), new TalentTreeDesign(), 0);
+            Require(board.Width == TalentTreeView.TreeWidth, "A stock tree retained a CoA grid.");
             Require(session.Icon("SPELL_HOLY_POWER") is { PixelSize.Width: 2 }, "Artwork was lost across sessions.");
             Require(icon != session.Artwork.FileOf(client + "2", "spell_holy_power"), "Clients share an icon namespace.");
 

@@ -889,6 +889,7 @@ internal sealed class ClientWorkspaceView : UserControl, IDisposable
         _session.Settings.ClientIndexPath = _indexRoot.Text ?? string.Empty;
         if (index.Executable is not null) _session.Settings.ClientExecutablePath = Path.Combine(index.ClientRoot, index.Executable.Path);
         _session.Settings.Save();
+        _session.NotifyClientLinked();
     }
 
     private void LoadDefaults()

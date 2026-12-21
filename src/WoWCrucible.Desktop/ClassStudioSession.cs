@@ -14,6 +14,10 @@ internal sealed class ClassStudioSession
     private readonly Dictionary<string, Bitmap?> _icons = new(StringComparer.OrdinalIgnoreCase);
     public ClassStudioArtwork Artwork { get; }
     private string? _iconRoot;
+    private Task<IReadOnlyList<string>>? _availableIcons;
+
+    public Task<IReadOnlyList<string>> AvailableIconsAsync() => _availableIcons ??= _iconRoot is { } root
+        ? Task.Run(() => Artwork.Available(root)) : Task.FromResult<IReadOnlyList<string>>([]);
     public ClassDesignStore Store { get; }
     public List<string> Problems { get; } = [];
     public ClassDataLibrary? Library { get; private set; }
@@ -26,11 +30,18 @@ internal sealed class ClassStudioSession
         Store = store;
         Artwork = new(store);
         _iconRoot = Artwork.Selected;
-        var firstOpen = !Directory.Exists(store.Directory);
+        var migrated = Path.Combine(store.Directory, "web-drafts.imported");
+        var firstOpen = !File.Exists(migrated) && (!Directory.Exists(store.Directory) ||
+            !Directory.EnumerateFiles(store.Directory, "*.json").Any());
         foreach (var design in store.LoadAll(Problems)) Track(design);
         // The first time, drafts of the earlier web Class Studio come along.
-        if (firstOpen && webWorkspace is not null && File.Exists(webWorkspace))
-            foreach (var design in ClassDesignImport.FromWebWorkspace(webWorkspace, Problems)) Add(design);
+        if (webWorkspace is not null && File.Exists(webWorkspace) && !File.Exists(migrated))
+        {
+            if (firstOpen)
+                foreach (var design in ClassDesignImport.FromWebWorkspace(webWorkspace, Problems)) Add(design);
+            Directory.CreateDirectory(store.Directory);
+            File.WriteAllText(migrated, Path.GetFileName(webWorkspace));
+        }
     }
 
     public IEnumerable<ClassDesign> Designs => _histories.Values.Select(history => history.Design)
@@ -75,6 +86,7 @@ internal sealed class ClassStudioSession
     {
         _iconRoot = root;
         _icons.Clear();
+        _availableIcons = null;
     }
 
     public Bitmap? Icon(string? name)

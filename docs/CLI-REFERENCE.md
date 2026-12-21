@@ -56,6 +56,7 @@ Game data lives as text in `<gamedata>` and is built back into DBCs and world SQ
 ```text
 wowcrucible class list <dbc>
 wowcrucible class import <dbc> <class-id> --out=<design.json>
+wowcrucible class library <client-root> [--tables-only]
 wowcrucible class icons <client-root> [--refresh]
 wowcrucible class import-file <talents.json|class-studio.json> --out=<folder-or-design.json>
 wowcrucible class validate <design.json> [--dbc=<dbc>]
@@ -66,6 +67,7 @@ wowcrucible class compare <dbc-a> <dbc-b> --class=<id> [--by-position]
 The class designs of **Classes & talents** (see [Class Studio](CLASS-STUDIO.md)). `<dbc>` is a DBC folder, or a server or
 client folder holding one (`dbc`, `data\dbc`, `DBFilesClient`), read with the standard 3.3.5 (12340) layouts.
 
+- `library` imports missing local reference files. Exit code 3 indicates unavailable icons. The command prints the report path.
 - `list` shows each class with its trees and talent counts; `import` writes one class as a design: identity, trees,
   talents with their rank spells, text, icons and requirements, spells (SkillLineAbility of class skill lines),
   proficiencies (SkillRaceClassInfo) and races (CharBaseInfo).

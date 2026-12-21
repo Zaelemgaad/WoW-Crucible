@@ -88,6 +88,19 @@ public static class ItemDisplayInfoService
             wear, Raw("ItemVisual"), Raw("ParticleColorID"), assets);
     }
 
+    internal static IEnumerable<string> InventoryIconNames(string path)
+    {
+        var file = WdbcFile.Load(path);
+        var columns = ResolveColumns(file, null);
+        foreach (var field in new[] { "InventoryIcon[0]", "InventoryIcon[1]" })
+        {
+            var column = Column(columns, field);
+            for (int row = 0; row < file.RowCount; row++)
+                if (file.GetDisplayValue(row, column) is string { Length: > 0 } value)
+                    yield return ClassDataLibrary.IconBaseName(value);
+        }
+    }
+
     private static IReadOnlyList<DbcColumn> ResolveColumns(WdbcFile file, string? schemaPath)
     {
         var resolution = !string.IsNullOrWhiteSpace(schemaPath) && File.Exists(schemaPath)

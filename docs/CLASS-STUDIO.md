@@ -5,6 +5,14 @@ Class Studio creates classes, edits and merges their talent trees, previews them
 the in-game talent frame, checks them and exports them to the standard 3.3.5 tables
 and AzerothCore SQL. It is part of the app itself; it needs no browser component.
 
+## Client library
+
+Link a client in **Client & server setup**. Choose **Import everything** for classes, talents, spells, item tables and icons, **Tables only** for the data alone, or **No thanks** to skip it. Crucible remembers the choice per client. Open **Classes & talents → Client library** to revisit it, open a table or import missing files. The import reads the client archives and leaves existing local edits in place.
+
+Tables live under Config/ClassStudio/Libraries and PNGs under Config/ClassStudio/Artwork beside the executable. The library works offline. The icon picker searches saved names. If a texture is unavailable, check import-notices.txt in the client library folder. Game data and artwork stay out of Git and published packages.
+
+For CoA custom classes, new designs read specialization names and positions from ChrSpecs and CharacterAdvancement. Existing drafts keep their current layout. The editor can display wider graphs. Standard Wrath export still requires a four-column layout and does not write CoA advancement graphs.
+
 ## Drafts, undo and game data
 
 - **Your classes** on the left lists your drafts. Each draft is one JSON file in
@@ -13,8 +21,8 @@ and AzerothCore SQL. It is part of the app itself; it needs no browser component
 - **Undo / Redo** (Ctrl+Z / Ctrl+Y) step back and forward through every change of the
   open class, with the change named in the tooltip.
 - **Game data…** chooses the DBC folder Class Studio reads (a `dbc`, `data\dbc` or
-  `DBFilesClient` folder, or a server/client folder holding one). It starts with the
-  server DBC folder from Client & server setup. With game data, spell names, spell
+  `DBFilesClient` folder, or a server/client folder holding one). It prefers the linked client library, then the
+  configured server DBC folder. With game data, spell names, spell
   text and icons are shown, existing classes can be copied, and the checks cover
   missing spells and icons.
 - The first time Class Studio opens, it brings along the class drafts of the earlier

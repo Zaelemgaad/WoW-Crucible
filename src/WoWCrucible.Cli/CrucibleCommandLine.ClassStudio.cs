@@ -5,6 +5,7 @@ public static partial class CrucibleCommandLine
     private const string ClassUsage = """
         Usage:
           wowcrucible class list <dbc>
+          wowcrucible class library <client-root> [--tables-only]
           wowcrucible class icons <client-root> [--refresh]
           wowcrucible class import <dbc> <class-id> --out=<design.json>
           wowcrucible class import-file <talents.json|class-studio.json> --out=<folder-or-design.json>
@@ -36,6 +37,14 @@ public static partial class CrucibleCommandLine
         uint Number(string name) => Option(name) is { } text ? uint.Parse(text) : 0;
         switch (args[0].ToLowerInvariant())
         {
+            case "library" when positional.Length == 1:
+            {
+                var library = new ClientCreationLibrary(positional[0], ClassDesignStore.Default);
+                var result = library.Import(!options.ContainsKey("tables-only"), new Progress<string>(Console.WriteLine));
+                Console.WriteLine($"{result.Tables} tables, {result.Icons} icons, {result.Missing} unavailable. {result.Directory}");
+                if (result.Report is not null) Console.WriteLine(result.Report);
+                return result.Missing == 0 ? 0 : 3;
+            }
             case "icons" when positional.Length == 1:
             {
                 var store = ClassDesignStore.Default;
@@ -52,14 +61,14 @@ public static partial class CrucibleCommandLine
                 Console.WriteLine($"{library.Directory}");
                 foreach (var info in library.Classes)
                 {
-                    var design = library.ImportClass(info.Id);
+                    var design = library.ImportForEditing(info.Id);
                     Console.WriteLine($"{info.Id,3}  {info.Name,-16} {info.Token,-14} {info.Power,-11} {string.Join(" / ", design.Trees.Select(t => $"{t.Name} ({t.Talents.Count})"))}");
                 }
                 return 0;
             }
             case "import" when positional.Length == 2 && Option("out") is { } output:
             {
-                var design = ClassDataLibrary.Load(positional[0]).ImportClass(uint.Parse(positional[1]));
+                var design = ClassDataLibrary.Load(positional[0]).ImportForEditing(uint.Parse(positional[1]));
                 File.WriteAllText(output, design.ToJson());
                 Console.WriteLine($"{design.Name}: {design.Trees.Count} trees, {design.AllTalents.Count()} talents, {design.Spells.Count} spells -> {Path.GetFullPath(output)}");
                 return 0;

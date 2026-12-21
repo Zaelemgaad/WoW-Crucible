@@ -18,6 +18,12 @@ internal sealed class DesktopWorkspaceSession : IDisposable
     public string DatabaseTransportDescription { get; private set; } = "Direct database connection";
     public string? LastError { get; private set; }
     public event EventHandler? Changed;
+    public event EventHandler? ClientLinked;
+
+    public void NotifyClientLinked()
+    {
+        if (!string.IsNullOrWhiteSpace(Settings.ClientDataPath)) ClientLinked?.Invoke(this, EventArgs.Empty);
+    }
 
     public DesktopWorkspaceSession(DesktopSettings settings)
     {
@@ -52,6 +58,7 @@ internal sealed class DesktopWorkspaceSession : IDisposable
         Settings.SavedWorkspaces = Settings.SavedWorkspaces.OrderBy(profile => profile.Name, StringComparer.OrdinalIgnoreCase).ThenBy(profile => profile.RootPath, StringComparer.OrdinalIgnoreCase).ToList();
         if (!string.IsNullOrWhiteSpace(Settings.ActiveProjectPath) && !Path.GetFullPath(Settings.ActiveProjectPath).StartsWith(Path.GetFullPath(layout.RootPath) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) Settings.ActiveProjectPath = string.Empty;
         Settings.Save();
+        NotifyClientLinked();
 
         if (!string.IsNullOrWhiteSpace(layout.ServerRootPath) && Directory.Exists(layout.ServerRootPath))
             await DetectServerAndConnectAsync(layout.ServerRootPath, cancellationToken);

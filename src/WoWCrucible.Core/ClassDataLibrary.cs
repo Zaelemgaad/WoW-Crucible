@@ -35,6 +35,7 @@ public sealed class ClassDataLibrary
     private ClassDataLibrary(string directory, Dictionary<string, Table> tables)
     {
         Directory = directory; _tables = tables;
+        _advancement = new(() => CoAEditingTrees.Load(directory));
         var classes = tables["ChrClasses"];
         Classes = classes.Rows.Select(row => new LibraryClass(classes.Raw(row, "ID"), classes.Text(row, "Name_Lang[enUS]"), classes.Text(row, "Filename"),
             (ClassPowerType)classes.Raw(row, "DisplayPower"))).OrderBy(c => c.Id).ToArray();
@@ -105,15 +106,8 @@ public sealed class ClassDataLibrary
     }
 
     /// <summary>The class exactly as these tables define it: trees, talents, ranks, requirements, spells and proficiencies.</summary>
-    public ClassDesign ImportClass(uint classId)
+    private void ImportStandardTrees(ClassDesign design, uint mask)
     {
-        var info = Classes.FirstOrDefault(c => c.Id == classId) ?? throw new KeyNotFoundException($"ChrClasses has no class {classId}.");
-        var mask = 1u << (int)(classId - 1);
-        var design = new ClassDesign
-        {
-            Name = info.Name, Token = info.Token, ClassId = classId, TemplateClassId = classId, Power = info.Power,
-            Origin = $"{Path.GetFileName(Directory)} class {classId}"
-        };
         var tabs = this["TalentTab"]; var talents = this["Talent"];
         var classTabs = tabs.Rows.Where(row => (tabs.Raw(row, "ClassMask") & mask) != 0 && tabs.Raw(row, "PetTalentMask") == 0)
             .OrderBy(row => tabs.Raw(row, "OrderIndex")).ThenBy(row => row).ToArray();
@@ -154,6 +148,25 @@ public sealed class ClassDataLibrary
             talent.Requires = byTalentId.TryGetValue(required, out var target)
                 ? new() { TalentKey = target.Key, Rank = (int)rank + 1 }
                 : new() { TalentId = required, Rank = (int)rank + 1 };
+    }
+
+    private readonly Lazy<CoAEditingTrees?> _advancement;
+
+    public ClassDesign ImportForEditing(uint classId) =>
+        ImportClass(classId, classId >= 12 ? _advancement.Value : null);
+
+    public ClassDesign ImportClass(uint classId) => ImportClass(classId, null);
+
+    private ClassDesign ImportClass(uint classId, CoAEditingTrees? advancement)
+    {
+        var info = Classes.FirstOrDefault(c => c.Id == classId) ?? throw new KeyNotFoundException($"ChrClasses has no class {classId}.");
+        var mask = 1u << (int)(classId - 1);
+        var design = new ClassDesign
+        {
+            Name = info.Name, Token = info.Token, ClassId = classId, TemplateClassId = classId, Power = info.Power,
+            Origin = $"{Path.GetFileName(Directory)} class {classId}"
+        };
+        if (advancement?.TryPopulate(design, this) != true) ImportStandardTrees(design, mask);
 
         var talentSpells = design.AllTalents.SelectMany(t => t.SpellIds).ToHashSet();
         if (Has("SkillLineAbility") && Has("SkillLine"))

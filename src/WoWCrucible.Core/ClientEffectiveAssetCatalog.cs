@@ -211,6 +211,21 @@ public sealed class ClientEffectiveAssetCatalog
     }
 
     /// <summary>Returns named active paths matching a directory-local prefix and extension.</summary>
+    internal IEnumerable<(string Name, MemoryStream Data)> ReadEffectiveIcons(IEnumerable<string> names,
+        List<string> notices, CancellationToken token)
+    {
+        var resolutions = ResolveMany(names.Select(name => $@"Interface\Icons\{name}.blp"), token);
+        foreach (var entry in resolutions.Where(r => r.State != ClientEffectiveAssetState.Effective))
+            notices.Add($"{entry.ClientPath}: {entry.Message}");
+        var entries = resolutions.Where(r => r.State == ClientEffectiveAssetState.Effective).Select(r => r.Effective!);
+        foreach (var group in entries.GroupBy(e => e.ArchiveRelativePath, StringComparer.OrdinalIgnoreCase))
+        {
+            var archive = _archives.Single(a => a.Summary.RelativePath.Equals(group.Key, StringComparison.OrdinalIgnoreCase));
+            foreach (var member in PatchArchiveService.ReadBatch(archive.ArchivePath, group.Select(e => e.Entry), token))
+                yield return member;
+        }
+    }
+
     public IReadOnlyList<string> FindKnownPaths(string rawPrefix, string extension)
     {
         var prefix = Normalize(rawPrefix); extension = extension.StartsWith('.') ? extension : "." + extension;

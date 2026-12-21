@@ -87,6 +87,9 @@ public partial class MainWindow : Window
     internal MainWindow(DesktopSettings settings)
     {
         _workspaceSession = new(settings);
+        _workspaceSession.ClientLinked += (_, _) => OfferClientLibrary();
+        Opened += (_, _) => OfferClientLibrary();
+        Closed += (_, _) => _libraryImport?.Cancel();
         _tableSchemas = new(_workspaceSession.Settings);
         InitializeComponent();
         ApplyAppearance();
@@ -364,11 +367,11 @@ public partial class MainWindow : Window
 
     private async void OpenDbcClick(object? sender, RoutedEventArgs e) => await OpenGameFilesAsync(tablesOnly: true);
 
-    private async Task OpenGameFilesAsync(bool tablesOnly = false)
+    private async Task OpenGameFilesAsync(bool tablesOnly = false, string? initialDirectory = null)
     {
         if (!CommitPendingDbcEdits()) return;
-        var directory = Directory.Exists(_workspaceSession.Settings.LastDbcDirectory)
-            ? _workspaceSession.Settings.LastDbcDirectory : _workspaceSession.Settings.CoreDbcPath;
+        var directory = initialDirectory ?? (Directory.Exists(_workspaceSession.Settings.LastDbcDirectory)
+            ? _workspaceSession.Settings.LastDbcDirectory : _workspaceSession.Settings.CoreDbcPath);
         var start = Directory.Exists(directory)
             ? await StorageProvider.TryGetFolderFromPathAsync(directory)
             : null;

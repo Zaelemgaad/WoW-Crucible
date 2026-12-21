@@ -237,21 +237,44 @@ public sealed class PatchArchiveService
         var archive = OpenArchiveWithRetry(Path.GetFullPath(archivePath), "read the client table");
         try
         {
-            return WithLocale<MemoryStream?>(0, () =>
+            return ReadSnapshot(archive, archivePath, internalPath, 0);
+        }
+        finally { Native.SFileCloseArchive(archive); }
+    }
+
+    private static MemoryStream? ReadSnapshot(IntPtr archive, string archivePath, string internalPath, uint locale)
+    {
+        return WithLocale<MemoryStream?>(locale, () =>
+        {
+            if (!Native.SFileHasFile(archive, internalPath)) return null;
+            if (!Native.SFileOpenFileEx(archive, internalPath, 0, out var file)) ThrowNative($"open {internalPath}");
+            try
             {
-                if (!Native.SFileHasFile(archive, internalPath)) return null;
-                if (!Native.SFileOpenFileEx(archive, internalPath, 0, out var file)) ThrowNative($"open {internalPath}");
-                try
-                {
-                    var length = Native.SFileGetFileSize(file, out var high);
-                    if (high != 0 || length > Array.MaxLength) throw new InvalidDataException($"Invalid size for {internalPath}.");
-                    var bytes = new byte[length];
-                    if (!Native.SFileReadFile(file, bytes, length, out var read, IntPtr.Zero) || read != length)
-                        throw new IOException($"Incomplete {internalPath} in {archivePath}.");
-                    return new MemoryStream(bytes, writable: false);
-                }
-                finally { Native.SFileCloseFile(file); }
-            });
+                var length = Native.SFileGetFileSize(file, out var high);
+                if (high != 0 || length > Array.MaxLength) throw new InvalidDataException($"Invalid size for {internalPath}.");
+                var bytes = new byte[length];
+                if (!Native.SFileReadFile(file, bytes, length, out var read, IntPtr.Zero) || read != length)
+                    throw new IOException($"Incomplete {internalPath} in {archivePath}.");
+                return new MemoryStream(bytes, writable: false);
+            }
+            finally { Native.SFileCloseFile(file); }
+        });
+    }
+
+    internal static IEnumerable<(string Name, MemoryStream Data)> ReadBatch(string archivePath,
+        IEnumerable<MpqFileEntry> entries, CancellationToken token)
+    {
+        var archive = OpenArchiveWithRetry(archivePath, "read client artwork");
+        try
+        {
+            foreach (var entry in entries)
+            {
+                token.ThrowIfCancellationRequested();
+                var stream = ReadSnapshot(archive, archivePath, entry.ArchivePath, entry.Locale);
+                if (stream is null || stream.Length != entry.Size)
+                    throw new IOException($"Indexed member changed: {entry.ArchivePath} in {archivePath}.");
+                yield return (entry.ArchivePath, stream);
+            }
         }
         finally { Native.SFileCloseArchive(archive); }
     }

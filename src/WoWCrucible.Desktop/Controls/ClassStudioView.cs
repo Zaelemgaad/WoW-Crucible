@@ -36,7 +36,7 @@ internal sealed class ClassStudioView : UserControl
     private ClassDesign? Design => _history?.Design;
 
     public ClassStudioView(ClassStudioSession session, DesktopWorkspaceSession workspace, Func<string, Task<string?>> pickFolder,
-        Func<string, Task<string?>> pickFile, Func<string, string, Task<string?>> pickSave)
+        Func<string, Task<string?>> pickFile, Func<string, string, Task<string?>> pickSave, Func<Task>? openLibrary = null)
     {
         _session = session; _workspace = workspace; _pickFolder = pickFolder; _pickFile = pickFile; _pickSave = pickSave;
         _classes.ItemTemplate = new FuncDataTemplate<ClassDesign>((design, _) => design is null ? new TextBlock() : ClassRow(design));
@@ -62,6 +62,8 @@ internal sealed class ClassStudioView : UserControl
         var data = new Button { Content = "Game data…" };
         ToolTip.SetTip(data, "The DBC folder Class Studio reads spell names and icons from, offers classes from and checks against");
         data.Click += async (_, _) => await ChooseDataAsync();
+        var library = new Button { Content = "Client library", IsVisible = openLibrary is not null };
+        library.Click += async (_, _) => { if (openLibrary is not null) await openLibrary(); };
         var icons = new Button { Content = "Import icons…" };
         ToolTip.SetTip(icons, "Choose a client to refresh the icons of your saved classes. Imported icons stay available offline.");
         icons.Click += async (_, _) =>
@@ -77,7 +79,7 @@ internal sealed class ClassStudioView : UserControl
             Child = new WrapPanel
             {
                 ItemSpacing = 6, LineSpacing = 6,
-                Children = { newClass, startFrom, import, duplicate, delete, Gap(), _undo, _redo, Gap(), save, data, icons, _dataLabel }
+                Children = { newClass, startFrom, import, duplicate, delete, Gap(), _undo, _redo, Gap(), save, library, data, icons, _dataLabel }
             }
         };
 
@@ -196,7 +198,7 @@ internal sealed class ClassStudioView : UserControl
                 var item = new MenuItem { Header = $"{info.Name}  ·  class {info.Id}" };
                 item.Click += (_, _) =>
                 {
-                    try { var design = library.ImportClass(info.Id); Create(design); }
+                    try { var design = library.ImportForEditing(info.Id); Create(design); }
                     catch (Exception error) when (error is InvalidDataException or KeyNotFoundException) { Status("Could not read the class: " + error.Message); }
                 };
                 data.Items.Add(item);
@@ -263,7 +265,7 @@ internal sealed class ClassStudioView : UserControl
         try
         {
             var art = _session.Artwork;
-            root ??= art.Selected ?? _workspace.Settings.ClientDataPath;
+            root ??= string.IsNullOrWhiteSpace(_workspace.Settings.ClientDataPath) ? art.Selected : _workspace.Settings.ClientDataPath;
             var names = ClassStudioArtwork.Names(_session.Designs);
             if (names.Length == 0) return;
             if (string.IsNullOrWhiteSpace(root))
@@ -297,10 +299,19 @@ internal sealed class ClassStudioView : UserControl
         finally { _iconImport.Release(); }
     }
 
+    internal async Task UseLibraryAsync(ClientCreationLibrary library)
+    {
+        _session.ReloadIcons(library.Root);
+        RefreshClassList();
+        await LoadDataAsync(library.DirectoryPath);
+    }
+
     private string? DefaultDataFolder()
     {
         var settings = _workspace.Settings;
-        return new[] { settings.CoreDbcPath, settings.BaseDbcPath, settings.ServerRootPath, settings.ClientDataPath }
+        if (!string.IsNullOrWhiteSpace(settings.ClientDataPath))
+            _session.ReloadIcons(ClassStudioArtwork.RootOf(settings.ClientDataPath));
+        return new[] { ClientCreationLibrary.LocalTables(settings.ClientDataPath), settings.CoreDbcPath, settings.BaseDbcPath, settings.ServerRootPath, settings.ClientDataPath }
             .FirstOrDefault(path => !string.IsNullOrWhiteSpace(path) && Directory.Exists(path) && ClassDataLibrary.FindDirectory(path) is not null);
     }
 
@@ -644,8 +655,7 @@ internal sealed class ClassStudioView : UserControl
         _inspector.Children.Add(new TextBlock { Text = "Tree", Classes = { "section" } });
         var name = new TextBox { Text = tree.Name };
         Commit(name, value => Change("Rename the tree", d => d.Trees.First(t => t.Key == key).Name = value.Trim()));
-        var icon = new TextBox { Text = tree.IconName };
-        Commit(icon, value => Change("Change the tree icon", d => d.Trees.First(t => t.Key == key).IconName = value.Trim().ToLowerInvariant()));
+        void SetIcon(string value) => Change("Change the tree icon", d => d.Trees.First(t => t.Key == key).IconName = value.Trim().ToLowerInvariant());
         var background = new TextBox { Text = tree.Background, PlaceholderText = "For example PaladinHoly" };
         Commit(background, value => Change("Change the tree background", d => d.Trees.First(t => t.Key == key).Background = value.Trim()));
         var tab = NumberBox(tree.TabId, value => Change("Change the TalentTab ID", d => d.Trees.First(t => t.Key == key).TabId = value));
@@ -658,7 +668,7 @@ internal sealed class ClassStudioView : UserControl
         var remove = new Button { Content = "Remove tree", Classes = { "danger" } };
         remove.Click += (_, _) => { Change($"Remove {tree.Name}", d => d.Trees.RemoveAll(t => t.Key == key)); _selectedTree = Design?.Trees.FirstOrDefault()?.Key; Inspect(); };
         _inspector.Children.Add(Field("Name", name, null));
-        _inspector.Children.Add(Field("Icon", IconField(icon, tree.IconName), null));
+        _inspector.Children.Add(Field("Icon", IconField(tree.IconName, SetIcon), null));
         _inspector.Children.Add(Field("Background", background, "TalentTab.BackgroundFile; empty keeps the current one."));
         _inspector.Children.Add(Field("TalentTab ID", tab, "0 = reuse one of the class's tabs or add a new one on export."));
         _inspector.Children.Add(Field("Spellbook skill line", line, "SkillLine of new spells in this tree; 0 = none."));
@@ -673,12 +683,11 @@ internal sealed class ClassStudioView : UserControl
         _inspector.Children.Add(new TextBlock { Text = $"Talent · {tree.Name}", Classes = { "section" } });
         var name = new TextBox { Text = talent.Name };
         Commit(name, value => Edit("Rename the talent", t => t.Name = value.Trim()));
-        var icon = new TextBox { Text = talent.IconName };
-        Commit(icon, value => Edit("Change the icon", t => t.IconName = value.Trim().ToLowerInvariant()));
+        void SetIcon(string value) => Edit("Change the icon", t => t.IconName = value.Trim().ToLowerInvariant());
         var ranks = new NumericUpDown { Minimum = 1, Maximum = TalentDesign.MaxRanks, Value = talent.MaxRank, Increment = 1, FormatString = "0", Width = 120, HorizontalAlignment = HorizontalAlignment.Left };
         ranks.ValueChanged += (_, _) => { if (ranks.Value is { } value) Edit("Change the number of ranks", t => SetRanks(t, (int)value)); };
         var row = new NumericUpDown { Minimum = 1, Maximum = TalentDesign.Rows, Value = talent.Row + 1, Increment = 1, FormatString = "0", Width = 110 };
-        var column = new NumericUpDown { Minimum = 1, Maximum = TalentDesign.Columns, Value = talent.Column + 1, Increment = 1, FormatString = "0", Width = 110 };
+        var column = new NumericUpDown { Minimum = 1, Maximum = TalentTreeView.ColumnsFor(tree), Value = talent.Column + 1, Increment = 1, FormatString = "0", Width = 110 };
         row.ValueChanged += (_, _) => { if (row.Value is { } value) MoveTalent(tree.Key, key, (int)value - 1, talent.Column); };
         column.ValueChanged += (_, _) => { if (column.Value is { } value) MoveTalent(tree.Key, key, talent.Row, (int)value - 1); };
         var candidates = tree.Talents.Where(t => t != talent && t.Row <= talent.Row).OrderBy(t => t.Row).ThenBy(t => t.Column).ToList();
@@ -691,7 +700,7 @@ internal sealed class ClassStudioView : UserControl
         var talentId = NumberBox(talent.TalentId, value => Edit("Change the Talent ID", t => t.TalentId = value));
 
         _inspector.Children.Add(Field("Name", name, null));
-        _inspector.Children.Add(Field("Icon", IconField(icon, talent.IconName), "The icon file name from Interface\\Icons, such as spell_holy_power."));
+        _inspector.Children.Add(Field("Icon", IconField(talent.IconName, SetIcon), "The icon file name from Interface\\Icons, such as spell_holy_power."));
         _inspector.Children.Add(Field("Ranks", ranks, null));
         _inspector.Children.Add(Field("Position", new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { new TextBlock { Text = "Row", VerticalAlignment = VerticalAlignment.Center }, row, new TextBlock { Text = "Column", VerticalAlignment = VerticalAlignment.Center }, column } }, null));
         _inspector.Children.Add(Field("Requires", new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { requires, new TextBlock { Text = "rank", VerticalAlignment = VerticalAlignment.Center }, requiredRank } }, "A talent above it or beside it in the same tree."));
@@ -754,19 +763,48 @@ internal sealed class ClassStudioView : UserControl
         while (talent.Ranks.Count < count) talent.Ranks.Add(new TalentRank { Description = talent.Ranks.LastOrDefault()?.Description ?? string.Empty });
     }
 
-    private Control IconField(TextBox box, string current)
+    private Control IconField(string current, Action<string> setIcon)
     {
+        var box = new TextBox { Text = current };
+        Commit(box, setIcon);
         var bitmap = _session.Icon(current);
-        return new Grid
+        var browse = new Button { Width = 38, Height = 38, Padding = new Thickness(2),
+            Content = bitmap is null ? new TextBlock { Text = "?" } : new Image { Source = bitmap } };
+        ToolTip.SetTip(browse, "Browse imported icons");
+        browse.Click += async (_, _) =>
         {
-            ColumnDefinitions = new("Auto,*"), ColumnSpacing = 8,
-            Children =
+            var search = new TextBox { PlaceholderText = "Search icons by name" };
+            var message = new TextBlock { Text = "Reading imported icons..." };
+            var list = new ListBox { Height = 320, ItemTemplate = new FuncDataTemplate<string>((name, _) =>
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children =
+                {
+                    new Image { Source = _session.Icon(name), Width = 32, Height = 32 },
+                    new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center }
+                } }) };
+            var flyout = new Flyout { Content = new StackPanel { Width = 400, Spacing = 6, Children = { search, message, list } } };
+            flyout.ShowAt(browse);
+            search.Focus();
+            try
             {
-                new Border { Width = 36, Height = 36, CornerRadius = new CornerRadius(4), ClipToBounds = true, Background = UiTheme.Sunken, BorderBrush = UiTheme.Border, BorderThickness = new Thickness(1),
-                    Child = bitmap is null ? new TextBlock { Text = "?", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } : new Image { Source = bitmap } },
-                Column(box, 1)
+                var names = await _session.AvailableIconsAsync();
+                void Filter()
+                {
+                    var query = search.Text?.Trim() ?? "";
+                    list.ItemsSource = query.Length == 0 ? names : names.Where(n => n.Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
+                    message.Text = names.Count == 0 ? "Use Client library to import icons." : $"{list.ItemCount:N0} matching icons";
+                }
+                search.TextChanged += (_, _) => Filter();
+                Filter();
+                list.SelectionChanged += (_, _) =>
+                {
+                    if (list.SelectedItem is not string selected) return;
+                    flyout.Hide();
+                    setIcon(selected);
+                };
             }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { message.Text = error.Message; }
         };
+        return new Grid { ColumnDefinitions = new("Auto,*"), ColumnSpacing = 8, Children = { browse, Column(box, 1) } };
     }
 
     // ---------- Spells page ----------
@@ -793,7 +831,7 @@ internal sealed class ClassStudioView : UserControl
                 var item = new MenuItem { Header = info.Name };
                 item.Click += (_, _) =>
                 {
-                    var spells = _session.Library!.ImportClass(info.Id).Spells;
+                    var spells = _session.Library!.ImportForEditing(info.Id).Spells;
                     Change($"Copy the spells of {info.Name}", d => d.Spells.AddRange(spells.Where(s => d.Spells.All(existing => existing.SpellId != s.SpellId))));
                 };
                 menu.Items.Add(item);
@@ -865,7 +903,7 @@ internal sealed class ClassStudioView : UserControl
     private readonly RadioButton _useIncoming = new() { Content = "Replace it with the incoming talent", GroupName = "merge" };
     private readonly RadioButton _keepBoth = new() { Content = "Keep both", GroupName = "merge" };
     private readonly TextBlock _mergeReport = new() { TextWrapping = TextWrapping.Wrap };
-    private List<(string Label, ClassDesign Design)> _mergeChoices = [];
+    private List<(string Label, Lazy<ClassDesign> Design)> _mergeChoices = [];
 
     private Control BuildMergePage()
     {
@@ -926,9 +964,9 @@ internal sealed class ClassStudioView : UserControl
         var design = Design!;
         var previous = _mergeSource.SelectedIndex >= 0 && _mergeSource.SelectedIndex < _mergeChoices.Count ? _mergeChoices[_mergeSource.SelectedIndex].Label : null;
         _mergeChoices = [];
-        foreach (var other in _session.Designs.Where(d => d.Id != design.Id)) _mergeChoices.Add(($"Your class: {other.Name}", other));
+        foreach (var other in _session.Designs.Where(d => d.Id != design.Id)) _mergeChoices.Add(($"Your class: {other.Name}", new(() => other)));
         if (_session.Library is { } library)
-            foreach (var info in library.Classes) _mergeChoices.Add(($"Game data: {info.Name}", new Lazy<ClassDesign>(() => library.ImportClass(info.Id)).Value));
+            foreach (var info in library.Classes) _mergeChoices.Add(($"Game data: {info.Name}", new(() => library.ImportForEditing(info.Id))));
 
         _mergeSource.ItemsSource = _mergeChoices.Select(c => c.Label).ToArray();
         _mergeSource.SelectedIndex = Math.Max(0, _mergeChoices.FindIndex(c => c.Label == previous));
@@ -942,14 +980,21 @@ internal sealed class ClassStudioView : UserControl
     private void RefreshMergeTalents()
     {
         if (_mergeSource.SelectedIndex < 0 || _mergeSource.SelectedIndex >= _mergeChoices.Count) { _mergeTalents.ItemsSource = null; return; }
-        var source = _mergeChoices[_mergeSource.SelectedIndex].Design;
+        ClassDesign source;
+        try { source = _mergeChoices[_mergeSource.SelectedIndex].Design.Value; }
+        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            _mergeTalents.ItemsSource = null;
+            _mergeReport.Text = error.Message;
+            return;
+        }
         _mergeTalents.ItemsSource = source.Trees.SelectMany(tree => tree.Talents.OrderBy(t => t.Row).ThenBy(t => t.Column).Select(talent => (tree, talent))).ToList();
     }
 
     private void Merge(bool apply)
     {
         if (Design is null || _mergeSource.SelectedIndex < 0) return;
-        var (label, source) = _mergeChoices[_mergeSource.SelectedIndex];
+        var label = _mergeChoices[_mergeSource.SelectedIndex].Label;
         var selected = _mergeTalents.SelectedItems?.Cast<(TalentTreeDesign Tree, TalentDesign Talent)>().ToList() ?? [];
         if (selected.Count == 0) { _mergeReport.Text = "Select the talents to merge first."; return; }
         var action = _useIncoming.IsChecked == true ? MergeDuplicateAction.UseIncoming : _keepBoth.IsChecked == true ? MergeDuplicateAction.KeepBoth : MergeDuplicateAction.KeepExisting;

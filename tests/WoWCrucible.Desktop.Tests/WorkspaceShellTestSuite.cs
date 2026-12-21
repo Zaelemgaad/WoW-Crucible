@@ -94,7 +94,7 @@ internal static class WorkspaceShellTestSuite
             var root = window.FindControl<Grid>("RootLayout")!;
             var picker = CoverageStorageProvider.Create();
             typeof(TopLevel).GetField("_storageProvider", Private)!.SetValue(window, picker);
-            ((Task)typeof(MainWindow).GetMethod("OpenGameFilesAsync", Private)!.Invoke(window, [false])!).GetAwaiter().GetResult();
+            ((Task)typeof(MainWindow).GetMethod("OpenGameFilesAsync", Private)!.Invoke(window, [false, null])!).GetAwaiter().GetResult();
             var openOptions = ((CoverageStorageProvider)picker).LastOpenOptions!;
             Require(openOptions.Title == "Open" && openOptions.FileTypeFilter!.First().Patterns!.Contains("*"), "Open must let the file router identify any selected file.");
             var host = window.FindControl<Border>("FeatureWorkspaceHost")!;

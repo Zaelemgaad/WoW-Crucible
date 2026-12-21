@@ -39,6 +39,7 @@ internal static class ClassDesignTestSuite
             var dbc = Path.Combine(root, "dbc"); Directory.CreateDirectory(dbc);
             WriteFixture(dbc);
             CheckClientCoverage();
+            if (OperatingSystem.IsWindows()) CheckLibrary(root, dbc);
             var library = ClassDataLibrary.Load(dbc);
             var paladin = library.ImportClass(2);
             Require(paladin.Name == "Paladin" && paladin.Token == "PALADIN" && paladin.Power == ClassPowerType.Mana, "Class identity was not read.");
@@ -175,6 +176,35 @@ internal static class ClassDesignTestSuite
     }
 
     /// <summary>Two classes: Warrior (1, Arms) and Paladin (2, Holy and Protection), with their spells and icons.</summary>
+    private static void CheckLibrary(string root, string dbc)
+    {
+        var client = Path.Combine(root, "client");
+        var data = Path.Combine(client, "Data");
+        Directory.CreateDirectory(data);
+        var store = new ClassDesignStore(Path.Combine(root, "drafts-local"));
+        var library = new ClientCreationLibrary(data, store);
+        Require(library.ShouldAsk, "A newly linked client must offer local import.");
+        library.Decline();
+        Require(!new ClientCreationLibrary(client, store).ShouldAsk && !library.Ready, "Decline was lost.");
+        var item = Path.Combine(root, "Item.dbc");
+        File.Copy(Path.Combine(dbc, "ChrClasses.dbc"), item);
+        Table(root, "ItemDisplayInfo", 25, (_, _) => { });
+        var icon = Path.Combine(root, "icon.blp");
+        BlpTextureService.EncodeBlp2(new RgbaTexture(8, 8, Enumerable.Repeat((byte)255, 256).ToArray()), icon);
+        var entries = Directory.GetFiles(dbc, "*.dbc").Append(item).Append(Path.Combine(root, "ItemDisplayInfo.dbc"))
+            .Select(file => new PatchEntry(file, @"DBFilesClient\" + Path.GetFileName(file))).ToList();
+        entries.Add(new(icon, @"Interface\Icons\spell_holy_power.blp"));
+        entries.Add(new(icon, @"Interface\Icons\unreferenced.blp"));
+        new PatchArchiveService().Create(Path.Combine(data, "patch.MPQ"), entries);
+        var tables = library.Import(false);
+        Require(tables.Icons == 0 && library.Ready && !library.ShouldAsk, "Tables-only import failed.");
+        var edited = Path.Combine(library.DirectoryPath, "Item.dbc");
+        File.WriteAllText(edited, "local edit");
+        var full = library.Import(true);
+        Require(full.Icons == 2 && File.ReadAllText(edited) == "local edit", "Import lost edits or skipped unreferenced icons.");
+        Require(File.Exists(new ClassStudioArtwork(store).FileOf(client, "unreferenced")), "Missing offline artwork.");
+    }
+
     private static void WriteFixture(string directory)
     {
         Table(directory, "ChrClasses", 60, (file, add) =>

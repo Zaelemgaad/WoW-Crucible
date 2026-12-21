@@ -17,7 +17,9 @@ internal sealed class TalentTreeView : Control
 {
     public const double Cell = 58, Icon = 44, Header = 44, Side = 14, Bottom = 14;
     public static readonly double TreeWidth = Side * 2 + Cell * TalentDesign.Columns;
-    public static readonly double TreeHeight = Header + Cell * TalentDesign.Rows + Bottom;
+    internal static int ColumnsFor(TalentTreeDesign tree) =>
+        Math.Max(TalentDesign.Columns, tree.Talents.Select(t => t.Column).DefaultIfEmpty().Max() + 1);
+    private int _columns;
     private static readonly Typeface Regular = new("avares://Avalonia.Fonts.Inter/Assets#Inter");
     private static readonly Typeface Bold = new("avares://Avalonia.Fonts.Inter/Assets#Inter", FontStyle.Normal, FontWeight.Bold);
 
@@ -46,7 +48,7 @@ internal sealed class TalentTreeView : Control
     public TalentTreeView(ClassStudioSession session, ClassDesign design, TalentTreeDesign tree, int index)
     {
         _session = session; Design = design; Tree = tree; TreeIndex = index;
-        Width = TreeWidth; Height = TreeHeight;
+        UpdateSize();
         Focusable = true;
         ClipToBounds = true;
         Cursor = new Cursor(StandardCursorType.Hand);
@@ -55,7 +57,15 @@ internal sealed class TalentTreeView : Control
     public void Update(ClassDesign design, TalentTreeDesign tree, int index)
     {
         Design = design; Tree = tree; TreeIndex = index;
+        UpdateSize();
         InvalidateVisual();
+    }
+
+    private void UpdateSize()
+    {
+        _columns = ColumnsFor(Tree);
+        Width = TreeWidth + Cell * (_columns - TalentDesign.Columns);
+        Height = Header + Cell * TalentDesign.Rows + Bottom;
     }
 
     public static Rect CellRect(int row, int column) => new(Side + column * Cell, Header + row * Cell, Cell, Cell);
@@ -65,7 +75,7 @@ internal sealed class TalentTreeView : Control
     {
         var column = (int)Math.Floor((point.X - Side) / Cell);
         var row = (int)Math.Floor((point.Y - Header) / Cell);
-        return row is >= 0 and < TalentDesign.Rows && column is >= 0 and < TalentDesign.Columns ? (row, column) : null;
+        return row is >= 0 and < TalentDesign.Rows && column >= 0 && column < _columns ? (row, column) : null;
     }
 
     public int SpentInTree => Tree.Talents.Sum(t => Points.GetValueOrDefault(t.Key));
@@ -98,7 +108,7 @@ internal sealed class TalentTreeView : Control
 
         if (!PreviewMode)
             for (var row = 0; row < TalentDesign.Rows; row++)
-                for (var column = 0; column < TalentDesign.Columns; column++)
+                for (var column = 0; column < _columns; column++)
                 {
                     if (Tree.At(row, column) is not null) continue;
                     var rect = IconRect(row, column);
