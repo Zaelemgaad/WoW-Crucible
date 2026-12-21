@@ -24,8 +24,11 @@ and AzerothCore SQL. It is part of the app itself; it needs no browser component
 ## 1. Create a class
 
 **New class** starts with three empty trees and suggests an unused ID from 12 through 31 when available. Choose a unique token, races and proficiencies explicitly. Blank is the default source. It rejects occupied IDs and starts without copied class data. The source selector allows intentional template copies. **Start from a class** copies a class from the
-game data (with its trees, talents, requirements, spells, proficiencies and races) or
-one of the ten bundled stock Wrath classes. **Import file…** opens a Class Studio
+selected game data, including its trees, talents, requirements, spells, proficiencies and races.
+A clean installation supplies no stock classes or game artwork. **Import icons…** selects a local
+client and refreshes saved drafts. New imports use that client automatically. PNGs stay beside the
+drafts under `Config/ClassStudio/Artwork`, separated by client, and work offline. The portable
+executable and exported class JSON do not include those images. **Import file…** opens a Class Studio
 design, a talent file exported by the earlier web Class Studio, or its
 `class-studio.json`.
 
@@ -132,6 +135,7 @@ The same model is available without the app:
 ```text
 "WoW Crucible.exe" class list <dbc>
 "WoW Crucible.exe" class import <dbc> <class-id> --out=<design.json>
+"WoW Crucible.exe" class icons <client-root> [--refresh]
 "WoW Crucible.exe" class import-file <talents.json|class-studio.json> --out=<folder-or-design.json>
 "WoW Crucible.exe" class validate <design.json> [--dbc=<dbc>]
 "WoW Crucible.exe" class export <design.json> --dbc=<dbc> --out=<folder> [--trainer=<id>] [--keep-ids]
@@ -165,9 +169,7 @@ in the app, headless).
 ## The earlier web Class Studio
 
 The earlier editor in `src/WoWCrucible.ClassStudio` (an HTML page shown through
-WebView2) is no longer part of the app. Its files stay in the repository for the
-offline talent planner that uses them directly; the app uses only its bundled Wrath
-talent reference, icons and tree backgrounds, built into the exe. Its realm and CoA
+WebView2) is no longer part of the app. Its realm and CoA
 advancement readers remain in the core library (`ClassStudioDataService`,
 `CoAClassStudioSource`) and are covered by the core tests; full spell rows are edited in
 **Client data tables** (Spell editor).

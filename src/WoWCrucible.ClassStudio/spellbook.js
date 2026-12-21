@@ -150,7 +150,7 @@ function init() {
   var order=select(sourcePanel,'Client loader');option(order,'CoA','CoA / Ascension');option(order,'StandardWrath','Standard Wrath');order.value=sources.clientOrder||'CoA';sources.clientOrder=order.value;
   order.onchange=function(){sources.clientOrder=order.value;persistSources();};
   async function loadSources() {
-    if(realmSelect.value==='builtin') {window.StudioSources.error=null;window.TalentStudio.useSource('',null);sourceStatus.textContent='Bundled Wrath reference data';return;}
+    if(realmSelect.value==='builtin') {window.StudioSources.error=null;window.TalentStudio.useSource('',null);sourceStatus.textContent='Local drafts';return;}
     realmSelect.disabled=true;loadButton.disabled=true;results.inert=true;editor.inert=true;window.StudioSources.initialized=false;window.StudioSources.error=null;
     try {
       say('Reading source tables…');sourceStatus.textContent='Loading selected realm…';sourceStatus.classList.remove('studio-error');
@@ -193,8 +193,8 @@ function init() {
   var split=el('div','studio-split');results=el('div','studio-results');editor=el('div','studio-editor');split.append(results,editor);host.appendChild(split);
   var sourceBar=el('div','studio-source-bar');
   realmSelect=select(sourceBar,'Realm / data');realmSelect.id='realmSource';realmSelect.parentElement.classList.add('field');realmSelect.disabled=B.connected;
-  option(realmSelect,'builtin','Bundled Wrath reference');option(realmSelect,'manual','Choose source folders');
-  sourceStatus=el('span','studio-source-status','Bundled Wrath reference data');sourceStatus.setAttribute('role','status');sourceBar.appendChild(sourceStatus);
+  option(realmSelect,'builtin','Local drafts');option(realmSelect,'manual','Choose source folders');
+  sourceStatus=el('span','studio-source-status','Local drafts');sourceStatus.setAttribute('role','status');sourceBar.appendChild(sourceStatus);
   document.querySelector('.topbar').appendChild(sourceBar);
   realmSelect.onchange=async function(){
     sources.realmId=/^\d+$/.test(realmSelect.value)?Number(realmSelect.value):null;

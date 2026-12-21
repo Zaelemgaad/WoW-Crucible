@@ -4,8 +4,7 @@ using System.Text.Json.Nodes;
 namespace WoWCrucible.Core;
 
 /// <summary>
-/// Reads the talent files of the earlier web Class Studio: a class exported with "Talent JSON", the bundled Wrath
-/// reference (data/talents.js), and the drafts it kept in Config/class-studio.json. Positions, ranks, spells,
+/// Reads the talent files of the earlier web Class Studio: a class exported with "Talent JSON", and the drafts it kept in Config/class-studio.json. Positions, ranks, spells,
 /// descriptions, icons and requirements carry over; the old editor's own talent IDs become Talent.dbc IDs when
 /// they are below 900000 (higher ones were editor-only and are allocated on export).
 /// </summary>
@@ -68,18 +67,6 @@ public static class ClassDesignImport
             if (byEditorId.TryGetValue(requiredId, out var required)) talent.Requires = new() { TalentKey = required.Key, Rank = rank };
         design.Normalize();
         return design;
-    }
-
-    /// <summary>The bundled Wrath reference that shipped with the web Class Studio, keyed by class ID.</summary>
-    public static IReadOnlyList<ClassDesign> FromBundledReference(string talentsJsPath) => FromBundledReferenceText(File.ReadAllText(talentsJsPath));
-
-    public static IReadOnlyList<ClassDesign> FromBundledReferenceText(string text)
-    {
-        var start = text.IndexOf('{');
-        var end = text.LastIndexOf('}');
-        if (start < 0 || end < start) throw new InvalidDataException("The bundled talent reference is not in the expected format.");
-        var root = JsonNode.Parse(text[start..(end + 1)]) as JsonObject ?? throw new InvalidDataException("The bundled talent reference is empty.");
-        return root.Select(pair => FromLegacy(pair.Value!, "Bundled Wrath reference")).OrderBy(design => design.ClassId).ToArray();
     }
 
     /// <summary>Class drafts the web Class Studio saved in Config/class-studio.json (keys twc.class.* and twc.source.*.class.*).</summary>

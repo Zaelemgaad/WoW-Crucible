@@ -1,21 +1,19 @@
-using System.Reflection;
 using Avalonia.Media.Imaging;
-using Avalonia.Platform;
 using WoWCrucible.Core;
 
 namespace WoWCrucible.Desktop;
 
 /// <summary>
 /// Everything Class Studio keeps between edits: the drafts on disk (saved after every change, so work is never lost),
-/// one undo history per draft, the game data folder used for spell names and checks, the bundled Wrath reference and
+/// one undo history per draft, the game data folder used for spell names and checks, and
 /// the talent icons.
 /// </summary>
 internal sealed class ClassStudioSession
 {
-    private const string AssetRoot = "avares://WoWCrucible.Desktop/ClassStudio/";
     private readonly Dictionary<string, ClassDesignHistory> _histories = [];
     private readonly Dictionary<string, Bitmap?> _icons = new(StringComparer.OrdinalIgnoreCase);
-    private IReadOnlyList<ClassDesign>? _reference;
+    public ClassStudioArtwork Artwork { get; }
+    private string? _iconRoot;
     public ClassDesignStore Store { get; }
     public List<string> Problems { get; } = [];
     public ClassDataLibrary? Library { get; private set; }
@@ -26,6 +24,8 @@ internal sealed class ClassStudioSession
     public ClassStudioSession(ClassDesignStore store, string? webWorkspace = null)
     {
         Store = store;
+        Artwork = new(store);
+        _iconRoot = Artwork.Selected;
         var firstOpen = !Directory.Exists(store.Directory);
         foreach (var design in store.LoadAll(Problems)) Track(design);
         // The first time, drafts of the earlier web Class Studio come along.
@@ -71,51 +71,28 @@ internal sealed class ClassStudioSession
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException) { LibraryError = error.Message; }
     }
 
-    /// <summary>The ten stock Wrath classes that shipped with Class Studio, for starting points without game data.</summary>
-    public IReadOnlyList<ClassDesign> Reference
+    public void ReloadIcons(string root)
     {
-        get
+        _iconRoot = root;
+        _icons.Clear();
+    }
+
+    public Bitmap? Icon(string? name)
+    {
+        if (_iconRoot is null || string.IsNullOrWhiteSpace(name) || !ClassStudioArtwork.Valid(name)) return null;
+        if (_icons.TryGetValue(name, out var cached)) return cached;
+        var path = Artwork.FileOf(_iconRoot, name);
+        if (!File.Exists(path)) return _icons[name] = null;
+        try
         {
-            if (_reference is not null) return _reference;
-            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("WoWCrucible.Desktop.ClassStudio.talents.js");
-            if (stream is null) return _reference = [];
-            using var reader = new StreamReader(stream);
-            return _reference = ClassDesignImport.FromBundledReferenceText(reader.ReadToEnd());
+            using var stream = File.OpenRead(path);
+            return _icons[name] = new Bitmap(stream);
         }
-    }
-
-    /// <summary>A talent icon from the bundled set; null when it is not bundled.</summary>
-    public Bitmap? Icon(string? name, bool disabled = false)
-    {
-        if (string.IsNullOrWhiteSpace(name)) return null;
-        var key = name.ToLowerInvariant() + (disabled ? "_disabled" : "");
-        if (_icons.TryGetValue(key, out var cached)) return cached;
-        Bitmap? bitmap = null;
-        foreach (var extension in new[] { ".png", ".jpg" })
+        catch (Exception error) when (error is IOException or ArgumentException or InvalidDataException or UnauthorizedAccessException)
         {
-            var uri = new Uri(AssetRoot + "icons/" + key + extension);
-            if (!AssetLoader.Exists(uri)) continue;
-            using var stream = AssetLoader.Open(uri);
-            bitmap = new Bitmap(stream);
-            break;
+            Problems.Add($"{name}: {error.Message}");
+            return _icons[name] = null;
         }
-        return _icons[key] = bitmap;
-    }
-
-    public static Bitmap? Background(string token, int index)
-    {
-        var uri = new Uri($"{AssetRoot}backgrounds/{token.ToLowerInvariant()}_{index + 1}.jpg");
-        if (!AssetLoader.Exists(uri)) return null;
-        using var stream = AssetLoader.Open(uri);
-        return new Bitmap(stream);
-    }
-
-    public static Bitmap? ClassIcon(string token)
-    {
-        var uri = new Uri($"{AssetRoot}classicons/{token.ToLowerInvariant()}.jpg");
-        if (!AssetLoader.Exists(uri)) return null;
-        using var stream = AssetLoader.Open(uri);
-        return new Bitmap(stream);
     }
 
     public string SpellName(uint id) => Library?.Spells.GetValueOrDefault(id) is { } spell ? spell.Name + (spell.Rank.Length > 0 ? $" ({spell.Rank})" : "") : string.Empty;

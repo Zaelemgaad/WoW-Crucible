@@ -22,7 +22,6 @@ internal sealed class TalentTreeView : Control
     private static readonly Typeface Bold = new("avares://Avalonia.Fonts.Inter/Assets#Inter", FontStyle.Normal, FontWeight.Bold);
 
     private readonly ClassStudioSession _session;
-    private Bitmap? _background;
     private Point? _pressed;
     private TalentDesign? _dragging;
     private Point _dragAt;
@@ -51,13 +50,10 @@ internal sealed class TalentTreeView : Control
         Focusable = true;
         ClipToBounds = true;
         Cursor = new Cursor(StandardCursorType.Hand);
-        _background = ClassStudioSession.Background(design.Token, index);
     }
 
     public void Update(ClassDesign design, TalentTreeDesign tree, int index)
     {
-        if (!ReferenceEquals(Design, design) && !design.Token.Equals(Design.Token, StringComparison.OrdinalIgnoreCase) || index != TreeIndex)
-            _background = ClassStudioSession.Background(design.Token, index);
         Design = design; Tree = tree; TreeIndex = index;
         InvalidateVisual();
     }
@@ -87,11 +83,6 @@ internal sealed class TalentTreeView : Control
     {
         var bounds = new Rect(Bounds.Size);
         context.FillRectangle(UiTheme.Sunken, bounds);
-        if (_background is not null)
-        {
-            context.DrawImage(_background, new Rect(_background.Size), bounds);
-            context.FillRectangle(new SolidColorBrush(Color.FromArgb(UiTheme.IsDark ? (byte)110 : (byte)70, 0, 0, 0)), bounds);
-        }
         var headerBrush = TreeSelected ? UiTheme.Selected : UiTheme.Surface;
         context.FillRectangle(headerBrush, new Rect(0, 0, bounds.Width, Header - 6));
         if (TreeSelected) context.FillRectangle(UiTheme.Accent, new Rect(0, Header - 8, bounds.Width, 2));
@@ -135,7 +126,7 @@ internal sealed class TalentTreeView : Control
     {
         var points = Points.GetValueOrDefault(talent.Key);
         var available = !PreviewMode || points > 0 || CanLearn(talent);
-        var icon = _session.Icon(talent.IconName, PreviewMode && !available) ?? _session.Icon(talent.IconName) ?? _session.Icon("inv_misc_questionmark");
+        var icon = _session.Icon(talent.IconName) ?? _session.Icon("inv_misc_questionmark");
         context.FillRectangle(UiTheme.Sunken, rect);
         if (icon is not null)
         {

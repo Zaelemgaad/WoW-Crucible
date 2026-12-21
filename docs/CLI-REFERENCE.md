@@ -56,6 +56,7 @@ Game data lives as text in `<gamedata>` and is built back into DBCs and world SQ
 ```text
 wowcrucible class list <dbc>
 wowcrucible class import <dbc> <class-id> --out=<design.json>
+wowcrucible class icons <client-root> [--refresh]
 wowcrucible class import-file <talents.json|class-studio.json> --out=<folder-or-design.json>
 wowcrucible class validate <design.json> [--dbc=<dbc>]
 wowcrucible class export <design.json> --dbc=<dbc> --out=<folder> [--trainer=<id>] [--first-spell=<id>] [--template-spell=<id>] [--archives=<ordered-archive-list>] [--no-sql] [--no-spell-text] [--keep-ids]

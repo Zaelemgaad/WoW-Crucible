@@ -5,6 +5,7 @@ public static partial class CrucibleCommandLine
     private const string ClassUsage = """
         Usage:
           wowcrucible class list <dbc>
+          wowcrucible class icons <client-root> [--refresh]
           wowcrucible class import <dbc> <class-id> --out=<design.json>
           wowcrucible class import-file <talents.json|class-studio.json> --out=<folder-or-design.json>
           wowcrucible class validate <design.json> [--dbc=<dbc>]
@@ -35,6 +36,16 @@ public static partial class CrucibleCommandLine
         uint Number(string name) => Option(name) is { } text ? uint.Parse(text) : 0;
         switch (args[0].ToLowerInvariant())
         {
+            case "icons" when positional.Length == 1:
+            {
+                var store = ClassDesignStore.Default;
+                var names = ClassStudioArtwork.Names(store.LoadAll());
+                var notices = new List<string>();
+                var count = new ClassStudioArtwork(store).Import(positional[0], names, options.ContainsKey("refresh"), notices);
+                Console.WriteLine($"Class Studio icons: {count}/{names.Length}");
+                foreach (var notice in notices) Console.Error.WriteLine(notice);
+                return count == names.Length ? 0 : 3;
+            }
             case "list" when positional.Length == 1:
             {
                 var library = ClassDataLibrary.Load(positional[0]);

@@ -47,7 +47,7 @@ internal sealed class ClassStudioView : UserControl
         ToolTip.SetTip(newClass, "Start an empty class with three empty talent trees");
         newClass.Click += (_, _) => Create(NewDesign());
         var startFrom = new Button { Content = "Start from a class ▾" };
-        ToolTip.SetTip(startFrom, "Copy an existing class from the game data folder, or a stock Wrath class, as a new draft");
+        ToolTip.SetTip(startFrom, "Copy an existing class from the selected game data folder as a new draft");
         startFrom.Click += (_, _) => { startFrom.Flyout = StartFromMenu(); startFrom.Flyout.ShowAt(startFrom); };
         var import = new Button { Content = "Import file…" };
         ToolTip.SetTip(import, "A Class Studio design or a talent file from the earlier web Class Studio (JSON)");
@@ -62,6 +62,13 @@ internal sealed class ClassStudioView : UserControl
         var data = new Button { Content = "Game data…" };
         ToolTip.SetTip(data, "The DBC folder Class Studio reads spell names and icons from, offers classes from and checks against");
         data.Click += async (_, _) => await ChooseDataAsync();
+        var icons = new Button { Content = "Import icons…" };
+        ToolTip.SetTip(icons, "Choose a client to refresh the icons of your saved classes. Imported icons stay available offline.");
+        icons.Click += async (_, _) =>
+        {
+            if (await _pickFolder("Choose the WoW client or its Data folder") is { } root)
+                await ImportIconsAsync(root, true);
+        };
         _undo.Click += (_, _) => { if (_history?.Undo() == true) Status("Undone."); };
         _redo.Click += (_, _) => { if (_history?.Redo() == true) Status("Redone."); };
         var toolbar = new Border
@@ -70,7 +77,7 @@ internal sealed class ClassStudioView : UserControl
             Child = new WrapPanel
             {
                 ItemSpacing = 6, LineSpacing = 6,
-                Children = { newClass, startFrom, import, duplicate, delete, Gap(), _undo, _redo, Gap(), save, data, _dataLabel }
+                Children = { newClass, startFrom, import, duplicate, delete, Gap(), _undo, _redo, Gap(), save, data, icons, _dataLabel }
             }
         };
 
@@ -100,19 +107,27 @@ internal sealed class ClassStudioView : UserControl
         var split = new ResponsiveSplitGrid(new Border { Background = UiTheme.Surface, Child = list }, _editor, 1, 4.2, 0.6);
         Content = new DockPanel { Children = { Dock(toolbar, Avalonia.Controls.Dock.Top), Dock(_status, Avalonia.Controls.Dock.Bottom), split } };
 
-        _session.DesignsChanged += (_, _) => RefreshClassList();
+        _session.DesignsChanged += async (_, _) =>
+        {
+            RefreshClassList();
+            await ImportIconsAsync();
+        };
         _session.DesignSaved += (_, design) => { if (_history?.Design.Id == design.Id) RefreshAll(); };
         foreach (var problem in _session.Problems) Status(problem);
         RefreshClassList();
         Open(_session.Designs.FirstOrDefault());
-        Dispatcher.UIThread.Post(async () => await LoadDataAsync(DefaultDataFolder()), DispatcherPriority.Background);
+        Dispatcher.UIThread.Post(async () =>
+        {
+            await LoadDataAsync(DefaultDataFolder());
+            await ImportIconsAsync();
+        }, DispatcherPriority.Background);
     }
 
     // ---------- Class list and drafts ----------
 
     private Control ClassRow(ClassDesign design)
     {
-        var icon = ClassStudioSession.ClassIcon(design.Token);
+        var icon = _session.Icon("classicon_" + design.Token);
         var summary = $"{design.Trees.Count} trees · {design.AllTalents.Count()} talents" + (design.ClassId != 0 ? $" · class {design.ClassId}" : "");
         return new Grid
         {
@@ -188,14 +203,6 @@ internal sealed class ClassStudioView : UserControl
             }
             menu.Items.Add(data);
         }
-        var reference = new MenuItem { Header = "Stock Wrath classes (bundled)" };
-        foreach (var design in _session.Reference)
-        {
-            var item = new MenuItem { Header = design.Name };
-            item.Click += (_, _) => { var copy = design.Clone(); copy.Id = ClassDesign.NewKey(); Create(copy); };
-            reference.Items.Add(item);
-        }
-        menu.Items.Add(reference);
         if (_session.Library is null)
             menu.Items.Add(new MenuItem { Header = "Choose a game data folder to start from your own classes", IsEnabled = false });
         return menu;
@@ -246,6 +253,48 @@ internal sealed class ClassStudioView : UserControl
             Status($"Deleted {design.Name}.");
         };
         flyout.ShowAt(anchor);
+    }
+
+    private readonly SemaphoreSlim _iconImport = new(1, 1);
+
+    private async Task ImportIconsAsync(string? root = null, bool refresh = false)
+    {
+        await _iconImport.WaitAsync();
+        try
+        {
+            var art = _session.Artwork;
+            root ??= art.Selected ?? _workspace.Settings.ClientDataPath;
+            var names = ClassStudioArtwork.Names(_session.Designs);
+            if (names.Length == 0) return;
+            if (string.IsNullOrWhiteSpace(root))
+            {
+                Status("Choose Import icons… to load artwork from your client.");
+                return;
+            }
+            root = ClassStudioArtwork.RootOf(root);
+            if (!refresh && names.All(name => File.Exists(art.FileOf(root, name)))) return;
+            if (!Directory.Exists(Path.Combine(root, "Data")))
+            {
+                Status("Using saved artwork. Choose Import icons… to locate the client for missing icons.");
+                return;
+            }
+            Status("Reading class and talent icons from " + root + "…");
+            var notices = new List<string>();
+            var count = await Task.Run(() => art.Import(root, names, refresh, notices));
+            if (count > 0)
+            {
+                _session.ReloadIcons(root);
+                RefreshClassList();
+                RefreshAll();
+            }
+            Status($"{count}/{names.Length} class and talent icons saved locally." +
+                (notices.Count > 0 ? " " + notices[0] : ""));
+        }
+        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or NotSupportedException)
+        {
+            Status("Could not import icons: " + error.Message);
+        }
+        finally { _iconImport.Release(); }
     }
 
     private string? DefaultDataFolder()
@@ -880,7 +929,7 @@ internal sealed class ClassStudioView : UserControl
         foreach (var other in _session.Designs.Where(d => d.Id != design.Id)) _mergeChoices.Add(($"Your class: {other.Name}", other));
         if (_session.Library is { } library)
             foreach (var info in library.Classes) _mergeChoices.Add(($"Game data: {info.Name}", new Lazy<ClassDesign>(() => library.ImportClass(info.Id)).Value));
-        foreach (var reference in _session.Reference) _mergeChoices.Add(($"Stock Wrath: {reference.Name}", reference));
+
         _mergeSource.ItemsSource = _mergeChoices.Select(c => c.Label).ToArray();
         _mergeSource.SelectedIndex = Math.Max(0, _mergeChoices.FindIndex(c => c.Label == previous));
         var targets = design.Trees.Select(t => t.Name).Append("A new tree").ToArray();

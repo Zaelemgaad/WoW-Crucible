@@ -45,9 +45,12 @@ coverage/
 Data/
 data/
 
-# Bundled JavaScript catalogs for the existing Class Studio frontend (not DBC binaries).
-!src/WoWCrucible.ClassStudio/data/
-!src/WoWCrucible.ClassStudio/data/*.js
+# Local game images and catalogs for the legacy offline planner
+/src/WoWCrucible.ClassStudio/icons/
+/src/WoWCrucible.ClassStudio/classicons/
+/src/WoWCrucible.ClassStudio/backgrounds/
+/src/WoWCrucible.ClassStudio/arrows/
+/src/WoWCrucible.ClassStudio/data/
 
 # OS files
 Thumbs.db

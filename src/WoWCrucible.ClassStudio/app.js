@@ -1,9 +1,9 @@
 (function () {
 'use strict';
 
-var BUILTIN = window.TALENT_DATA, BASE = BUILTIN, sourceKey = '';               // { classId: { classId, name, file, trees:[{n,t:[...]}] } }
+var BASE = {}, sourceKey = '';               // { classId: { classId, name, file, trees:[{n,t:[...]}] } }
 var ICONS = window.ICON_MANIFEST || [];       // list of icon base names available under icons/
-var CLASS_FILES = ['warrior','paladin','hunter','rogue','priest','deathknight','shaman','mage','warlock','druid'];
+var CLASS_FILES = window.CLASS_ICON_MANIFEST || [];
 
 var COLS = 4;
 
@@ -89,7 +89,7 @@ function stripHtml(s) {
 function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
 function parseClassId(raw) { return /^-?\d+$/.test(raw) ? Number(raw) : raw; }
 function iconRefToSrc(ref) {
-  if (!ref) return 'icons/_placeholder.png';
+  if (!ref || (ref.startsWith('class:') ? !CLASS_FILES.includes(ref.slice(6)) : !ICONS.includes(ref.replace(/^spell:/, '')))) return 'placeholder.svg';
   if (ref.indexOf('class:') === 0) return 'classicons/' + ref.slice(6) + '.jpg';
   if (ref.indexOf('spell:') === 0) return 'icons/' + ref.slice(6) + '.png';
   return 'icons/' + ref + '.png';
@@ -100,7 +100,7 @@ function iconRefToSrc(ref) {
 function classMeta(classId) {
   if (BASE[classId]) {
     var b = BASE[classId];
-    return { classId: classId, name: b.name, iconSrc: b.iconSrc || (b.file ? 'classicons/' + b.file + '.jpg' : 'icons/_placeholder.png'), isCustom: false };
+    return { classId: classId, name: b.name, iconSrc: b.iconSrc || (CLASS_FILES.includes(b.file) ? 'classicons/' + b.file + '.jpg' : 'placeholder.svg'), isCustom: false };
   }
   var c = STATE.customClasses.filter(function (x) { return x.id === classId; })[0];
   if (c) return { classId: classId, name: c.name, iconSrc: iconRefToSrc(c.icon), isCustom: true };
@@ -718,10 +718,6 @@ function renderTree(cd, tree, treeIdx) {
   var wrap = ce('div', 'tree-grid-wrap');
   wrap.style.width = (columns * 50) + 'px';
   wrap.style.height = (tiers * 50) + 'px';
-  if (BASE[cd.classId] && BASE[cd.classId].file) {
-    wrap.style.backgroundImage = "url('backgrounds/" + BASE[cd.classId].file + '_' + (treeIdx + 1) + ".jpg')";
-  }
-
   var grid = ce('div', 'tree-grid');
   grid.style.width = (columns * 50) + 'px';
   grid.style.height = (tiers * 50) + 'px';
@@ -1765,7 +1761,7 @@ window.TalentStudio = {
   useSource: function (key, classes) {
     Object.values(STATE.data).forEach(saveBoardLayouts);
     sourceKey=key || '';
-    BASE=classes ? Object.fromEntries(classes.map(function(c){return [c.classId,c];})) : BUILTIN;
+    BASE=classes ? Object.fromEntries(classes.map(function(c){return [c.classId,c];})) : {};
     STATE.data={};
     renderAll();
   },

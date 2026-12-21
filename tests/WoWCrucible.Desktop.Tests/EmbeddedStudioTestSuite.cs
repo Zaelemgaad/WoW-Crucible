@@ -14,7 +14,7 @@ using static Program;
 
 /// <summary>
 /// Class Studio inside the editor, driven headlessly: drafts of the earlier web editor come along, a class starts from
-/// the bundled reference, talents are added, moved, previewed and merged, undo works, every change is on disk at once,
+/// local class designs, talents are added, moved, previewed and merged, undo works, every change is on disk at once,
 /// and every page keeps one scroll region and fits the window.
 /// </summary>
 internal static class EmbeddedStudioTestSuite
@@ -50,7 +50,15 @@ internal static class EmbeddedStudioTestSuite
             var store = new ClassDesignStore(Path.Combine(root, "drafts"));
             var session = new ClassStudioSession(store, web);
             Require(session.Designs.Single().Name == "Web draft" && store.LoadAll().Count == 1, "Drafts of the web Class Studio were not brought along.");
-            Require(session.Reference.Count == 10 && session.Icon("spell_holy_power") is not null && ClassStudioSession.Background("paladin", 0) is not null, "Bundled reference, icons or backgrounds are missing.");
+            Require(session.Icon("spell_holy_power") is null && !ClassStudioArtwork.Valid("../escape"),
+                "A clean installation supplied an icon or accepted an invalid name.");
+            var client = Path.Combine(root, "offline");
+            var icon = session.Artwork.FileOf(client, "spell_holy_power");
+            BlpTextureService.WritePng(icon, new RgbaTexture(2, 2, Enumerable.Repeat((byte)255, 16).ToArray()));
+            Require(session.Artwork.Import(client, ["spell_holy_power"], false, []) == 1, "A saved icon required client access.");
+            session = new ClassStudioSession(store);
+            Require(session.Icon("SPELL_HOLY_POWER") is { PixelSize.Width: 2 }, "Artwork was lost across sessions.");
+            Require(icon != session.Artwork.FileOf(client + "2", "spell_holy_power"), "Clients share an icon namespace.");
 
             using var workspace = new DesktopWorkspaceSession(new DesktopSettings());
             var view = new ClassStudioView(session, workspace, _ => Task.FromResult<string?>(null), _ => Task.FromResult<string?>(null), (_, _) => Task.FromResult<string?>(null));
@@ -58,11 +66,13 @@ internal static class EmbeddedStudioTestSuite
             try
             {
                 Arrange(window);
-                var paladin = session.Reference.Single(d => d.Name == "Paladin").Clone();
-                paladin.Id = ClassDesign.NewKey();
+                var paladin = new ClassDesign { Name = "Paladin", Token = "PALADIN", ClassId = 2,
+                    Trees = [new() { Name = "Test tree", Talents = [
+                        new() { Name = "First", Ranks = [new(), new(), new(), new(), new()] },
+                        new() { Name = "Second", Row = 1 }] }, new() { Name = "Middle" }, new() { Name = "Last" }] };
                 Invoke(view, "Create", paladin);
                 var history = Field<ClassDesignHistory>(view, "_history");
-                Require(history.Design.Name == "Paladin" && store.LoadAll().Count == 2, "Starting from a stock class did not create a saved draft.");
+                Require(history.Design.Name == "Paladin" && store.LoadAll().Count == 2, "Starting from a local class did not create a saved draft.");
                 var tabs = Field<TabControl>(view, "_tabs");
                 tabs.SelectedIndex = 1; Arrange(window);
                 var trees = view.GetVisualDescendants().OfType<TalentTreeView>().ToArray();
@@ -96,10 +106,12 @@ internal static class EmbeddedStudioTestSuite
                 Capture((Control)window.Content!, screenshots, "class-studio-preview");
                 Field<ToggleButton>(view, "_preview").IsChecked = false;
 
-                // Merge the first Discipline talents of the stock Priest into the Paladin's third tree.
+                session.Add(new ClassDesign { Name = "Priest", Token = "PRIEST", ClassId = 5,
+                    Trees = [new() { Name = "Source", Talents = Enumerable.Range(0, 4)
+                        .Select(i => new TalentDesign { Column = i, Name = "Source " + i }).ToList() }] });
                 tabs.SelectedIndex = 3; Arrange(window);
                 var sources = Field<ComboBox>(view, "_mergeSource");
-                sources.SelectedIndex = ((string[])sources.ItemsSource!).ToList().IndexOf("Stock Wrath: Priest");
+                sources.SelectedIndex = ((string[])sources.ItemsSource!).ToList().IndexOf("Your class: Priest");
                 var list = Field<ListBox>(view, "_mergeTalents");
                 var before = history.Design.AllTalents.Count();
                 for (var i = 0; i < 4; i++) list.Selection.Select(i);
@@ -118,7 +130,7 @@ internal static class EmbeddedStudioTestSuite
                     Capture((Control)window.Content!, screenshots, "class-studio-" + name);
                 }
                 Require(Field<ListBox>(view, "_issueList").ItemCount > 0 || ((TabItem)tabs.Items[4]!).Header!.ToString()!.Contains('✓'), "The Check page shows nothing.");
-                Console.WriteLine("PASS Class Studio: web drafts migrated, stock start, add/move/swap/delete, undo, autosave, row-unlock preview, merge with report, all six pages laid out.");
+                Console.WriteLine("PASS Class Studio: web drafts migrated, local artwork, add/move/swap/delete, undo, autosave, row-unlock preview, merge with report, all six pages laid out.");
             }
             finally { window.Close(); }
         }

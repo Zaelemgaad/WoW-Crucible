@@ -14,14 +14,8 @@ public static class ClassStudioIconService
     public static IReadOnlyDictionary<string, string> ReadPaths(ClientEffectiveAssetCatalog catalog,
         IEnumerable<string> names, string cache, List<string> notices, CancellationToken token = default)
     {
-        var requested = names.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        if (requested.Any(name => string.IsNullOrWhiteSpace(name) || name.IndexOfAny(['/', '\\', ':']) >= 0 || name.Contains("..")))
-            throw new InvalidDataException("Expected client icon basenames.");
-        var resolutions = catalog.ResolveMany(requested.Select(name => $"Interface\\Icons\\{name}.blp"), token);
-        var assets = resolutions.Where(r => r.State == ClientEffectiveAssetState.Effective && r.Effective is not null).Select(r => r.Effective!).ToArray();
-        foreach (var missing in resolutions.Where(r => r.State != ClientEffectiveAssetState.Effective)) notices.Add(missing.Message);
-        var files = catalog.ExtractEffectiveMany(assets, cache, overwrite: true, cancellationToken: token);
-        var result = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+        var files = Extract(catalog, names, cache, notices, token);
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var file in files)
         {
             token.ThrowIfCancellationRequested();
@@ -30,5 +24,17 @@ public static class ClassStudioIconService
             result.Add(Path.GetFileNameWithoutExtension(file), "data:image/png;base64," + Convert.ToBase64String(File.ReadAllBytes(png)));
         }
         return result;
+    }
+
+    internal static IReadOnlyList<string> Extract(ClientEffectiveAssetCatalog catalog,
+        IEnumerable<string> names, string cache, List<string> notices, CancellationToken token = default)
+    {
+        var requested = names.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (requested.Any(name => string.IsNullOrWhiteSpace(name) || name.IndexOfAny(['/', '\\', ':']) >= 0 || name.Contains("..")))
+            throw new InvalidDataException("Expected client icon basenames.");
+        var resolutions = catalog.ResolveMany(requested.Select(name => $"Interface\\Icons\\{name}.blp"), token);
+        var assets = resolutions.Where(r => r.State == ClientEffectiveAssetState.Effective && r.Effective is not null).Select(r => r.Effective!).ToArray();
+        foreach (var missing in resolutions.Where(r => r.State != ClientEffectiveAssetState.Effective)) notices.Add(missing.Message);
+        return catalog.ExtractEffectiveMany(assets, cache, overwrite: true, cancellationToken: token);
     }
 }

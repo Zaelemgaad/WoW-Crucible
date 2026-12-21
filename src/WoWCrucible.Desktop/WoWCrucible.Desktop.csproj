@@ -26,11 +26,6 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\Branding\WoWCrucible.ico" />
-    <!-- Class Studio: the bundled Wrath talent reference, talent icons, tree backgrounds and class icons. -->
-    <AvaloniaResource Include="..\WoWCrucible.ClassStudio\icons\*.png;..\WoWCrucible.ClassStudio\icons\*.jpg" Link="ClassStudio\icons\%(Filename)%(Extension)" />
-    <AvaloniaResource Include="..\WoWCrucible.ClassStudio\backgrounds\*.jpg" Link="ClassStudio\backgrounds\%(Filename)%(Extension)" />
-    <AvaloniaResource Include="..\WoWCrucible.ClassStudio\classicons\*.jpg" Link="ClassStudio\classicons\%(Filename)%(Extension)" />
-    <EmbeddedResource Include="..\WoWCrucible.ClassStudio\data\talents.js" LogicalName="WoWCrucible.Desktop.ClassStudio.talents.js" />
     <EmbeddedResource Include="..\..\docs\CLI-REFERENCE.md" LogicalName="WoWCrucible.Desktop.docs.CLI-REFERENCE.md" />
     <AvaloniaResource Include="Assets\Branding\WoWCrucible-128.png" />
     <ProjectReference Include="..\WoWCrucible.Core\WoWCrucible.Core.csproj" />
@@ -44,6 +39,14 @@
           CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- Game data belongs to the user's installation. Check inputs before Avalonia packs them. -->
+  <Target Name="CheckPortableResources" BeforeTargets="PrepareForBuild">
+    <ItemGroup>
+      <_PortableInput Include="@(AvaloniaResource);@(EmbeddedResource);@(Content)" />
+    </ItemGroup>
+    <Error Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(_PortableInput.FullPath)', '(?i)[\\/](WoWCrucible\.ClassStudio|Config|Cache)[\\/]|[\\/](talents|icon-manifest)\.js$|\.(blp|dbc|db2|mpq)$'))"
+           Text="Local game data cannot be bundled in Crucible: %(_PortableInput.Identity)" />
+  </Target>
   <!-- Native package PDBs are optional debugger inputs, not renderer dependencies.
        Filter before build/publish asset copying instead of deleting them afterwards. -->
   <Target Name="ExcludeNativeDependencySymbols" AfterTargets="ResolvePackageAssets"

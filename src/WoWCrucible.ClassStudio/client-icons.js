@@ -14,11 +14,11 @@ function get(name){
 }
 root.StudioIcons={ready:function(){return Promise.all(Array.from(cache.values()));},reset:function(){cache.clear();},apply:function(img,t,disabled){
   img.style.filter=disabled?'grayscale(1)':'';
-  var fallback='icons/'+t.iconname+'.png';
-  img.onerror=function(){img.onerror=null;img.src='icons/_placeholder.png';};
+  var fallback=(root.ICON_MANIFEST || []).includes(t.iconname) ? 'icons/'+t.iconname+'.png' : 'placeholder.svg';
+  img.onerror=function(){img.onerror=null;img.src='placeholder.svg';};
   if(!t.sourceLayer){img.src=fallback;return;}
   img.dataset.clientIcon=t.iconname;img.dataset.iconStatus='loading';
-  img.src='icons/_placeholder.png';
+  img.src='placeholder.svg';
   get(t.iconname).then(function(src){img.dataset.iconStatus=src?'ready':'missing';if(src)img.src=src;else img.title='Icon missing from the selected client';},function(){img.dataset.iconStatus='error';img.title='Client icon could not be read';});
 }};
 })(window);
